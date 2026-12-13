@@ -252,6 +252,66 @@ export const evidenceRecords = pgTable("evidence_records", {
   index("evidence_records_university_topic_idx").on(table.universityId, table.topic),
 ]);
 
+export const mailAccounts = pgTable("mail_accounts", {
+  id: text("id").primaryKey(),
+  userId: text("user_id").notNull().references(() => authUsers.id, { onDelete: "cascade" }),
+  provider: text("provider").notNull().default("google"),
+  email: text("email").notNull(),
+  accessTokenCiphertext: text("access_token_ciphertext").notNull(),
+  refreshTokenCiphertext: text("refresh_token_ciphertext"),
+  tokenExpiresAt: timestamp("token_expires_at", { withTimezone: true }),
+  scope: text("scope").notNull(),
+  status: text("status").notNull().default("connected"),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+}, (table) => [
+  uniqueIndex("mail_accounts_user_provider_email_idx").on(table.userId, table.provider, table.email),
+  index("mail_accounts_user_idx").on(table.userId),
+]);
+
+export const mailThreads = pgTable("mail_threads", {
+  id: text("id").primaryKey(),
+  accountId: text("account_id").notNull().references(() => mailAccounts.id, { onDelete: "cascade" }),
+  providerThreadId: text("provider_thread_id").notNull(),
+  subject: text("subject").notNull().default("(no subject)"),
+  snippet: text("snippet").notNull().default(""),
+  participants: jsonb("participants").$type<string[]>().notNull().default([]),
+  lastMessageAt: timestamp("last_message_at", { withTimezone: true }),
+  category: text("category").notNull().default("unclassified"),
+  isRead: boolean("is_read").notNull().default(false),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+}, (table) => [
+  uniqueIndex("mail_threads_account_provider_id_idx").on(table.accountId, table.providerThreadId),
+  index("mail_threads_account_last_message_idx").on(table.accountId, table.lastMessageAt),
+]);
+
+export const mailMessages = pgTable("mail_messages", {
+  id: text("id").primaryKey(),
+  threadId: text("thread_id").notNull().references(() => mailThreads.id, { onDelete: "cascade" }),
+  providerMessageId: text("provider_message_id").notNull(),
+  direction: text("direction").notNull(),
+  fromAddress: text("from_address").notNull().default(""),
+  toAddresses: jsonb("to_addresses").$type<string[]>().notNull().default([]),
+  subject: text("subject").notNull().default(""),
+  bodyText: text("body_text").notNull().default(""),
+  receivedAt: timestamp("received_at", { withTimezone: true }),
+  createdAt: createdAt(),
+}, (table) => [
+  uniqueIndex("mail_messages_thread_provider_id_idx").on(table.threadId, table.providerMessageId),
+]);
+
+export const mailDrafts = pgTable("mail_drafts", {
+  id: text("id").primaryKey(),
+  userId: text("user_id").notNull().references(() => authUsers.id, { onDelete: "cascade" }),
+  threadId: text("thread_id").notNull().references(() => mailThreads.id, { onDelete: "cascade" }),
+  subject: text("subject").notNull().default(""),
+  bodyText: text("body_text").notNull(),
+  status: text("status").notNull().default("draft"),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+}, (table) => [index("mail_drafts_user_idx").on(table.userId)]);
+
 export const studentProfiles = pgTable("student_profiles", {
   id: text("id").primaryKey(),
   userId: text("user_id").references(() => authUsers.id, { onDelete: "cascade" }),

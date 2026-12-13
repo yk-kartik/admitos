@@ -12,10 +12,10 @@ GOOGLE_CLIENT_ID=
 GOOGLE_CLIENT_SECRET=
 MAIL_TOKEN_ENCRYPTION_KEY=
 GEMINI_API_KEY=
-ADMITOS_MAIL_MODEL=gemini-2.5-flash
+ADMITOS_MAIL_MODEL=gemini-3.5-flash-lite
 ```
 
-The mail drafting endpoint uses the existing Gemini API key server-side through Google's Generative Language API. Do not prefix it with `NEXT_PUBLIC_` or expose it to browser code. The default model is `gemini-2.5-flash`; set `ADMITOS_MAIL_MODEL` to another model enabled for your Gemini API key if desired.
+The mail drafting endpoint calls Google's Gemini Interactions API server-side using the existing `GEMINI_API_KEY`. Keep this key server-only: do not prefix it with `NEXT_PUBLIC_` or expose it to browser code. The default model is `gemini-3.5-flash-lite`; set `ADMITOS_MAIL_MODEL` only to a model supported by the Interactions API and enabled for your Gemini API key. The endpoint sets `store: false` because prompts contain private email content.
 
 Generate a 32-byte encryption key with:
 
@@ -46,7 +46,7 @@ For the `feature/admitos-mail-foundation` Preview branch, configure:
 - A valid `DATABASE_URL`
 - A non-empty `BETTER_AUTH_SECRET`
 
-The branch Preview also needs `MAIL_TOKEN_ENCRYPTION_KEY`, `NEXT_PUBLIC_APP_URL`, `BETTER_AUTH_URL` and `ADMITOS_MAIL_MODEL`. The canonical preview OAuth origin is `https://admitos-git-feature-admitos-mail-foundation-b426.vercel.app`.
+The branch Preview also needs `MAIL_TOKEN_ENCRYPTION_KEY`, `NEXT_PUBLIC_APP_URL`, `BETTER_AUTH_URL` and `ADMITOS_MAIL_MODEL=gemini-3.5-flash-lite`. The canonical preview OAuth origin is `https://admitos-git-feature-admitos-mail-foundation-b426.vercel.app`.
 
 ## Database
 
@@ -72,7 +72,7 @@ Migration: `drizzle/0003_admitos_mail.sql`.
 - `DELETE /api/mail/accounts/:accountId` - disconnect an account
 - `POST /api/mail/sync` - import recent inbox conversations and message text
 - `GET /api/mail/threads` and `GET /api/mail/threads/:threadId` - list and read conversations
-- `POST /api/mail/threads/:threadId/draft` - generate and persist a Gemini-powered AI reply suggestion
+- `POST /api/mail/threads/:threadId/draft` - generate and persist a Gemini Interactions API reply suggestion
 - `PATCH /api/mail/drafts/:draftId` - edit a draft
 - `POST /api/mail/drafts/:draftId/send` - send the explicitly reviewed draft
 
@@ -81,7 +81,7 @@ Migration: `drizzle/0003_admitos_mail.sql`.
 - OAuth state is signed, tied to the authenticated user, stored in a short-lived HttpOnly cookie, and checked again in the callback.
 - Google access and refresh tokens are encrypted at rest with AES-256-GCM. Synced message bodies and reply drafts are also encrypted at rest; tokens and message bodies are never returned from database queries without server-side decryption.
 - Every mailbox, thread and draft query is scoped to the authenticated owner.
-- Gemini output is untrusted draft content. The student must review and explicitly confirm sending.
+- Gemini requests use the Interactions API with `store: false`; generated text is untrusted draft content. The student must review and explicitly confirm sending.
 - Disconnecting a mailbox best-effort revokes its Google OAuth token, then deletes its account, imported messages, threads and drafts through cascading foreign keys.
 - Configure a privacy policy, retention/deletion workflow, abuse controls, rate limits, monitoring and an approved Google OAuth consent screen before public launch.
 - Initial sync imports the latest 30 inbox threads when the user presses Sync. Add provider push notifications, pagination and incremental history sync before scaling.

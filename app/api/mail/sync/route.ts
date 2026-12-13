@@ -12,14 +12,35 @@ type GmailHeader = { name: string; value: string };
 type GmailPart = { mimeType?: string; body?: { data?: string }; parts?: GmailPart[] };
 type GmailMessage = { id: string; threadId: string; snippet?: string; internalDate?: string; labelIds?: string[]; payload?: { headers?: GmailHeader[]; mimeType?: string; body?: { data?: string }; parts?: GmailPart[] } };
 
-function decodeBody(payload?: GmailPart): string {
+function decodeMimePart(payload: GmailPart | undefined, mimeType: "text/plain" | "text/html"): string {
   if (!payload) return "";
-  if (payload.mimeType === "text/plain" && payload.body?.data) return Buffer.from(payload.body.data.replace(/-/g, "+").replace(/_/g, "/"), "base64").toString("utf8");
+  if (payload.mimeType === mimeType && payload.body?.data) {
+    return Buffer.from(payload.body.data.replace(/-/g, "+").replace(/_/g, "/"), "base64").toString("utf8");
+  }
   for (const part of payload.parts ?? []) {
-    const result = decodeBody(part);
+    const result = decodeMimePart(part, mimeType);
     if (result) return result;
   }
   return "";
+}
+function decodeBody(payload?: GmailPart): string {
+  const plain = decodeMimePart(payload, "text/plain");
+  if (plain) return plain;
+  const html = decodeMimePart(payload, "text/html");
+  return html
+    .replace(/<script\\b[^>]*>[\\s\\S]*?<\\/script>/gi, " ")
+    .replace(/<style\\b[^>]*>[\\s\\S]*?<\\/style>/gi, " ")
+    .replace(/<\\/(p|div|br|li|tr|h[1-6])\\s*>/gi, "\\n")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&nbsp;/gi, " ")
+    .replace(/&amp;/gi, "&")
+    .replace(/&lt;/gi, "<")
+    .replace(/&gt;/gi, ">")
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;/gi, "'")
+    .replace(/[ \\t]+/g, " ")
+    .replace(/\\n[ \\t]+/g, "\\n")
+    .trim();
 }
 function header(headers: GmailHeader[] | undefined, name: string) {
   return headers?.find((item) => item.name.toLowerCase() === name.toLowerCase())?.value ?? "";

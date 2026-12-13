@@ -294,7 +294,7 @@ export const mailMessages = pgTable("mail_messages", {
   fromAddress: text("from_address").notNull().default(""),
   toAddresses: jsonb("to_addresses").$type<string[]>().notNull().default([]),
   subject: text("subject").notNull().default(""),
-  bodyText: text("body_text").notNull().default(""),
+  bodyText: text("body_ciphertext").notNull().default(""),
   receivedAt: timestamp("received_at", { withTimezone: true }),
   createdAt: createdAt(),
 }, (table) => [
@@ -306,7 +306,7 @@ export const mailDrafts = pgTable("mail_drafts", {
   userId: text("user_id").notNull().references(() => authUsers.id, { onDelete: "cascade" }),
   threadId: text("thread_id").notNull().references(() => mailThreads.id, { onDelete: "cascade" }),
   subject: text("subject").notNull().default(""),
-  bodyText: text("body_text").notNull(),
+  bodyText: text("body_ciphertext").notNull(),
   status: text("status").notNull().default("draft"),
   createdAt: createdAt(),
   updatedAt: updatedAt(),

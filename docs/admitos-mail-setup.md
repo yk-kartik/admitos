@@ -60,9 +60,9 @@ Migration: `drizzle/0003_admitos_mail.sql`.
 ## Security and launch checklist
 
 - OAuth state is signed, tied to the authenticated user, stored in a short-lived HttpOnly cookie, and checked again in the callback.
-- Google access and refresh tokens are encrypted at rest with AES-256-GCM. Tokens are never returned to the browser.
+- Google access and refresh tokens are encrypted at rest with AES-256-GCM. Synced message bodies and reply drafts are also encrypted at rest; tokens and message bodies are never returned from database queries without server-side decryption.
 - Every mailbox, thread and draft query is scoped to the authenticated owner.
 - AI output is untrusted draft content. The student must review and explicitly confirm sending.
-- Disconnecting a mailbox deletes its account, imported messages, threads and drafts through cascading foreign keys.
+- Disconnecting a mailbox best-effort revokes its Google OAuth token, then deletes its account, imported messages, threads and drafts through cascading foreign keys.
 - Configure a privacy policy, retention/deletion workflow, abuse controls, rate limits, monitoring and an approved Google OAuth consent screen before public launch.
 - Initial sync imports the latest 30 inbox threads when the user presses Sync. Add provider push notifications, pagination and incremental history sync before scaling.

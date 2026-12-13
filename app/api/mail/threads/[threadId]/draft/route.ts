@@ -22,7 +22,11 @@ export async function POST(request: Request, context: { params: Promise<{ thread
   if (!apiKey) return Response.json({ error: "AI drafting is not configured. Set GEMINI_API_KEY in the server environment." }, { status: 503 });
 
   const conversation = thread.messages.slice(-8).map((message) => `${message.direction === "inbound" ? "University" : "Student"} (${message.fromAddress}):\n${message.bodyText.slice(0, 5000)}`).join("\n\n---\n\n");
-  const model = process.env.ADMITOS_MAIL_MODEL ?? "gemini-3.5-flash-lite";
+  const configuredModel = process.env.ADMITOS_MAIL_MODEL?.trim();
+  // Older Preview environments may still explicitly set the retired 2.5 model.
+  const model = !configuredModel || configuredModel === "gemini-2.5-flash"
+    ? "gemini-3.5-flash-lite"
+    : configuredModel;
   const response = await fetch("https://generativelanguage.googleapis.com/v1beta/interactions", {
     method: "POST",
     headers: { "x-goog-api-key": apiKey, "Content-Type": "application/json" },

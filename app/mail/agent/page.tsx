@@ -2,7 +2,7 @@
 
 import { FormEvent, KeyboardEvent, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, ArrowUp, Bot, CheckCircle2, ExternalLink, LoaderCircle, Pause, Search, ShieldCheck, Sparkles, Square } from "lucide-react";
+import { ArrowLeft, ArrowUp, Bot, CheckCircle2, ExternalLink, LoaderCircle, Search, ShieldCheck, Sparkles } from "lucide-react";
 
 type Citation = { title: string; url: string };
 type AgentMessage = { id: string; role: "user" | "assistant"; content: string; citations?: Citation[]; createdAt?: string };

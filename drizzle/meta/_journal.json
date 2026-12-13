@@ -29,6 +29,13 @@
       "when": 1797177600000,
       "tag": "0003_admitos_mail",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797180000000,
+      "tag": "0004_admitos_agent",
+      "breakpoints": true
     }
   ]
 }

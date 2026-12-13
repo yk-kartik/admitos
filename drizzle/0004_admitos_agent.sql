@@ -57,7 +57,7 @@ CREATE TABLE "mail_campaign_recipients" (
   "subject_ciphertext" text,
   "body_ciphertext" text,
   "provider_message_id" text,
-  "attempts" text NOT NULL DEFAULT '0',
+  "attempts" integer NOT NULL DEFAULT 0,
   "sent_at" timestamptz,
   "replied_at" timestamptz,
   "failure_reason" text,

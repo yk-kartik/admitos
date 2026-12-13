@@ -39,8 +39,9 @@ function textFrom(data: GeminiInteraction) {
     .trim();
 }
 
-function safeProfile(profile: Record<string, unknown> | null) {
-  if (!profile) return null;
+function safeProfile(profile: unknown) {
+  if (!profile || typeof profile !== "object" || Array.isArray(profile)) return null;
+  const record = profile as Record<string, unknown>;
   const allowed = [
     "fullName", "preferredName", "citizenships", "currentLocation",
     "intendedStudyLevel", "intendedIntake", "academicBackground",
@@ -52,7 +53,7 @@ function safeProfile(profile: Record<string, unknown> | null) {
     "financialConstraints", "targetCountries", "targetUniversities",
     "targetPrograms", "intendedStudyAreas", "languages", "documents",
   ];
-  return Object.fromEntries(allowed.filter((key) => key in profile).map((key) => [key, profile[key]]));
+  return Object.fromEntries(allowed.filter((key) => key in record).map((key) => [key, record[key]]));
 }
 
 async function requireIdentity(request: Request) {
@@ -130,7 +131,7 @@ export async function POST(request: Request) {
 
   const [profileRow] = await db.select({ profileData: studentProfiles.profileData })
     .from(studentProfiles).where(eq(studentProfiles.userId, auth.user.id)).limit(1);
-  const profile = safeProfile((profileRow?.profileData ?? null) as Record<string, unknown> | null);
+  const profile = safeProfile(profileRow?.profileData ?? null);
   const history = prior.map((item) => {
     const content = decryptMailSecret(item.contentCiphertext);
     return `${item.role === "user" ? "USER" : "ADMITOS AGENT"}: ${content}`;

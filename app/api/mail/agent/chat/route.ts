@@ -69,26 +69,30 @@ export async function GET(request: Request) {
   if ("response" in auth) return auth.response;
   const db = getDatabase();
   if (!db) return Response.json({ error: "Database unavailable." }, { status: 503 });
-  const requestedId = new URL(request.url).searchParams.get("conversationId");
-  const [conversation] = await db.select().from(mailAgentConversations).where(and(
-    eq(mailAgentConversations.userId, auth.user.id),
-    ...(requestedId ? [eq(mailAgentConversations.id, requestedId)] : []),
-  )).orderBy(desc(mailAgentConversations.updatedAt)).limit(1);
-  if (!conversation) return Response.json({ conversation: null, messages: [] });
-  const messages = await db.select().from(mailAgentMessages)
-    .where(eq(mailAgentMessages.conversationId, conversation.id))
-    .orderBy(mailAgentMessages.createdAt)
-    .limit(60);
-  return Response.json({
-    conversation: { id: conversation.id, title: conversation.title },
-    messages: messages.map((message) => ({
-      id: message.id,
-      role: message.role,
-      content: decryptMailSecret(message.contentCiphertext),
-      citations: message.citations,
-      createdAt: message.createdAt,
-    })),
-  });
+  try {
+    const requestedId = new URL(request.url).searchParams.get("conversationId");
+    const [conversation] = await db.select().from(mailAgentConversations).where(and(
+      eq(mailAgentConversations.userId, auth.user.id),
+      ...(requestedId ? [eq(mailAgentConversations.id, requestedId)] : []),
+    )).orderBy(desc(mailAgentConversations.updatedAt)).limit(1);
+    if (!conversation) return Response.json({ conversation: null, messages: [] });
+    const messages = await db.select().from(mailAgentMessages)
+      .where(eq(mailAgentMessages.conversationId, conversation.id))
+      .orderBy(mailAgentMessages.createdAt)
+      .limit(60);
+    return Response.json({
+      conversation: { id: conversation.id, title: conversation.title },
+      messages: messages.map((message) => ({
+        id: message.id,
+        role: message.role,
+        content: decryptMailSecret(message.contentCiphertext),
+        citations: message.citations,
+        createdAt: message.createdAt,
+      })),
+    });
+  } catch {
+    return Response.json({ error: "Admitos Agent database setup is incomplete on this Preview environment. Please retry after setup is completed." }, { status: 503 });
+  }
 }
 
 export async function POST(request: Request) {

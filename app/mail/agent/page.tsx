@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, KeyboardEvent, useEffect, useRef, useState } from "react";
+import { FormEvent, KeyboardEvent, Suspense, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams, useRouter } from "next/navigation";
 import { ArrowLeft, ArrowUp, Bot, CheckCircle2, ExternalLink, LoaderCircle, Search, ShieldCheck, Sparkles } from "lucide-react";
@@ -24,7 +24,7 @@ async function readApiResponse(response: Response) {
   }
 }
 
-export default function AdmitosAgentPage() {
+function AdmitosAgentContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
   const task = searchParams.get("task");
@@ -254,5 +254,13 @@ export default function AdmitosAgentPage() {
         </aside>
       </div>
     </div>
+  );
+}
+
+export default function AdmitosAgentPage() {
+  return (
+    <Suspense fallback={<div className="mx-auto flex min-h-[60vh] items-center justify-center text-sm text-slate-500">Loading Admitos Agent…</div>}>
+      <AdmitosAgentContent />
+    </Suspense>
   );
 }

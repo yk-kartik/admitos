@@ -2,6 +2,7 @@
 
 import { FormEvent, KeyboardEvent, useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { useSearchParams, useRouter } from "next/navigation";
 import { ArrowLeft, ArrowUp, Bot, CheckCircle2, ExternalLink, LoaderCircle, Search, ShieldCheck, Sparkles } from "lucide-react";
 
 type Citation = { title: string; url: string };
@@ -24,6 +25,10 @@ async function readApiResponse(response: Response) {
 }
 
 export default function AdmitosAgentPage() {
+  const searchParams = useSearchParams();
+  const router = useRouter();
+  const task = searchParams.get("task");
+  const taskStarted = useRef(false);
   const [conversation, setConversation] = useState<Conversation | null>(null);
   const [messages, setMessages] = useState<AgentMessage[]>([]);
   const [input, setInput] = useState("");
@@ -46,6 +51,36 @@ export default function AdmitosAgentPage() {
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, []);
+
+  useEffect(() => {
+    if (loading || !task || taskStarted.current) return;
+    taskStarted.current = true;
+    setInput(task);
+    const launch = async () => {
+      setSending(true);
+      setError("");
+      const optimistic: AgentMessage = { id: "task-" + Date.now(), role: "user", content: task };
+      setMessages([optimistic]);
+      try {
+        const response = await fetch("/api/mail/agent/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ message: task }),
+        });
+        const data = await readApiResponse(response);
+        if (!response.ok) throw new Error(data.error ?? "The Agent could not start this task.");
+        setConversation(data.conversation);
+        setMessages([optimistic, data.message]);
+        router.replace("/mail/agent");
+      } catch (reason) {
+        setError(reason instanceof Error ? reason.message : "Unable to start the task.");
+      } finally {
+        setInput("");
+        setSending(false);
+      }
+    };
+    void launch();
+  }, [loading, task, router]);
 
   useEffect(() => { endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" }); }, [messages, sending]);
 

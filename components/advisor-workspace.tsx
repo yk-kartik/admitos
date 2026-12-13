@@ -2,6 +2,7 @@
 
 import { ArrowRight, CircleHelp, Send, Sparkles } from "lucide-react";
 import { useState, type FormEvent } from "react";
+import { useRouter } from "next/navigation";
 import { PageHeading } from "@/components/ui/page-heading";
 
 const starterPrompts = [
@@ -11,6 +12,7 @@ const starterPrompts = [
 ];
 
 export function AdvisorWorkspace() {
+  const router = useRouter();
   const [question, setQuestion] = useState("");
   const [previewQuestion, setPreviewQuestion] = useState("");
 
@@ -18,6 +20,12 @@ export function AdvisorWorkspace() {
     event.preventDefault();
     const trimmedQuestion = question.trim();
     if (!trimmedQuestion) return;
+    const taskWords = ["find ", "search ", "research ", "locate ", "verify ", "draft ", "write ", "send ", "email ", "contact ", "apply ", "submit ", "create ", "prepare ", "collect ", "compile ", "build ", "schedule ", "book ", "automate "];
+    const isTask = taskWords.some((word) => trimmedQuestion.toLowerCase().includes(word));
+    if (isTask) {
+      router.push("/mail/agent?task=" + encodeURIComponent(trimmedQuestion));
+      return;
+    }
     setPreviewQuestion(trimmedQuestion);
     setQuestion("");
   }
@@ -38,7 +46,7 @@ export function AdvisorWorkspace() {
             <div>
               <span className="panel-eyebrow">YOUR PLANNING SPACE</span>
               <h2>Start with the question in front of you</h2>
-              <p>This interface is a frontend preview. Questions are not sent to an AI service or saved.</p>
+              <p>Ask study and admissions questions here. If you request an action or task, Admitos opens a separate Agent chat and transfers the task.</p>
             </div>
           </div>
 
@@ -60,9 +68,9 @@ export function AdvisorWorkspace() {
               rows={4}
             />
             <div className="composer-footer">
-              <span><CircleHelp size={13} aria-hidden="true" /> No question is submitted or stored</span>
+              <span><CircleHelp size={13} aria-hidden="true" /> Questions stay here · Tasks go to Admitos Agent</span>
               <button className="primary-button" type="submit" disabled={!question.trim()}>
-                Prepare question <Send size={14} aria-hidden="true" />
+                Ask / Start task <Send size={14} aria-hidden="true" />
               </button>
             </div>
           </form>

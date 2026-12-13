@@ -30,6 +30,7 @@ export default function AdmitosAgentPage() {
   const task = searchParams.get("task");
   const taskStarted = useRef(false);
   const [conversation, setConversation] = useState<Conversation | null>(null);
+  const [conversations, setConversations] = useState<Conversation[]>([]);
   const [messages, setMessages] = useState<AgentMessage[]>([]);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(true);
@@ -81,6 +82,37 @@ export default function AdmitosAgentPage() {
     };
     void launch();
   }, [loading, task, router]);
+
+  useEffect(() => {
+    fetch("/api/mail/agent/chat?list=1").then(readApiResponse).then((data) => {
+      setConversations(data.conversations ?? []);
+    }).catch(() => {});
+  }, []);
+
+  async function openSavedConversation(item: Conversation) {
+    setLoading(true);
+    setError("");
+    try {
+      const response = await fetch("/api/mail/agent/chat?conversationId=" + encodeURIComponent(item.id));
+      const data = await readApiResponse(response);
+      if (!response.ok) throw new Error(data.error ?? "Unable to open saved chat.");
+      setConversation(data.conversation);
+      setMessages(data.messages ?? []);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Unable to open saved chat.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  function createNewChat() {
+    setConversation(null);
+    setMessages([]);
+    setInput("");
+    setError("");
+    taskStarted.current = true;
+    router.replace("/mail/agent");
+  }
 
   useEffect(() => { endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" }); }, [messages, sending]);
 
@@ -136,6 +168,16 @@ export default function AdmitosAgentPage() {
         <div className="flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-medium text-emerald-700"><span className="h-2 w-2 rounded-full bg-emerald-500"/> Ready for instructions</div>
       </div>
 
+      <section className="rounded-2xl border border-slate-200 bg-white p-3 shadow-sm">
+        <div className="mb-2 flex items-center justify-between">
+          <h2 className="text-sm font-semibold text-slate-800">Chat history</h2>
+          <button type="button" onClick={createNewChat} className="rounded-lg bg-indigo-600 px-3 py-2 text-xs font-semibold text-white">+ New chat</button>
+        </div>
+        <div className="flex gap-2 overflow-x-auto pb-1">
+          {conversations.map((item) => <button key={item.id} type="button" onClick={() => void openSavedConversation(item)} className={"max-w-56 shrink-0 truncate rounded-xl border px-3 py-2 text-xs " + (conversation?.id === item.id ? "border-indigo-200 bg-indigo-50 text-indigo-700" : "border-slate-200 text-slate-600")}>{item.title}</button>)}
+          {conversations.length === 0 && <p className="px-2 py-2 text-xs text-slate-400">Your saved conversations will appear here.</p>}
+        </div>
+      </section>
       <div className="grid min-h-[680px] gap-5 xl:grid-cols-[minmax(0,1fr)_320px]">
         <section className="flex min-h-[680px] flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
           <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">

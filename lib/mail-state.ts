@@ -30,9 +30,12 @@ export function verifyMailState(value: string | undefined, cookieHeader: string 
     return data.userId;
   } catch { return null; }
 }
+function secureCookieAttribute() {
+  return process.env.NEXT_PUBLIC_APP_URL?.startsWith("https://") ? " Secure;" : "";
+}
 export function mailStateCookie(value: string) {
-  return `${COOKIE}=${value}; HttpOnly; Secure; SameSite=Lax; Path=/api/mail/google; Max-Age=600`;
+  return `${COOKIE}=${value}; HttpOnly;${secureCookieAttribute()} SameSite=Lax; Path=/api/mail/google; Max-Age=600`;
 }
 export function clearMailStateCookie() {
-  return `${COOKIE}=; HttpOnly; Secure; SameSite=Lax; Path=/api/mail/google; Max-Age=0`;
+  return `${COOKIE}=; HttpOnly;${secureCookieAttribute()} SameSite=Lax; Path=/api/mail/google; Max-Age=0`;
 }

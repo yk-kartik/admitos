@@ -69,17 +69,14 @@ export function SignInWorkspace({
     setMessage(null);
     try {
       if (mode === "sign-in") {
-        const result = await authClient.emailOtp.sendVerificationOtp({
-          email: email.trim(),
-          type: "sign-in",
-        });
+        const result = await authClient.signIn.email({ email: email.trim(), password, callbackURL });
         if (result.error) {
           setMessage(responseMessage(result.error));
           return;
         }
-        setVerificationType("sign-in");
-        setVerificationEmail(email.trim());
-        setVerificationMessage("We sent a 6-digit sign-in code to your email address.");
+        await session.refetch();
+        router.replace(callbackURL);
+        router.refresh();
         return;
       }
       const result = await authClient.signUp.email({ name: name.trim(), email, password, callbackURL });
@@ -220,15 +217,13 @@ export function SignInWorkspace({
                 Email
                 <input autoComplete="email" type="email" required value={email} onChange={(event) => setEmail(event.target.value)} />
               </label>
-              {mode === "sign-up" && (
-                <label>
-                  Password
-                  <input autoComplete="new-password" minLength={8} required type="password" value={password} onChange={(event) => setPassword(event.target.value)} />
-                </label>
-              )}
+              <label>
+                Password
+                <input autoComplete={mode === "sign-in" ? "current-password" : "new-password"} minLength={8} required type="password" value={password} onChange={(event) => setPassword(event.target.value)} />
+              </label>
               {message && <p className="auth-error" role="alert">{message}</p>}
               <button className="auth-primary-action" type="submit" disabled={pending}>
-                {pending ? "Please wait…" : mode === "sign-in" ? "Send sign-in code" : "Create account"}
+                {pending ? "Please wait…" : mode === "sign-in" ? "Sign in with password" : "Create account"}
               </button>
             </form>
           </>

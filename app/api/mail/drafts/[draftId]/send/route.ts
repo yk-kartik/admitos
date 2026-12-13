@@ -5,6 +5,7 @@ import { getDatabase } from "@/db/client";
 import { mailAccounts, mailDrafts, mailMessages, mailThreads } from "@/db/schema";
 import { accessTokenForAccount } from "@/lib/mail-repository";
 import { gmailApi } from "@/lib/google-mail";
+import { decryptMailSecret, encryptMailSecret } from "@/lib/mail-crypto";
 
 function emailAddress(value: string) {
   const match = value.match(/<([^>]+)>/);
@@ -36,6 +37,7 @@ export async function POST(request: Request, context: { params: Promise<{ draftI
     const providerHeader = (name: string) => latestProviderMessage?.payload?.headers?.find((item) => item.name.toLowerCase() === name.toLowerCase())?.value;
     const messageIdHeader = providerHeader("Message-ID");
     const referencesHeader = providerHeader("References");
+    const draftBody = decryptMailSecret(row.draft.bodyText);
     const raw = [
       `To: ${recipient}`,
       `Subject: ${row.draft.subject.replace(/[\r\n]/g, " ")}`,
@@ -45,7 +47,7 @@ export async function POST(request: Request, context: { params: Promise<{ draftI
       "Content-Type: text/plain; charset=UTF-8",
       "Content-Transfer-Encoding: 8bit",
       "",
-      row.draft.bodyText,
+      draftBody,
     ].join("\r\n");
     const sent = await gmailApi<{ id: string; threadId: string }>(token, "messages/send", {
       method: "POST", headers: { "Content-Type": "application/json" },
@@ -54,7 +56,7 @@ export async function POST(request: Request, context: { params: Promise<{ draftI
     await db.insert(mailMessages).values({
       id: randomUUID(), threadId: row.thread.id, providerMessageId: sent.id, direction: "outbound",
       fromAddress: row.account.email, toAddresses: [recipient], subject: row.draft.subject,
-      bodyText: row.draft.bodyText, receivedAt: new Date(),
+      bodyText: encryptMailSecret(draftBody), receivedAt: new Date(),
     }).onConflictDoNothing();
     await db.update(mailDrafts).set({ status: "sent", updatedAt: new Date() }).where(eq(mailDrafts.id, draftId));
     await db.update(mailThreads).set({ lastMessageAt: new Date(), updatedAt: new Date() }).where(eq(mailThreads.id, row.thread.id));

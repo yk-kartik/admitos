@@ -44,12 +44,13 @@ export async function POST(request: Request, context: { params: Promise<{ thread
   const data = await response.json() as GeminiInteraction;
   if (!response.ok) return Response.json({ error: data.error?.message ?? "Gemini drafting failed." }, { status: 502 });
 
-  const draftBody = (data.output_text ?? data.steps
-    ?.filter((step) => step.type === "model_output")
+  const modelOutputText = (data.steps ?? [])
+    .filter((step) => step.type === "model_output")
     .flatMap((step) => step.content ?? [])
     .filter((part) => part.type === "text")
     .map((part) => part.text ?? "")
-    .join("")).trim();
+    .join("");
+  const draftBody = (data.output_text ?? modelOutputText).trim();
   if (!draftBody) return Response.json({ error: "Gemini returned an empty draft." }, { status: 502 });
 
   const draft = await saveDraft(identity.user.id, threadId, thread.subject.startsWith("Re:") ? thread.subject : `Re: ${thread.subject}`, draftBody);

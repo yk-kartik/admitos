@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ArrowLeft, CheckCircle2, Inbox, Loader2, Mail, RefreshCw, Send, Sparkles, Unplug } from "lucide-react";
+import Link from "next/link";
+import { ArrowLeft, Bot, CheckCircle2, Inbox, Loader2, Mail, RefreshCw, Send, Sparkles, Unplug } from "lucide-react";
 
 type Account = { id: string; provider: string; email: string; status: string };
 type Thread = { id: string; accountId: string; subject: string; snippet: string; participants: string[]; lastMessageAt: string | null; category: string; isRead: boolean };
@@ -113,6 +114,7 @@ export default function MailPage() {
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div><p className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">ADMISSIONS WORKSPACE</p><h1 className="mt-2 text-3xl font-semibold tracking-tight text-slate-950">Admitos Mail</h1><p className="mt-2 max-w-2xl text-sm text-slate-600">Connect your mailbox, manage university conversations and prepare thoughtful replies with AI.</p></div>
         <div className="flex flex-wrap gap-2">
+          <Link href="/mail/agent" className="inline-flex items-center gap-2 rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-2.5 text-sm font-medium text-indigo-700"><Bot size={16}/> Open AI Agent</Link>
           <button onClick={() => void refresh()} className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-700"><RefreshCw size={16}/> Refresh</button>
           {accounts.length > 0 && <button disabled={busy} onClick={() => void sync()} className="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-medium text-white disabled:opacity-50"><RefreshCw size={16}/> Sync inbox</button>}
           <button onClick={() => void connect()} className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-medium text-white"><Mail size={16}/> Connect Gmail</button>

@@ -31,9 +31,16 @@ export async function POST(request: Request, context: { params: Promise<{ draftI
   if (!recipient || !recipient.includes("@")) return Response.json({ error: "Could not safely determine the university recipient from this conversation." }, { status: 400 });
   try {
     const token = await accessTokenForAccount(row.account);
+    const providerThread = await gmailApi<{ messages?: { id: string; payload?: { headers?: { name: string; value: string }[] } }[] }>(token, `threads/${encodeURIComponent(row.thread.providerThreadId)}?format=metadata&metadataHeaders=Message-ID&metadataHeaders=References`);
+    const latestProviderMessage = providerThread.messages?.[providerThread.messages.length - 1];
+    const providerHeader = (name: string) => latestProviderMessage?.payload?.headers?.find((item) => item.name.toLowerCase() === name.toLowerCase())?.value;
+    const messageIdHeader = providerHeader("Message-ID");
+    const referencesHeader = providerHeader("References");
     const raw = [
       `To: ${recipient}`,
       `Subject: ${row.draft.subject.replace(/[\r\n]/g, " ")}`,
+      ...(messageIdHeader ? [`In-Reply-To: ${messageIdHeader}`] : []),
+      ...(messageIdHeader ? [`References: ${[referencesHeader, messageIdHeader].filter(Boolean).join(" ")}`] : []),
       "MIME-Version: 1.0",
       "Content-Type: text/plain; charset=UTF-8",
       "Content-Transfer-Encoding: 8bit",

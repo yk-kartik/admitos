@@ -14,6 +14,15 @@ const suggestions = [
   "Help me plan a personalised university outreach campaign.",
 ];
 
+async function readApiResponse(response: Response) {
+  const raw = await response.text();
+  try {
+    return raw ? JSON.parse(raw) : {};
+  } catch {
+    throw new Error(`Admitos Agent returned an unexpected server response (${response.status}). Please refresh and try again.`);
+  }
+}
+
 export default function AdmitosAgentPage() {
   const [conversation, setConversation] = useState<Conversation | null>(null);
   const [messages, setMessages] = useState<AgentMessage[]>([]);
@@ -27,7 +36,7 @@ export default function AdmitosAgentPage() {
     let active = true;
     fetch("/api/mail/agent/chat")
       .then(async (response) => {
-        const data = await response.json();
+        const data = await readApiResponse(response);
         if (!response.ok) throw new Error(data.error ?? "Unable to load Admitos Agent.");
         if (!active) return;
         setConversation(data.conversation);

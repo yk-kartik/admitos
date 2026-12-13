@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto";
 import { getDatabase } from "@/db/client";
 import { mailAccounts, mailDrafts, mailMessages, mailThreads } from "@/db/schema";
 import { gmailAccessToken } from "@/lib/google-mail";
+import { decryptMailSecret, encryptMailSecret } from "@/lib/mail-crypto";
 
 export async function getOwnedMailAccount(userId: string, accountId?: string) {
   const db = getDatabase();
@@ -42,7 +43,8 @@ export async function getThreadWithMessages(userId: string, threadId: string) {
     .where(and(eq(mailThreads.id, threadId), eq(mailAccounts.userId, userId)))
     .limit(1);
   if (!thread) return null;
-  const messages = await db.select().from(mailMessages).where(eq(mailMessages.threadId, threadId)).orderBy(mailMessages.receivedAt);
+  const storedMessages = await db.select().from(mailMessages).where(eq(mailMessages.threadId, threadId)).orderBy(mailMessages.receivedAt);
+  const messages = storedMessages.map((message) => ({ ...message, bodyText: message.bodyText ? decryptMailSecret(message.bodyText) : "" }));
   return { ...thread.thread, accountId: thread.account.id, messages };
 }
 
@@ -53,6 +55,6 @@ export async function saveDraft(userId: string, threadId: string, subject: strin
     .from(mailThreads).innerJoin(mailAccounts, eq(mailThreads.accountId, mailAccounts.id))
     .where(and(eq(mailThreads.id, threadId), eq(mailAccounts.userId, userId))).limit(1);
   if (!owned) return null;
-  const [draft] = await db.insert(mailDrafts).values({ id: randomUUID(), userId, threadId, subject, bodyText }).returning();
-  return draft;
+  const [draft] = await db.insert(mailDrafts).values({ id: randomUUID(), userId, threadId, subject, bodyText: encryptMailSecret(bodyText) }).returning();
+  return draft ? { ...draft, bodyText } : null;
 }

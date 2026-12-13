@@ -410,3 +410,89 @@ export type PersistedFieldStatus = typeof applicationFieldStatusEnum.enumValues[
 export type PersistedFieldValidationState = typeof applicationFieldValidationEnum.enumValues[number] & ApplicationFieldValidationState;
 export type PersistedFieldReviewState = typeof applicationFieldReviewEnum.enumValues[number] & ApplicationFieldReviewState;
 export type PersistedDocumentStatus = typeof applicationDocumentStatusEnum.enumValues[number] & ApplicationDocumentStatus;
+
+
+export const mailAgentConversations = pgTable("mail_agent_conversations", {
+  id: text("id").primaryKey(),
+  userId: text("user_id").notNull().references(() => authUsers.id, { onDelete: "cascade" }),
+  title: text("title").notNull().default("New automation"),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+}, (table) => [
+  index("mail_agent_conversations_user_updated_idx").on(table.userId, table.updatedAt),
+]);
+
+export const mailAgentMessages = pgTable("mail_agent_messages", {
+  id: text("id").primaryKey(),
+  conversationId: text("conversation_id").notNull().references(() => mailAgentConversations.id, { onDelete: "cascade" }),
+  role: text("role").notNull(),
+  contentCiphertext: text("content_ciphertext").notNull(),
+  citations: jsonb("citations").$type<{ title: string; url: string }[]>().notNull().default([]),
+  createdAt: createdAt(),
+}, (table) => [
+  index("mail_agent_messages_conversation_created_idx").on(table.conversationId, table.createdAt),
+  check("mail_agent_messages_role_check", sql`${table.role} IN ('user','assistant')`),
+]);
+
+export const mailCampaigns = pgTable("mail_campaigns", {
+  id: text("id").primaryKey(),
+  userId: text("user_id").notNull().references(() => authUsers.id, { onDelete: "cascade" }),
+  conversationId: text("conversation_id").references(() => mailAgentConversations.id, { onDelete: "set null" }),
+  name: text("name").notNull(),
+  objective: text("objective").notNull(),
+  status: text("status").notNull().default("draft"),
+  previewChoice: text("preview_choice"),
+  senderAccountId: text("sender_account_id").references(() => mailAccounts.id, { onDelete: "set null" }),
+  followupsEnabled: boolean("followups_enabled").notNull().default(false),
+  followupSettings: jsonb("followup_settings").$type<{ intervalsDays: number[]; maxAttempts: number }>(),
+  settings: jsonb("settings").$type<Record<string, unknown>>().notNull().default({}),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+}, (table) => [
+  index("mail_campaigns_user_created_idx").on(table.userId, table.createdAt),
+  index("mail_campaigns_status_idx").on(table.status),
+  check("mail_campaigns_status_check", sql`${table.status} IN ('draft','researching','awaiting_preview_choice','awaiting_send_choice','queued','sending','paused','completed','failed','cancelled')`),
+  check("mail_campaigns_preview_choice_check", sql`${table.previewChoice} IS NULL OR ${table.previewChoice} IN ('preview','send_direct')`),
+]);
+
+export const mailCampaignRecipients = pgTable("mail_campaign_recipients", {
+  id: text("id").primaryKey(),
+  campaignId: text("campaign_id").notNull().references(() => mailCampaigns.id, { onDelete: "cascade" }),
+  universityName: text("university_name").notNull(),
+  country: text("country"),
+  officialWebsite: text("official_website"),
+  department: text("department"),
+  email: text("email").notNull(),
+  contactUrl: text("contact_url"),
+  sourceUrl: text("source_url").notNull(),
+  verificationStatus: text("verification_status").notNull().default("unverified"),
+  status: text("status").notNull().default("researched"),
+  subjectCiphertext: text("subject_ciphertext"),
+  bodyCiphertext: text("body_ciphertext"),
+  providerMessageId: text("provider_message_id"),
+  attempts: text("attempts").notNull().default("0"),
+  sentAt: timestamp("sent_at", { withTimezone: true }),
+  repliedAt: timestamp("replied_at", { withTimezone: true }),
+  failureReason: text("failure_reason"),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+}, (table) => [
+  uniqueIndex("mail_campaign_recipients_campaign_email_idx").on(table.campaignId, table.email),
+  index("mail_campaign_recipients_campaign_status_idx").on(table.campaignId, table.status),
+  check("mail_campaign_recipients_verification_check", sql`${table.verificationStatus} IN ('verified','unverified','conflicting','stale')`),
+  check("mail_campaign_recipients_status_check", sql`${table.status} IN ('researched','drafted','queued','sent','failed','replied','unsubscribed','suppressed')`),
+]);
+
+export const mailAgentEvents = pgTable("mail_agent_events", {
+  id: text("id").primaryKey(),
+  userId: text("user_id").notNull().references(() => authUsers.id, { onDelete: "cascade" }),
+  conversationId: text("conversation_id").references(() => mailAgentConversations.id, { onDelete: "cascade" }),
+  campaignId: text("campaign_id").references(() => mailCampaigns.id, { onDelete: "cascade" }),
+  eventType: text("event_type").notNull(),
+  message: text("message").notNull(),
+  metadata: jsonb("metadata").$type<Record<string, unknown>>().notNull().default({}),
+  createdAt: createdAt(),
+}, (table) => [
+  index("mail_agent_events_conversation_created_idx").on(table.conversationId, table.createdAt),
+  index("mail_agent_events_campaign_created_idx").on(table.campaignId, table.createdAt),
+]);

@@ -34,13 +34,18 @@ Use a stable key in every deployment environment. Changing it makes previously e
 
 The requested Gmail scopes are sensitive/restricted and may require verification and a security assessment depending on Google's review. Do not describe the integration as production-ready until that review is complete.
 
-## Database
+## Preview deployment variables\n\nThe feature branch Preview environment has `MAIL_TOKEN_ENCRYPTION_KEY`, `NEXT_PUBLIC_APP_URL` and `ADMITOS_MAIL_MODEL` configured. Add the following sensitive variables in Vercel Project Settings → Environment Variables for the `feature/admitos-mail-foundation` Preview branch:\n\n- `GOOGLE_CLIENT_ID`\n- `GOOGLE_CLIENT_SECRET`\n- `OPENAI_API_KEY`\n\nThe existing project Preview configuration must also have a valid `DATABASE_URL` and `BETTER_AUTH_SECRET`. The canonical preview OAuth origin is `https://admitos-git-feature-admitos-mail-foundation-b426.vercel.app`.\n\n## Database
 
-Apply the additive migration after configuring `DATABASE_URL`:
+Apply the additive migration against the Preview database after configuring `DATABASE_URL`:
 
 ```bash
+# From the repository root; keep .env.local out of Git.
+npx vercel link --project admitos
+npx vercel env pull .env.local --environment=preview
 npm run db:migrate
 ```
+
+Check the output for a successful application of `0003_admitos_mail`. Do not run the migration against production until the Gmail preview has been tested and a production database backup is available.
 
 Migration: `drizzle/0003_admitos_mail.sql`.
 

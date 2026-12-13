@@ -5,6 +5,7 @@ import {
   Compass,
   FilePenLine,
   House,
+  Mail,
   Sparkles,
   UserRound,
 } from "lucide-react";
@@ -17,6 +18,7 @@ export const navigationItems: NavigationItem[] = [
   { label: "Scholarships", href: "/scholarships", icon: Award },
   { label: "Pathway Planner", href: "/pathways", icon: Compass },
   { label: "Application Tracker", href: "/applications", icon: ClipboardList },
+  { label: "Admitos Mail", href: "/mail", icon: Mail },
   { label: "Application Copilot", href: "/application-copilot", icon: FilePenLine },
   { label: "Student Profile", href: "/profile", icon: UserRound },
 ];

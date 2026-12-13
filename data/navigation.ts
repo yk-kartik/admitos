@@ -1,6 +1,7 @@
 import {
   Award,
   Building2,
+  Bot,
   ClipboardList,
   Compass,
   FilePenLine,
@@ -19,6 +20,7 @@ export const navigationItems: NavigationItem[] = [
   { label: "Pathway Planner", href: "/pathways", icon: Compass },
   { label: "Application Tracker", href: "/applications", icon: ClipboardList },
   { label: "Admitos Mail", href: "/mail", icon: Mail },
+  { label: "Admitos Agent", href: "/mail/agent", icon: Bot },
   { label: "Application Copilot", href: "/application-copilot", icon: FilePenLine },
   { label: "Student Profile", href: "/profile", icon: UserRound },
 ];

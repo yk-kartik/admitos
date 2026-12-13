@@ -34,8 +34,6 @@ export async function POST(request: Request, context: { params: Promise<{ draftI
     const raw = [
       `To: ${recipient}`,
       `Subject: ${row.draft.subject.replace(/[\r\n]/g, " ")}`,
-      `In-Reply-To: ${messages[messages.length - 1]?.providerMessageId ?? ""}`,
-      `References: ${messages.map((message) => message.providerMessageId).join(" ")}`,
       "MIME-Version: 1.0",
       "Content-Type: text/plain; charset=UTF-8",
       "Content-Transfer-Encoding: 8bit",

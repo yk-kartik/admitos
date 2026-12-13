@@ -5,6 +5,7 @@ import { getDatabase } from "@/db/client";
 import { mailAccounts, mailMessages, mailThreads } from "@/db/schema";
 import { accessTokenForAccount, getOwnedMailAccount } from "@/lib/mail-repository";
 import { gmailApi } from "@/lib/google-mail";
+import { encryptMailSecret } from "@/lib/mail-crypto";
 
 type GmailList = { threads?: { id: string; snippet?: string; historyId?: string }[] };
 type GmailHeader = { name: string; value: string };
@@ -64,7 +65,7 @@ export async function POST(request: Request) {
           id: randomUUID(), threadId: thread.id, providerMessageId: message.id,
           direction: message.labelIds?.includes("SENT") ? "outbound" : "inbound",
           fromAddress: from, toAddresses: to, subject: header(h, "Subject"),
-          bodyText: decodeBody(message.payload), receivedAt: new Date(Number(message.internalDate ?? Date.now())),
+          bodyText: encryptMailSecret(decodeBody(message.payload)), receivedAt: new Date(Number(message.internalDate ?? Date.now())),
         }).onConflictDoNothing();
         imported++;
       }

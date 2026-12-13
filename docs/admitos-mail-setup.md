@@ -4,16 +4,18 @@ Admitos Mail currently supports Google/Gmail. Outlook support is deferred until 
 
 ## Required environment variables
 
-Add these to your local `.env.local` and production environment. Never commit real values.
+Add these to local `.env.local` and the relevant Vercel environments. Never commit real values.
 
 ```dotenv
 NEXT_PUBLIC_APP_URL=https://your-admitos-domain.example
 GOOGLE_CLIENT_ID=
 GOOGLE_CLIENT_SECRET=
 MAIL_TOKEN_ENCRYPTION_KEY=
-OPENAI_API_KEY=
-ADMITOS_MAIL_MODEL=gpt-4.1-mini
+GEMINI_API_KEY=
+ADMITOS_MAIL_MODEL=gemini-2.5-flash
 ```
+
+The mail drafting endpoint uses the existing Gemini API key server-side through Google's Generative Language API. Do not prefix it with `NEXT_PUBLIC_` or expose it to browser code. The default model is `gemini-2.5-flash`; set `ADMITOS_MAIL_MODEL` to another model enabled for your Gemini API key if desired.
 
 Generate a 32-byte encryption key with:
 
@@ -34,7 +36,19 @@ Use a stable key in every deployment environment. Changing it makes previously e
 
 The requested Gmail scopes are sensitive/restricted and may require verification and a security assessment depending on Google's review. Do not describe the integration as production-ready until that review is complete.
 
-## Preview deployment variables\n\nThe feature branch Preview environment has `MAIL_TOKEN_ENCRYPTION_KEY`, `NEXT_PUBLIC_APP_URL` and `ADMITOS_MAIL_MODEL` configured. Add the following sensitive variables in Vercel Project Settings → Environment Variables for the `feature/admitos-mail-foundation` Preview branch:\n\n- `GOOGLE_CLIENT_ID`\n- `GOOGLE_CLIENT_SECRET`\n- `OPENAI_API_KEY`\n\nThe existing project Preview configuration must also have a valid `DATABASE_URL` and `BETTER_AUTH_SECRET`. The canonical preview OAuth origin is `https://admitos-git-feature-admitos-mail-foundation-b426.vercel.app`.\n\n## Database
+## Preview deployment variables
+
+For the `feature/admitos-mail-foundation` Preview branch, configure:
+
+- `GOOGLE_CLIENT_ID`
+- `GOOGLE_CLIENT_SECRET`
+- `GEMINI_API_KEY` (reuse the existing Gemini key; keep it server-only)
+- A valid `DATABASE_URL`
+- A non-empty `BETTER_AUTH_SECRET`
+
+The branch Preview also needs `MAIL_TOKEN_ENCRYPTION_KEY`, `NEXT_PUBLIC_APP_URL`, `BETTER_AUTH_URL` and `ADMITOS_MAIL_MODEL`. The canonical preview OAuth origin is `https://admitos-git-feature-admitos-mail-foundation-b426.vercel.app`.
+
+## Database
 
 Apply the additive migration against the Preview database after configuring `DATABASE_URL`:
 
@@ -58,7 +72,7 @@ Migration: `drizzle/0003_admitos_mail.sql`.
 - `DELETE /api/mail/accounts/:accountId` - disconnect an account
 - `POST /api/mail/sync` - import recent inbox conversations and message text
 - `GET /api/mail/threads` and `GET /api/mail/threads/:threadId` - list and read conversations
-- `POST /api/mail/threads/:threadId/draft` - generate and persist an AI reply suggestion
+- `POST /api/mail/threads/:threadId/draft` - generate and persist a Gemini-powered AI reply suggestion
 - `PATCH /api/mail/drafts/:draftId` - edit a draft
 - `POST /api/mail/drafts/:draftId/send` - send the explicitly reviewed draft
 
@@ -67,7 +81,7 @@ Migration: `drizzle/0003_admitos_mail.sql`.
 - OAuth state is signed, tied to the authenticated user, stored in a short-lived HttpOnly cookie, and checked again in the callback.
 - Google access and refresh tokens are encrypted at rest with AES-256-GCM. Synced message bodies and reply drafts are also encrypted at rest; tokens and message bodies are never returned from database queries without server-side decryption.
 - Every mailbox, thread and draft query is scoped to the authenticated owner.
-- AI output is untrusted draft content. The student must review and explicitly confirm sending.
+- Gemini output is untrusted draft content. The student must review and explicitly confirm sending.
 - Disconnecting a mailbox best-effort revokes its Google OAuth token, then deletes its account, imported messages, threads and drafts through cascading foreign keys.
 - Configure a privacy policy, retention/deletion workflow, abuse controls, rate limits, monitoring and an approved Google OAuth consent screen before public launch.
 - Initial sync imports the latest 30 inbox threads when the user presses Sync. Add provider push notifications, pagination and incremental history sync before scaling.

@@ -4,6 +4,8 @@ type AuthOriginEnvironment = {
   GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN?: string;
   NODE_ENV?: string;
   PORT?: string;
+  VERCEL_URL?: string;
+  VERCEL_BRANCH_URL?: string;
 };
 
 export type AuthOriginConfig = {
@@ -39,6 +41,11 @@ function normalizeExplicitOrigin(value: string, isDevelopment: boolean): string 
   }
 }
 
+function vercelOrigin(hostname: string | undefined): string | null {
+  if (!hostname || hostname.includes("://") || !validHostname(hostname)) return null;
+  return `https://${hostname.toLowerCase()}`;
+}
+
 export function resolveAuthOrigin(environment: AuthOriginEnvironment): AuthOriginConfig {
   const isDevelopment = environment.NODE_ENV !== "production";
   const port = validPort(environment.PORT);
@@ -61,7 +68,11 @@ export function resolveAuthOrigin(environment: AuthOriginEnvironment): AuthOrigi
   }
 
   if (!baseURL) return { baseURL: null, trustedOrigins: [] };
-  const trustedOrigins = [baseURL];
+  const trustedOrigins = [
+    baseURL,
+    vercelOrigin(environment.VERCEL_URL),
+    vercelOrigin(environment.VERCEL_BRANCH_URL),
+  ].filter((origin): origin is string => Boolean(origin));
   if (isDevelopment && port) trustedOrigins.push(`http://localhost:${port}`);
 
   return { baseURL, trustedOrigins: [...new Set(trustedOrigins)] };

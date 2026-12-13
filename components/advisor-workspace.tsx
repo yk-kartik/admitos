@@ -2,6 +2,7 @@
 
 import { ArrowRight, CircleHelp, Send, Sparkles } from "lucide-react";
 import { useState, type FormEvent } from "react";
+import { useRouter } from "next/navigation";
 import { PageHeading } from "@/components/ui/page-heading";
 
 const starterPrompts = [
@@ -11,6 +12,7 @@ const starterPrompts = [
 ];
 
 export function AdvisorWorkspace() {
+  const router = useRouter();
   const [question, setQuestion] = useState("");
   const [answer, setAnswer] = useState<{ question: string; text: string } | null>(null);
   const [requestState, setRequestState] = useState<"idle" | "loading" | "error">("idle");
@@ -20,6 +22,12 @@ export function AdvisorWorkspace() {
     event.preventDefault();
     const trimmedQuestion = question.trim();
     if (!trimmedQuestion) return;
+    const taskWords = ["find ", "search ", "research ", "locate ", "verify ", "draft ", "write ", "send ", "email ", "contact ", "apply ", "submit ", "create ", "prepare ", "collect ", "compile ", "build ", "schedule ", "book ", "automate "];
+    const isTask = taskWords.some((word) => trimmedQuestion.toLowerCase().includes(word));
+    if (isTask) {
+      router.push("/mail/agent?task=" + encodeURIComponent(trimmedQuestion));
+      return;
+    }
     if (requestState === "loading") return;
     setRequestState("loading");
     setError("");

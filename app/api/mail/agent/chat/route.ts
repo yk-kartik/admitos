@@ -70,7 +70,19 @@ export async function GET(request: Request) {
   const db = getDatabase();
   if (!db) return Response.json({ error: "Database unavailable." }, { status: 503 });
   try {
-    const requestedId = new URL(request.url).searchParams.get("conversationId");
+    const url = new URL(request.url);
+    if (url.searchParams.get("list") === "1") {
+      const conversations = await db.select({
+        id: mailAgentConversations.id,
+        title: mailAgentConversations.title,
+        updatedAt: mailAgentConversations.updatedAt,
+      }).from(mailAgentConversations)
+        .where(eq(mailAgentConversations.userId, auth.user.id))
+        .orderBy(desc(mailAgentConversations.updatedAt))
+        .limit(100);
+      return Response.json({ conversations });
+    }
+    const requestedId = url.searchParams.get("conversationId");
     const [conversation] = await db.select().from(mailAgentConversations).where(and(
       eq(mailAgentConversations.userId, auth.user.id),
       ...(requestedId ? [eq(mailAgentConversations.id, requestedId)] : []),

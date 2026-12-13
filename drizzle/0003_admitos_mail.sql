@@ -44,7 +44,7 @@ CREATE TABLE "mail_messages" (
   "from_address" text NOT NULL DEFAULT '',
   "to_addresses" jsonb NOT NULL DEFAULT '[]'::jsonb,
   "subject" text NOT NULL DEFAULT '',
-  "body_text" text NOT NULL DEFAULT '',
+  "body_ciphertext" text NOT NULL DEFAULT '',
   "received_at" timestamptz,
   "created_at" timestamptz NOT NULL DEFAULT now(),
   CONSTRAINT "mail_messages_direction_check" CHECK ("direction" IN ('inbound','outbound'))
@@ -57,7 +57,7 @@ CREATE TABLE "mail_drafts" (
   "user_id" text NOT NULL REFERENCES "auth_user"("id") ON DELETE CASCADE,
   "thread_id" text NOT NULL REFERENCES "mail_threads"("id") ON DELETE CASCADE,
   "subject" text NOT NULL DEFAULT '',
-  "body_text" text NOT NULL,
+  "body_ciphertext" text NOT NULL,
   "status" text NOT NULL DEFAULT 'draft',
   "created_at" timestamptz NOT NULL DEFAULT now(),
   "updated_at" timestamptz NOT NULL DEFAULT now(),

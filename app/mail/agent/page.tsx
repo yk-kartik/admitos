@@ -71,6 +71,7 @@ export default function AdmitosAgentPage() {
         const data = await readApiResponse(response);
         if (!response.ok) throw new Error(data.error ?? "The Agent could not start this task.");
         setConversation(data.conversation);
+        setConversations((items) => [data.conversation, ...items.filter((item) => item.id !== data.conversation.id)]);
         setMessages([optimistic, data.message]);
         router.replace("/mail/agent");
       } catch (reason) {
@@ -134,6 +135,7 @@ export default function AdmitosAgentPage() {
       const data = await response.json();
       if (!response.ok) throw new Error(data.error ?? "The agent couldn't process that message.");
       setConversation(data.conversation);
+      setConversations((items) => [data.conversation, ...items.filter((item) => item.id !== data.conversation.id)]);
       setMessages((current) => [...current.filter((item) => item.id !== optimistic.id), { ...optimistic }, data.message]);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "The agent couldn't process that message.");

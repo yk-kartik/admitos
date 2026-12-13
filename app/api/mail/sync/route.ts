@@ -28,9 +28,9 @@ function decodeBody(payload?: GmailPart): string {
   if (plain) return plain;
   const html = decodeMimePart(payload, "text/html");
   return html
-    .replace(/<script\\b[^>]*>[\\s\\S]*?<\\/script>/gi, " ")
-    .replace(/<style\\b[^>]*>[\\s\\S]*?<\\/style>/gi, " ")
-    .replace(/<\\/(p|div|br|li|tr|h[1-6])\\s*>/gi, "\\n")
+    .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, " ")
+    .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, " ")
+    .replace(/<\/(p|div|br|li|tr|h[1-6])\s*>/gi, "\n")
     .replace(/<[^>]+>/g, " ")
     .replace(/&nbsp;/gi, " ")
     .replace(/&amp;/gi, "&")
@@ -38,8 +38,8 @@ function decodeBody(payload?: GmailPart): string {
     .replace(/&gt;/gi, ">")
     .replace(/&quot;/gi, '"')
     .replace(/&#39;/gi, "'")
-    .replace(/[ \\t]+/g, " ")
-    .replace(/\\n[ \\t]+/g, "\\n")
+    .replace(/[ \t]+/g, " ")
+    .replace(/\n[ \t]+/g, "\n")
     .trim();
 }
 function header(headers: GmailHeader[] | undefined, name: string) {

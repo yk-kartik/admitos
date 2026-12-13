@@ -38,6 +38,17 @@ export default function MailPage() {
   const filtered = useMemo(() => threads.filter((thread) => [thread.subject, thread.snippet, ...(thread.participants ?? [])].join(" ").toLowerCase().includes(search.toLowerCase())), [threads, search]);
 
   async function connect() { window.location.href = "/api/mail/google/connect"; }
+  async function disconnect(accountId: string) {
+    if (!window.confirm("Disconnect this mailbox and delete its imported messages and drafts from Admitos?")) return;
+    setBusy(true); setError("");
+    try {
+      const response = await fetch(`/api/mail/accounts/${accountId}`, { method: "DELETE" });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error ?? "Unable to disconnect mailbox.");
+      setSelected(null); setDraft(null); setNotice("Mailbox disconnected and its synced data deleted."); await refresh();
+    } catch (e) { setError(e instanceof Error ? e.message : "Unable to disconnect mailbox."); }
+    finally { setBusy(false); }
+  }
   async function sync() {
     if (!accounts.length) return;
     setBusy(true); setError(""); setNotice("");
@@ -113,7 +124,7 @@ export default function MailPage() {
         <aside className="space-y-4">
           <section className="rounded-2xl border border-slate-200 bg-white p-4">
             <h2 className="text-sm font-semibold text-slate-900">Connected accounts</h2>
-            {accounts.length === 0 ? <p className="mt-3 text-sm text-slate-500">No mailbox connected yet.</p> : accounts.map((account) => <div key={account.id} className="mt-3 flex items-center justify-between gap-2 rounded-xl bg-slate-50 p-3"><div className="min-w-0"><p className="truncate text-sm font-medium text-slate-800">{account.email}</p><p className="text-xs text-slate-500">Google · {account.status}</p></div><CheckCircle2 size={17} className="shrink-0 text-emerald-600"/></div>)}
+            {accounts.length === 0 ? <p className="mt-3 text-sm text-slate-500">No mailbox connected yet.</p> : accounts.map((account) => <div key={account.id} className="mt-3 flex items-center justify-between gap-2 rounded-xl bg-slate-50 p-3"><div className="min-w-0"><p className="truncate text-sm font-medium text-slate-800">{account.email}</p><p className="text-xs text-slate-500">Google · {account.status}</p></div><div className="flex shrink-0 items-center gap-2"><CheckCircle2 size={17} className="text-emerald-600"/><button disabled={busy} onClick={() => void disconnect(account.id)} aria-label={`Disconnect ${account.email}`} title="Disconnect mailbox" className="rounded-lg p-1 text-slate-400 hover:bg-rose-50 hover:text-rose-600 disabled:opacity-50"><Unplug size={15}/></button></div></div>)}
             <p className="mt-3 text-xs text-slate-500">Outlook support is planned for a later release. Disconnect controls will be available in account settings.</p>
           </section>
           <section className="rounded-2xl border border-slate-200 bg-white p-4">

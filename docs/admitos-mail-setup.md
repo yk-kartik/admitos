@@ -85,3 +85,11 @@ Migration: `drizzle/0003_admitos_mail.sql`.
 - Disconnecting a mailbox best-effort revokes its Google OAuth token, then deletes its account, imported messages, threads and drafts through cascading foreign keys.
 - Configure a privacy policy, retention/deletion workflow, abuse controls, rate limits, monitoring and an approved Google OAuth consent screen before public launch.
 - Initial sync imports the latest 30 inbox threads when the user presses Sync. Add provider push notifications, pagination and incremental history sync before scaling.
+
+## Admitos Agent foundation
+
+The first Agent foundation adds a persistent, authenticated chat at `/mail/agent` and a server-side endpoint at `POST /api/mail/agent/chat`. It uses the saved student profile as context, keeps chat content encrypted at rest, and uses Gemini Interactions with `store: false`. When a message asks for current university/contact research, the endpoint enables Gemini's built-in Google Search tool and returns available URL citations.
+
+The additive migration `drizzle/0004_admitos_agent.sql` creates private agent conversations/messages, campaign and recipient records, and activity-event storage. **Do not apply this migration to Production yet.** Apply it only to the isolated Preview database after confirming that Preview's `DATABASE_URL` does not point to Production. The campaign tables are persistence foundations; campaign orchestration, durable batch execution, contact verification workflows, and reply/follow-up automation remain separate implementation stages and must be validated before any sending is enabled.
+
+The agent chat endpoint does not send email or perform external account changes. It may research and plan, but it must not claim that campaigns or emails have been sent. Bulk outreach must use individually relevant institutional contacts, source-backed verification, suppression/opt-out checks, duplicate prevention, and the sending provider's actual limits. Gmail sending limits are enforced by Google and are not bypassable; review Google's current [Gmail sending limits](https://support.google.com/mail/answer/22839) and [sender guidelines](https://support.google.com/mail/answer/81126) before enabling large campaigns.

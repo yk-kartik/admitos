@@ -13,12 +13,13 @@ import { useEffect, useState, type ReactNode } from "react";
 import { navigationItems } from "@/data/navigation";
 import { Sidebar } from "@/components/sidebar";
 import { AccountNavigation } from "@/components/account-navigation";
+import type { AuthenticatedIdentity } from "@/lib/auth";
 
 type AppShellProps = {
   children: ReactNode;
 };
 
-export function AppShell({ children }: AppShellProps) {
+export function AppShell({ children, initialUser }: AppShellProps & { initialUser: AuthenticatedIdentity | null }) {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [theme, setTheme] = useState<"light" | "dark">(() => {
@@ -54,6 +55,7 @@ export function AppShell({ children }: AppShellProps) {
     <div className="app-frame">
       <Sidebar
         activePath={pathname}
+        initialUser={initialUser}
         mobileOpen={mobileOpen}
         onNavigate={() => setMobileOpen(false)}
       />
@@ -111,7 +113,7 @@ export function AppShell({ children }: AppShellProps) {
             >
               <Bell size={17} strokeWidth={1.8} />
             </button>
-            <AccountNavigation activePath={pathname} variant="topbar" />
+            <AccountNavigation activePath={pathname} variant="topbar" initialUser={initialUser} />
           </div>
         </header>
 

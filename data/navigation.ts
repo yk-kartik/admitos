@@ -19,7 +19,6 @@ export const navigationItems: NavigationItem[] = [
   { label: "Home", href: "/dashboard", icon: House },
   { label: "AdmitOS Intelligence", href: "/ai-advisor", icon: Sparkles },
   { label: "Admissions", href: "/universities", icon: Building2 },
-  { label: "Universities", href: "/universities", icon: Building2 },
   { label: "Scholarships", href: "/scholarships", icon: Award },
   { label: "Pathway Planner", href: "/pathways", icon: Compass },
   { label: "Application Tracker", href: "/applications", icon: ClipboardList },

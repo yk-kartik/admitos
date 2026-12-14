@@ -31,6 +31,26 @@ async function ensureHubTable(database: NonNullable<ReturnType<typeof getDatabas
   `);
   await database.execute(sql`CREATE INDEX IF NOT EXISTS student_hub_items_user_kind_idx ON student_hub_items (user_id, kind, created_at DESC)`);
   await database.execute(sql`CREATE INDEX IF NOT EXISTS student_hub_items_community_idx ON student_hub_items (kind, created_at DESC)`);
+  await database.execute(sql`
+    CREATE TABLE IF NOT EXISTS student_hub_comments (
+      id text PRIMARY KEY,
+      post_id text NOT NULL REFERENCES student_hub_items(id) ON DELETE CASCADE,
+      user_id text NOT NULL,
+      author_name text,
+      body text NOT NULL,
+      created_at timestamptz NOT NULL DEFAULT now()
+    )
+  `);
+  await database.execute(sql`CREATE INDEX IF NOT EXISTS student_hub_comments_post_idx ON student_hub_comments (post_id, created_at ASC)`);
+  await database.execute(sql`
+    CREATE TABLE IF NOT EXISTS student_hub_reactions (
+      post_id text NOT NULL REFERENCES student_hub_items(id) ON DELETE CASCADE,
+      user_id text NOT NULL,
+      created_at timestamptz NOT NULL DEFAULT now(),
+      PRIMARY KEY (post_id, user_id)
+    )
+  `);
+
 }
 
 function jsonObject(value: unknown): Record<string, unknown> {
@@ -57,9 +77,12 @@ export async function GET(request: Request): Promise<Response> {
     const kind = new URL(request.url).searchParams.get("kind");
     const rows = kind === "community"
       ? await database.execute(sql`
-          SELECT id, kind, title, body, metadata, created_at AS "createdAt", author_name AS "authorName"
-          FROM student_hub_items WHERE kind = 'community_post'
-          ORDER BY created_at DESC LIMIT 100
+          SELECT p.id, p.kind, p.title, p.body, p.metadata, p.created_at AS "createdAt", p.author_name AS "authorName",
+            (SELECT count(*)::int FROM student_hub_reactions r WHERE r.post_id = p.id) AS "reactionCount",
+            (SELECT count(*)::int FROM student_hub_comments c WHERE c.post_id = p.id) AS "commentCount",
+            EXISTS(SELECT 1 FROM student_hub_reactions r WHERE r.post_id = p.id AND r.user_id = ${access.user.id}) AS "reactedByMe"
+          FROM student_hub_items p WHERE p.kind = 'community_post'
+          ORDER BY p.created_at DESC LIMIT 100
         `)
       : await database.execute(sql`
           SELECT id, kind, title, body, metadata, created_at AS "createdAt", author_name AS "authorName"

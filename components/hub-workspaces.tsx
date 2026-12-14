@@ -15,6 +15,9 @@ type HubItem = {
   metadata: Record<string, unknown>;
   createdAt: string;
   authorName: string | null;
+  reactionCount?: number;
+  commentCount?: number;
+  reactedByMe?: boolean;
 };
 type HubResponse = { data?: HubItem[]; error?: { message?: string } };
 
@@ -186,7 +189,41 @@ export function CommunityWorkspace() {
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
   const [feedSearch, setFeedSearch] = useState("");
+  const [expandedPost, setExpandedPost] = useState<string | null>(null);
+  const [comments, setComments] = useState<Record<string, Array<{ id: string; body: string; authorName: string | null; createdAt: string }>>>({});
+  const [commentDrafts, setCommentDrafts] = useState<Record<string, string>>({});
+  const [interactionError, setInteractionError] = useState("");
   const visibleItems = useMemo(() => items.filter((item) => `${item.title} ${item.body || ""} ${item.authorName || ""}`.toLowerCase().includes(feedSearch.toLowerCase())), [items, feedSearch]);
+  async function loadComments(postId: string) {
+    setExpandedPost((current) => current === postId ? null : postId);
+    if (comments[postId]) return;
+    try {
+      const response = await fetch(`/api/student-hub/interactions?postId=${encodeURIComponent(postId)}`, { credentials: "same-origin", cache: "no-store" });
+      if (!response.ok) throw new Error(await readError(response));
+      const result = await response.json() as { data?: Array<{ id: string; body: string; authorName: string | null; createdAt: string }> };
+      setComments((current) => ({ ...current, [postId]: result.data || [] }));
+    } catch (reason) { setInteractionError(reason instanceof Error ? reason.message : "Could not load comments."); }
+  }
+  async function reactToPost(item: HubItem) {
+    try {
+      const response = await fetch("/api/student-hub/interactions", { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "reaction", postId: item.id }) });
+      if (!response.ok) throw new Error(await readError(response));
+      const result = await response.json() as { data: { reacted: boolean; reactionCount: number } };
+      setItems((current) => current.map((entry) => entry.id === item.id ? { ...entry, reactedByMe: result.data.reacted, reactionCount: result.data.reactionCount } : entry));
+    } catch (reason) { setInteractionError(reason instanceof Error ? reason.message : "Could not update reaction."); }
+  }
+  async function addComment(postId: string) {
+    const body = (commentDrafts[postId] || "").trim();
+    if (!body) return;
+    try {
+      const response = await fetch("/api/student-hub/interactions", { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "comment", postId, body }) });
+      if (!response.ok) throw new Error(await readError(response));
+      const result = await response.json() as { data: { id: string; body: string; authorName: string | null; createdAt: string } };
+      setComments((current) => ({ ...current, [postId]: [...(current[postId] || []), result.data] }));
+      setCommentDrafts((current) => ({ ...current, [postId]: "" }));
+      setItems((current) => current.map((entry) => entry.id === postId ? { ...entry, commentCount: Number(entry.commentCount || 0) + 1 } : entry));
+    } catch (reason) { setInteractionError(reason instanceof Error ? reason.message : "Could not add comment."); }
+  }
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!title.trim() || body.trim().length < 10 || saving) return;
@@ -212,8 +249,9 @@ export function CommunityWorkspace() {
       <section className={styles.feed}>
         <div className={styles.panelTitle}><div><span className={styles.panelEyebrow}>GLOBAL STUDENT NETWORK</span><h2>Community conversations</h2></div><UsersIcon/></div>
         <input className={styles.feedSearch} aria-label="Search community posts" value={feedSearch} onChange={(event) => setFeedSearch(event.target.value)} placeholder="Search conversations, topics or students…" />
+        {interactionError && <p className={styles.notice} role="alert">{interactionError}</p>}
         {loading ? <p className={styles.muted}>Loading conversations…</p> : error ? <div className={styles.empty}><strong>Community unavailable</strong><span>{error}</span><button className={styles.secondaryButton} onClick={() => void refresh()}><RefreshCw size={14}/> Try again</button></div> : items.length === 0 ? <div className={styles.empty}><MessageCircle/><strong>Start the first conversation.</strong><span>Ask a question or share something that could help another student.</span></div> :
-          visibleItems.map((item) => <article className={styles.post} key={item.id}><div className={styles.avatar}>{(item.authorName || "S").trim().charAt(0).toUpperCase()}</div><div><div className={styles.postMeta}><strong>{item.authorName || "AdmitOS student"}</strong><span>{new Date(item.createdAt).toLocaleDateString()}</span></div><h3>{item.title}</h3><p>{item.body}</p></div></article>)}
+          visibleItems.map((item) => <article className={styles.post} key={item.id}><div className={styles.avatar}>{(item.authorName || "S").trim().charAt(0).toUpperCase()}</div><div><div className={styles.postMeta}><strong>{item.authorName || "AdmitOS student"}</strong><span>{new Date(item.createdAt).toLocaleDateString()}</span></div><h3>{item.title}</h3><p>{item.body}</p><div className={styles.postActions}><button type="button" aria-pressed={Boolean(item.reactedByMe)} onClick={() => void reactToPost(item)}>{Boolean(item.reactedByMe) ? "♥ Liked" : "♡ Like"} · {Number(item.reactionCount || 0)}</button><button type="button" onClick={() => void loadComments(item.id)}>Comments · {Number(item.commentCount || 0)}</button></div>{expandedPost === item.id && <div className={styles.commentPanel}>{(comments[item.id] || []).map((comment) => <div className={styles.comment} key={comment.id}><strong>{comment.authorName || "Student"}</strong><p>{comment.body}</p><small>{new Date(comment.createdAt).toLocaleString()}</small></div>)}{comments[item.id]?.length === 0 && <p className={styles.muted}>No comments yet. Start the conversation.</p>}<form className={styles.commentForm} onSubmit={(event) => { event.preventDefault(); void addComment(item.id); }}><input aria-label="Write a comment" value={commentDrafts[item.id] || ""} onChange={(event) => setCommentDrafts((current) => ({ ...current, [item.id]: event.target.value }))} placeholder="Write a thoughtful comment…" maxLength={1000} required/><button type="submit" disabled={!(commentDrafts[item.id] || "").trim()}>Reply</button></form></div>}</div></article>)}
       </section>
     </div>
     <p className={styles.privacyNote}>Community posts are visible to signed-in AdmitOS students. Never publish passwords, contact details, or sensitive documents.</p>

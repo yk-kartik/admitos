@@ -1,0 +1,99 @@
+import { randomUUID } from "node:crypto";
+import { sql } from "drizzle-orm";
+import { getDatabase } from "@/db/client";
+import { getAuthenticatedIdentity } from "@/lib/auth";
+import { enforceRateLimit, rateLimitResponse } from "@/lib/rate-limit";
+
+type CommentRow = { id: string; body: string; authorName: string | null; createdAt: string };
+
+async function access(request: Request) {
+  const identity = await getAuthenticatedIdentity(request.headers);
+  if (identity.status !== "authenticated") {
+    return { response: Response.json({ error: { message: identity.status === "unavailable" ? "Sign-in is temporarily unavailable." : "Sign in to use community interactions." } }, { status: identity.status === "unavailable" ? 503 : 401 }) };
+  }
+  const database = getDatabase();
+  if (!database) return { response: Response.json({ error: { message: "Community storage is unavailable." } }, { status: 503 }) };
+  await database.execute(sql`
+    CREATE TABLE IF NOT EXISTS student_hub_comments (
+      id text PRIMARY KEY,
+      post_id text NOT NULL REFERENCES student_hub_items(id) ON DELETE CASCADE,
+      user_id text NOT NULL,
+      author_name text,
+      body text NOT NULL,
+      created_at timestamptz NOT NULL DEFAULT now()
+    )
+  `);
+  await database.execute(sql`CREATE INDEX IF NOT EXISTS student_hub_comments_post_idx ON student_hub_comments (post_id, created_at ASC)`);
+  await database.execute(sql`
+    CREATE TABLE IF NOT EXISTS student_hub_reactions (
+      post_id text NOT NULL REFERENCES student_hub_items(id) ON DELETE CASCADE,
+      user_id text NOT NULL,
+      created_at timestamptz NOT NULL DEFAULT now(),
+      PRIMARY KEY (post_id, user_id)
+    )
+  `);
+  return { user: identity.user, database };
+}
+
+export async function GET(request: Request): Promise<Response> {
+  try {
+    const state = await access(request);
+    if ("response" in state) return state.response;
+    const postId = new URL(request.url).searchParams.get("postId") || "";
+    if (!postId) return Response.json({ error: { message: "A post is required." } }, { status: 400 });
+    const rows = await state.database.execute(sql`
+      SELECT c.id, c.body, c.author_name AS "authorName", c.created_at AS "createdAt"
+      FROM student_hub_comments c
+      INNER JOIN student_hub_items p ON p.id = c.post_id
+      WHERE c.post_id = ${postId} AND p.kind = 'community_post'
+      ORDER BY c.created_at ASC LIMIT 100
+    `);
+    return Response.json({ data: rows as unknown as CommentRow[] });
+  } catch (error) {
+    console.error("Community comments read failed", error);
+    return Response.json({ error: { message: "Could not load comments." } }, { status: 500 });
+  }
+}
+
+export async function POST(request: Request): Promise<Response> {
+  const state = await access(request);
+  if ("response" in state) return state.response;
+  const limit = await enforceRateLimit({ policy: "mutation", request, userId: state.user.id });
+  if (!limit.allowed) return rateLimitResponse(limit);
+  try {
+    const payload = await request.json() as Record<string, unknown>;
+    const postId = typeof payload.postId === "string" ? payload.postId : "";
+    const action = payload.action;
+    if (!postId || (action !== "comment" && action !== "reaction")) {
+      return Response.json({ error: { message: "Choose a valid community action." } }, { status: 400 });
+    }
+    const post = await state.database.execute(sql`SELECT id FROM student_hub_items WHERE id = ${postId} AND kind = 'community_post' LIMIT 1`);
+    if (!(post as unknown as Array<{ id: string }>).length) return Response.json({ error: { message: "This post is no longer available." } }, { status: 404 });
+
+    if (action === "reaction") {
+      const existing = await state.database.execute(sql`SELECT post_id FROM student_hub_reactions WHERE post_id = ${postId} AND user_id = ${state.user.id} LIMIT 1`);
+      const reacted = !(existing as unknown as Array<{ post_id: string }>).length;
+      if (reacted) {
+        await state.database.execute(sql`INSERT INTO student_hub_reactions (post_id, user_id) VALUES (${postId}, ${state.user.id}) ON CONFLICT DO NOTHING`);
+      } else {
+        await state.database.execute(sql`DELETE FROM student_hub_reactions WHERE post_id = ${postId} AND user_id = ${state.user.id}`);
+      }
+      const countRows = await state.database.execute(sql`SELECT count(*)::int AS count FROM student_hub_reactions WHERE post_id = ${postId}`);
+      const reactionCount = Number((countRows as unknown as Array<{ count: number }>)[0]?.count || 0);
+      return Response.json({ data: { reacted, reactionCount } });
+    }
+
+    const body = typeof payload.body === "string" ? payload.body.trim() : "";
+    if (!body || body.length > 1000) return Response.json({ error: { message: "Comments must be between 1 and 1,000 characters." } }, { status: 400 });
+    const inserted = await state.database.execute(sql`
+      INSERT INTO student_hub_comments (id, post_id, user_id, author_name, body)
+      VALUES (${randomUUID()}, ${postId}, ${state.user.id}, ${state.user.name}, ${body})
+      RETURNING id, body, author_name AS "authorName", created_at AS "createdAt"
+    `);
+    const created = (inserted as unknown as CommentRow[])[0];
+    return Response.json({ data: created }, { status: 201 });
+  } catch (error) {
+    console.error("Community interaction write failed", error);
+    return Response.json({ error: { message: "Could not save this interaction." } }, { status: 500 });
+  }
+}

@@ -1,4 +1,7 @@
 import "server-only";
+import { createHmac } from "node:crypto";
+import { and, eq, gte, isNull, sql } from "drizzle-orm";
+import { createAuthMiddleware } from "better-auth/api";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { emailOTP } from "better-auth/plugins/email-otp";
@@ -7,6 +10,7 @@ import { resolveAuthOrigin } from "@/lib/auth-origin";
 import { createOTPEmailSender } from "@/lib/auth-email";
 import {
   authAccounts,
+  authFailedLoginAttempts,
   authSessions,
   authUsers,
   authVerifications,
@@ -21,6 +25,51 @@ const sendOTPEmail = createOTPEmailSender({ apiKey: resendApiKey });
 const googleClientId = process.env.GOOGLE_CLIENT_ID;
 const googleClientSecret = process.env.GOOGLE_CLIENT_SECRET;
 const googleSignInEnabled = Boolean(googleClientId && googleClientSecret);
+let requestPasswordResetEmail: (email: string) => Promise<void> = async () => {};
+
+function hashLoginEmail(email: string): string {
+  return createHmac("sha256", secret || "admitos-auth-fallback").update(email.trim().toLowerCase()).digest("hex");
+}
+
+async function clearFailedLoginAttempts(email: string): Promise<void> {
+  if (!database || !email.trim()) return;
+  await database.delete(authFailedLoginAttempts).where(eq(authFailedLoginAttempts.emailHash, hashLoginEmail(email)));
+}
+
+async function recordFailedLoginAttempt(email: string): Promise<void> {
+  if (!database || !secret || !email.trim() || email.length > 320) return;
+  const normalizedEmail = email.trim().toLowerCase();
+  const emailHash = hashLoginEmail(normalizedEmail);
+  const now = new Date();
+  const windowExpiry = new Date(now.getTime() + 15 * 60 * 1000);
+  const [record] = await database.insert(authFailedLoginAttempts).values({
+    emailHash, attempts: 1, windowExpiresAt: windowExpiry, resetEmailSentAt: null,
+  }).onConflictDoUpdate({
+    target: authFailedLoginAttempts.emailHash,
+    set: {
+      attempts: sql`CASE WHEN ${authFailedLoginAttempts.windowExpiresAt} <= ${now} THEN 1 ELSE ${authFailedLoginAttempts.attempts} + 1 END`,
+      windowExpiresAt: sql`CASE WHEN ${authFailedLoginAttempts.windowExpiresAt} <= ${now} THEN ${windowExpiry} ELSE ${authFailedLoginAttempts.windowExpiresAt} END`,
+      resetEmailSentAt: sql`CASE WHEN ${authFailedLoginAttempts.windowExpiresAt} <= ${now} THEN NULL ELSE ${authFailedLoginAttempts.resetEmailSentAt} END`,
+      updatedAt: now,
+    },
+  }).returning({ attempts: authFailedLoginAttempts.attempts });
+  if (!record || record.attempts < 5) return;
+
+  // Claim the one reset-email send for this 15-minute failure window atomically.
+  const [claimed] = await database.update(authFailedLoginAttempts).set({
+    resetEmailSentAt: now, updatedAt: now,
+  }).where(and(
+    eq(authFailedLoginAttempts.emailHash, emailHash),
+    gte(authFailedLoginAttempts.attempts, 5),
+    isNull(authFailedLoginAttempts.resetEmailSentAt),
+    sql`${authFailedLoginAttempts.windowExpiresAt} > ${now}`,
+  )).returning({ emailHash: authFailedLoginAttempts.emailHash });
+  if (!claimed) return;
+
+  const [user] = await database.select({ email: authUsers.email }).from(authUsers)
+    .where(eq(authUsers.email, normalizedEmail)).limit(1);
+  if (user) await requestPasswordResetEmail(user.email);
+}
 
 export const auth = database && secret && origin.baseURL
   ? betterAuth({
@@ -49,7 +98,7 @@ export const auth = database && secret && origin.baseURL
               from: process.env.RESEND_FROM_EMAIL?.trim() || "AdmitOS <noreply@admitos.in>",
               to: [user.email],
               subject: "Reset your AdmitOS password",
-              text: `We received a request to reset your AdmitOS password. Use this secure link within 1 hour:\\n\\n${url}\\n\\nIf you did not request this, you can ignore this email.`,
+              text: `We received a request to reset your AdmitOS password. Use this secure link within 1 hour:\n\n${url}\n\nIf you did not request this, you can ignore this email.`,
             }),
           });
           if (!response.ok) throw new Error(`Password reset email delivery failed with status ${response.status}`);
@@ -63,7 +112,8 @@ export const auth = database && secret && origin.baseURL
         storage: hasUpstashConfig() ? "secondary-storage" : "memory",
         customRules: {
           "/sign-up/email": { window: 600, max: 5 },
-          "/sign-in/email-password": { window: 600, max: 10 },
+          "/sign-in/email": { window: 60, max: 1000000 },
+          "/sign-in/email-password": { window: 60, max: 1000000 },
           "/request-password-reset": { window: 600, max: 5 },
           "/forget-password": { window: 600, max: 5 },
           "/email-otp/send-verification-otp": { window: 60, max: 3 },
@@ -74,6 +124,24 @@ export const auth = database && secret && origin.baseURL
           "/email-otp/reset-password": { window: 60, max: 5 },
           "/forget-password/email-otp": { window: 60, max: 3 },
         },
+      },
+      hooks: {
+        after: createAuthMiddleware(async (ctx) => {
+          if (ctx.path !== "/sign-in/email") return;
+          const newSession = ctx.context.newSession;
+          if (newSession?.user?.email) {
+            await clearFailedLoginAttempts(newSession.user.email);
+            return;
+          }
+          const returned = ctx.context.returned as { status?: number; statusCode?: number; code?: string; body?: { code?: string } } | undefined;
+          const failedPassword = Boolean(returned && (
+            returned.status === 401 || returned.statusCode === 401 ||
+            returned.code === "INVALID_EMAIL_OR_PASSWORD" || returned.body?.code === "INVALID_EMAIL_OR_PASSWORD"
+          ));
+          if (failedPassword && typeof ctx.body?.email === "string") {
+            await recordFailedLoginAttempt(ctx.body.email);
+          }
+        }),
       },
       emailVerification: {
         sendOnSignUp: true,
@@ -102,6 +170,14 @@ export const auth = database && secret && origin.baseURL
       ],
     })
   : null;
+
+if (auth) {
+  requestPasswordResetEmail = async (email: string) => {
+    await auth.api.requestPasswordReset({
+      body: { email, redirectTo: `${origin.baseURL}/reset-password` },
+    });
+  };
+}
 
 export type AuthenticatedIdentity = {
   id: string;

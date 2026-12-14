@@ -9,14 +9,14 @@ This is not an in-memory-only production solution. In local development, a proce
 ## Implemented Protections
 
 - Central reusable typed policy module in `lib/rate-limit.ts`.
-- Next.js proxy coverage for `/api/*` routes.
+- Next.js proxy general-IP coverage for API routes without stricter route-level limits; explicitly limited handlers avoid duplicate counting; Better Auth endpoints receive an external fail-closed IP guard alongside built-in counters.
 - Separate IP and authenticated-user buckets.
 - Trusted Vercel `x-vercel-forwarded-for` parsing; forwarding headers are not trusted in normal direct/local handling.
 - Malformed and missing client identifiers use a safe shared or unknown bucket rather than a client-controlled value.
-- Consistent 429 JSON responses with `Retry-After` and rate-limit headers.
+- Distinct 429 limit-exceeded and 503 fail-closed infrastructure responses, with `Retry-After`, no-store, and rate-limit headers.
 - Sensitive endpoints fail closed when shared infrastructure is unavailable.
 - Non-critical mutation and general API degradation is allow-with-warning.
-- Better Auth rate limiting is enabled and configured to use Upstash secondary storage when credentials exist.
+- Better Auth rate limiting is enabled and uses Upstash secondary storage only when both a valid HTTPS REST URL and token are configured; secondary-storage read/delete and increment/expiry operations are atomic.
 - Existing Better Auth session, ownership, OAuth state, and encryption checks remain in place.
 
 ## Protected Endpoint Categories
@@ -47,18 +47,21 @@ This is not an in-memory-only production solution. In local development, a proce
 
 Production has no silent unlimited sensitive-path behavior. Authentication, OTP, OAuth, mail sync/send, and AI fail closed if Redis credentials are missing or Upstash rejects a request. Mutations degrade only for non-critical API flooding protection. Local development uses bounded process-local buckets and cannot be treated as distributed protection.
 
-## Verification Status
+## Verification Status (follow-up source audit)
 
-Verified in this session:
-- TypeScript and ESLint checks
-- New unit tests for limit, 429, retry, IP/user separation, malformed identifiers, concurrent requests, missing credentials, and failure modes
-- Route and provider integrations compile
+Verified in the available review environment:
+- Reviewed every API route file and the rate-limit, proxy, and Better Auth integration.
+- 10/10 focused rate-limit unit tests passed using temporary local stubs for the Upstash SDK imports; these tests exercise local/failure-mode logic, not live Redis behavior.
+- 102/104 tests in the full service suite passed. Two suites could not load because the uploaded archive excludes `node_modules` and dependency installation timed out in this environment (`@google/genai` and `drizzle-orm` were unavailable).
+- ZIP contents and source changes were inspected; no live credentials were supplied or used.
 
-Not verified:
-- Live Upstash provider behavior
-- Live Gmail OAuth or mail send/sync
-- Live Gemini provider behavior
-- Production database migrations
+Not verified in this environment:
+- TypeScript, ESLint, or production build (dependencies could not be installed).
+- Live Upstash atomic-script behavior or real distributed limits.
+- Live Gmail OAuth, mail send/sync, Gemini, or production database behavior.
+- Production Vercel proxy behavior and environment configuration.
+
+The earlier audit report's claims of successful build/lint/type checks are not re-asserted by this follow-up review; rerun those checks in the fully provisioned Codespace before merging or deploying.
 
 ## Remaining Security Work
 

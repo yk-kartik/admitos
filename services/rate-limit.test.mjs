@@ -3,6 +3,7 @@ import test from "node:test";
 import {
   enforceRateLimit,
   getRateLimitPolicyConfig,
+  hasUpstashConfig,
   getTrustedClientIp,
   rateLimitResponse,
 } from "../lib/rate-limit.ts";
@@ -25,9 +26,17 @@ test("policy configuration is positive and bounded", () => {
   }).max, 10);
 });
 
+test("Upstash configuration requires a complete HTTPS URL and token", () => {
+  assert.equal(hasUpstashConfig({ UPSTASH_REDIS_REST_URL: "https://example.upstash.io", UPSTASH_REDIS_REST_TOKEN: "token" }), true);
+  assert.equal(hasUpstashConfig({ UPSTASH_REDIS_REST_URL: "http://example.upstash.io", UPSTASH_REDIS_REST_TOKEN: "token" }), false);
+  assert.equal(hasUpstashConfig({ UPSTASH_REDIS_REST_URL: "https://example.upstash.io", UPSTASH_REDIS_REST_TOKEN: "" }), false);
+});
+
 test("trusted Vercel client IP parsing rejects malformed forwarding values", () => {
   assert.equal(getTrustedClientIp(request("203.0.113.10, 70.41.3.18")), "203.0.113.10");
   assert.equal(getTrustedClientIp(request("not an ip")), "unknown");
+  assert.equal(getTrustedClientIp(request("not-an-ip")), "unknown");
+  assert.equal(getTrustedClientIp(request("2001:db8::1")), "2001:db8::1");
 });
 
 test("local limiter allows below limit and rejects above limit", async () => {
@@ -65,6 +74,17 @@ test("production fails closed for sensitive policies without credentials", async
   const result = await enforceRateLimit({ policy: "auth", request: request("203.0.113.44"), env });
   assert.equal(result.allowed, false);
   assert.equal(result.limit, 10);
+  const response = rateLimitResponse(result);
+  assert.equal(response.status, 503);
+  assert.equal((await response.json()).error.code, "RATE_LIMITER_UNAVAILABLE");
+});
+
+test("production fails closed for sensitive policies with an explicit unavailable response", async () => {
+  const env = { NODE_ENV: "production", UPSTASH_REDIS_REST_URL: "", UPSTASH_REDIS_REST_TOKEN: "" };
+  const result = await enforceRateLimit({ policy: "mail_send", request: request("203.0.113.46"), env });
+  const response = rateLimitResponse(result);
+  assert.equal(response.status, 503);
+  assert.equal(response.headers.get("Cache-Control"), "no-store");
 });
 
 test("production degrades non-critical mutation limits without credentials", async () => {

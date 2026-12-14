@@ -11,7 +11,7 @@ import {
   authUsers,
   authVerifications,
 } from "@/db/schema";
-import { getBetterAuthSecondaryStorage } from "@/lib/rate-limit";
+import { getBetterAuthSecondaryStorage, hasUpstashConfig } from "@/lib/rate-limit";
 
 const database = getDatabase();
 const secret = process.env.BETTER_AUTH_SECRET;
@@ -44,7 +44,7 @@ export const auth = database && secret && origin.baseURL
         enabled: true,
         window: 60,
         max: 10,
-        storage: process.env.UPSTASH_REDIS_REST_URL ? "secondary-storage" : "memory",
+        storage: hasUpstashConfig() ? "secondary-storage" : "memory",
         customRules: {
           "/sign-up/email": { window: 600, max: 5 },
           "/sign-in/email-password": { window: 600, max: 10 },
@@ -61,7 +61,6 @@ export const auth = database && secret && origin.baseURL
       },
       emailVerification: {
         sendOnSignUp: true,
-        autoSignIn: false,
         autoSignInAfterVerification: true,
       },
       ...(googleSignInEnabled

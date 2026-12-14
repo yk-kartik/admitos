@@ -1,3 +1,4 @@
+import { isIP } from "node:net";
 import { Redis } from "@upstash/redis";
 import { Ratelimit } from "@upstash/ratelimit";
 
@@ -19,7 +20,7 @@ type PolicyConfig = {
 
 type RateLimitResult =
   | { allowed: true; remaining: number; reset: number; limit: number }
-  | { allowed: false; remaining: number; reset: number; limit: number }
+  | { allowed: false; remaining: number; reset: number; limit: number; reason: "rate_limited" | "unavailable" }
   | { allowed: true; remaining: number; reset: number; limit: number; degraded: true };
 
 type LocalBucket = { count: number; reset: number };
@@ -55,6 +56,18 @@ function positiveInteger(value: string | undefined, fallback: number): number {
   return Number.isInteger(parsed) && parsed > 0 && parsed <= 1_000_000 ? parsed : fallback;
 }
 
+export function hasUpstashConfig(env: NodeJS.ProcessEnv = process.env): boolean {
+  const url = env.UPSTASH_REDIS_REST_URL?.trim();
+  const token = env.UPSTASH_REDIS_REST_TOKEN?.trim();
+  if (!url || !token) return false;
+  try {
+    const parsed = new URL(url);
+    return parsed.protocol === "https:" && Boolean(parsed.host);
+  } catch {
+    return false;
+  }
+}
+
 export function getRateLimitPolicyConfig(policy: RateLimitPolicy, env = process.env): PolicyConfig {
   const [maxName, windowName] = envNames[policy];
   return {
@@ -68,7 +81,7 @@ function normalizeIp(value: string | null): string {
   if (!value) return "unknown";
   const candidate = value.split(",")[0]?.trim();
   if (!candidate) return "unknown";
-  if (/^[a-z0-9:.%-]{3,100}$/i.test(candidate)) return candidate.toLowerCase();
+  if (isIP(candidate)) return candidate.toLowerCase();
   return "unknown";
 }
 
@@ -89,10 +102,16 @@ function localLimit(key: string, config: PolicyConfig): RateLimitResult {
     : { count: 0, reset: now + config.windowSeconds * 1000 };
   bucket.count += 1;
   localBuckets.set(key, bucket);
+  // Keep process-local fallback memory bounded during long-running dev/test processes.
+  if (localBuckets.size > 10_000) {
+    for (const [entryKey, entry] of localBuckets) {
+      if (entry.reset <= now) localBuckets.delete(entryKey);
+    }
+  }
   const remaining = Math.max(0, config.max - bucket.count);
   return bucket.count <= config.max
     ? { allowed: true, remaining, reset: bucket.reset, limit: config.max }
-    : { allowed: false, remaining: 0, reset: bucket.reset, limit: config.max };
+    : { allowed: false, remaining: 0, reset: bucket.reset, limit: config.max, reason: "rate_limited" };
 }
 
 const limiterCache = new Map<string, DistributedLimiter>();
@@ -104,8 +123,8 @@ function getDistributedLimiter(
 ): DistributedLimiter | null {
   const url = env.UPSTASH_REDIS_REST_URL?.trim();
   const token = env.UPSTASH_REDIS_REST_TOKEN?.trim();
-  if (!url || !token) return null;
-  const cacheKey = `${policy}:${config.max}:${config.windowSeconds}:${url}`;
+  if (!hasUpstashConfig(env) || !url || !token) return null;
+  const cacheKey = `${policy}:${config.max}:${config.windowSeconds}:${url}:${token}`;
   const existing = limiterCache.get(cacheKey);
   if (existing) return existing;
   const redis = new Redis({ url, token });
@@ -142,7 +161,7 @@ export async function enforceRateLimit(options: EnforceRateLimitOptions): Promis
       if (config.failureMode === "fail_closed") {
         console.warn("Rate limiter unavailable", { policy, reason: "missing_credentials", mode: "fail_closed" });
         const reset = Date.now() + config.windowSeconds * 1000;
-        return { allowed: false, remaining: 0, reset, limit: config.max };
+        return { allowed: false, remaining: 0, reset, limit: config.max, reason: "unavailable" };
       }
       console.warn("Rate limiter unavailable", { policy, reason: "missing_credentials", mode: "degrade" });
       return { allowed: true, remaining: config.max, reset: Date.now() + config.windowSeconds * 1000, limit: config.max, degraded: true };
@@ -155,43 +174,51 @@ export async function enforceRateLimit(options: EnforceRateLimitOptions): Promis
     return { allowed: true, remaining: config.max, reset: Date.now() + config.windowSeconds * 1000, limit: config.max };
   }
 
-  const limiter = getDistributedLimiter(policy, config, env);
-  if (!limiter) {
-    if (config.failureMode === "fail_closed") {
-      return { allowed: false, remaining: 0, reset: Date.now() + config.windowSeconds * 1000, limit: config.max };
-    }
-    return { allowed: true, remaining: config.max, reset: Date.now() + config.windowSeconds * 1000, limit: config.max, degraded: true };
-  }
-
   let reset = Date.now() + config.windowSeconds * 1000;
   let remaining = config.max;
   try {
+    const limiter = getDistributedLimiter(policy, config, env);
+    if (!limiter) {
+      if (config.failureMode === "fail_closed") {
+        return { allowed: false, remaining: 0, reset, limit: config.max, reason: "unavailable" };
+      }
+      return { allowed: true, remaining: config.max, reset, limit: config.max, degraded: true };
+    }
     for (const identifier of identifiers) {
       const result = await limiter.limit(identifier);
       reset = result.reset;
       remaining = Math.min(remaining, result.remaining);
       if (!result.success) {
-        return { allowed: false, remaining: result.remaining, reset: result.reset, limit: result.limit };
+        return { allowed: false, remaining: result.remaining, reset: result.reset, limit: result.limit, reason: "rate_limited" };
       }
     }
     return { allowed: true, remaining, reset, limit: config.max };
   } catch {
     console.warn("Rate limiter infrastructure failure", { policy, mode: config.failureMode });
     if (config.failureMode === "fail_closed") {
-      return { allowed: false, remaining: 0, reset, limit: config.max };
+      return { allowed: false, remaining: 0, reset, limit: config.max, reason: "unavailable" };
     }
     return { allowed: true, remaining: config.max, reset, limit: config.max, degraded: true };
   }
 }
 
 export function rateLimitResponse(result: RateLimitResult): Response {
+  const unavailable = !result.allowed && result.reason === "unavailable";
   const retryAfter = Math.max(1, Math.ceil((result.reset - Date.now()) / 1000));
   return Response.json(
-    { error: { code: "RATE_LIMITED", message: "Too many requests. Please retry later." } },
     {
-      status: 429,
+      error: {
+        code: unavailable ? "RATE_LIMITER_UNAVAILABLE" : "RATE_LIMITED",
+        message: unavailable
+          ? "Request protection is temporarily unavailable. Please try again shortly."
+          : "Too many requests. Please retry later.",
+      },
+    },
+    {
+      status: unavailable ? 503 : 429,
       headers: {
         "Retry-After": String(retryAfter),
+        "Cache-Control": "no-store",
         "X-RateLimit-Limit": String(result.limit),
         "X-RateLimit-Remaining": "0",
         "X-RateLimit-Reset": String(Math.ceil(result.reset / 1000)),
@@ -203,22 +230,28 @@ export function rateLimitResponse(result: RateLimitResult): Response {
 export function getBetterAuthSecondaryStorage() {
   const url = process.env.UPSTASH_REDIS_REST_URL?.trim();
   const token = process.env.UPSTASH_REDIS_REST_TOKEN?.trim();
-  if (!url || !token) return undefined;
+  if (!hasUpstashConfig() || !url || !token) return undefined;
   const redis = new Redis({ url, token });
   return {
     get: async (key: string) => redis.get(key),
-    getAndDelete: async (key: string) => {
-      const value = await redis.get(key);
-      if (value !== null) await redis.del(key);
-      return value;
+    getAndDelete: async (key: string): Promise<string | null> => {
+      const value = await redis.eval(
+        "local value = redis.call('GET', KEYS[1]); if value then redis.call('DEL', KEYS[1]); end; return value",
+        [key],
+        [],
+      );
+      return value as unknown as string | null;
     },
-    increment: async (key: string, ttl: number) => {
-      const value = await redis.incr(key);
-      if (value === 1) await redis.expire(key, ttl);
-      return value;
+    increment: async (key: string, ttl: number): Promise<number> => {
+      const value = await redis.eval(
+        "local value = redis.call('INCR', KEYS[1]); if value == 1 then redis.call('EXPIRE', KEYS[1], ARGV[1]); end; return value",
+        [key],
+        [String(Math.max(1, Math.floor(ttl)))],
+      );
+      return Number(value);
     },
     set: async (key: string, value: string, ttl?: number) => {
-      if (ttl) await redis.set(key, value, { ex: ttl });
+      if (typeof ttl === "number" && Number.isFinite(ttl) && ttl > 0) await redis.set(key, value, { ex: Math.ceil(ttl) });
       else await redis.set(key, value);
     },
     delete: async (key: string) => {

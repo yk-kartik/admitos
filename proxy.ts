@@ -1,40 +1,45 @@
 import { NextRequest, NextResponse } from "next/server";
-import { enforceRateLimit, rateLimitResponse, type RateLimitPolicy } from "@/lib/rate-limit";
+import { enforceRateLimit, rateLimitResponse } from "@/lib/rate-limit";
 
-function policyForPath(pathname: string, method: string): RateLimitPolicy | null {
-  if (pathname.startsWith("/api/auth/")) return pathname.includes("otp") || pathname.includes("verification") ? "otp" : "auth";
-  if (pathname.startsWith("/api/mail/google/")) return "oauth";
-  if (pathname === "/api/mail/sync") return "mail_sync";
-  if (pathname.includes("/send")) return "mail_send";
-  if (
-    pathname === "/api/advisor" ||
-    pathname.includes("/copilot") ||
-    pathname.startsWith("/api/mail/threads/") && pathname.endsWith("/draft") ||
-    pathname === "/api/mail/agent/chat"
-  ) return "ai";
-  if (["POST", "PUT", "PATCH", "DELETE"].includes(method) &&
-      (pathname.startsWith("/api/applications") || pathname === "/api/profile" || pathname.startsWith("/api/mail/"))) {
-    return "mutation";
+// Sensitive route handlers enforce their own policy after authentication so
+// they can apply both trusted-IP and verified-user buckets. Better Auth also
+// owns per-endpoint counters; the proxy adds an external fail-closed IP guard.
+function proxyPolicy(pathname: string, method: string): "auth" | "otp" | "general" | null {
+  // Keep an external fail-closed IP guard in front of Better Auth. Better Auth's
+  // own counters remain an additional per-endpoint defence, not the only one.
+  if (pathname.startsWith("/api/auth/")) {
+    return pathname.includes("otp") || pathname.includes("verification") ? "otp" : "auth";
   }
-  return null;
+  if (pathname === "/api/advisor" && method === "POST") return null;
+  if (pathname === "/api/profile" && method === "PUT") return null;
+  if (pathname === "/api/applications" && method === "POST") return null;
+  if (/^\/api\/applications\/[^/]+\/copilot$/.test(pathname) && method === "PUT") return null;
+  if (/^\/api\/applications\/[^/]+$/.test(pathname) && method === "PATCH") return null;
+  if ((pathname === "/api/mail/google/connect" || pathname === "/api/mail/google/callback") && method === "GET") return null;
+  if (pathname === "/api/mail/sync" && method === "POST") return null;
+  if (/^\/api\/mail\/drafts\/[^/]+\/send$/.test(pathname) && method === "POST") return null;
+  if (/^\/api\/mail\/drafts\/[^/]+$/.test(pathname) && method === "PATCH") return null;
+  if (/^\/api\/mail\/threads\/[^/]+\/draft$/.test(pathname) && method === "POST") return null;
+  if (pathname === "/api/mail/agent/chat" && method === "POST") return null;
+  if (/^\/api\/mail\/accounts\/[^/]+$/.test(pathname) && method === "DELETE") return null;
+  return "general";
 }
 
 export async function proxy(request: NextRequest) {
-  const policy = policyForPath(request.nextUrl.pathname, request.method);
+  const policy = proxyPolicy(request.nextUrl.pathname, request.method);
   if (!policy) return NextResponse.next();
 
-  const result = await enforceRateLimit({
-    policy,
-    request,
-  });
+  // Route-specific handlers enforce their own policy after authentication.
+  // All other API paths receive a broad IP bucket here.
+  const result = await enforceRateLimit({ policy, request });
   if (!result.allowed) return rateLimitResponse(result);
+
   const response = NextResponse.next();
   response.headers.set("X-RateLimit-Limit", String(result.limit));
   response.headers.set("X-RateLimit-Remaining", String(result.remaining));
   response.headers.set("X-RateLimit-Reset", String(Math.ceil(result.reset / 1000)));
+  if (result.degraded) response.headers.set("X-RateLimit-Degraded", "true");
   return response;
 }
 
-export const config = {
-  matcher: ["/api/:path*"],
-};
+export const config = { matcher: ["/api/:path*"] };

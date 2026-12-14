@@ -5,6 +5,9 @@ import { enforceRateLimit, rateLimitResponse } from "@/lib/rate-limit";
 // they can apply both trusted-IP and verified-user buckets. Better Auth also
 // owns per-endpoint counters; the proxy adds an external fail-closed IP guard.
 function proxyPolicy(pathname: string, method: string): "auth" | "otp" | "general" | null {
+  // Sign-out must remain reachable even if the shared auth IP bucket is full
+  // or the backing rate-limit store is temporarily unavailable.
+  if (pathname === "/api/auth/sign-out" && method === "POST") return null;
   // Keep an external fail-closed IP guard in front of Better Auth. Better Auth's
   // own counters remain an additional per-endpoint defence, not the only one.
   if (pathname === "/api/auth/sign-in/email" || pathname === "/api/auth/request-password-reset" || pathname === "/api/auth/reset-password") return null;

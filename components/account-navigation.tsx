@@ -4,29 +4,34 @@ import { LogIn, LogOut, UserRound, UserRoundPlus } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
+import type { AuthenticatedIdentity } from "@/lib/auth";
+import { useState } from "react";
 
 type AccountNavigationProps = {
   activePath: string;
   onNavigate?: () => void;
   variant: "sidebar" | "topbar";
+  initialUser: AuthenticatedIdentity | null;
 };
 
 function returnPath(path: string): string {
   return path.startsWith("/") && !path.startsWith("//") ? path : "/profile";
 }
 
-export function AccountNavigation({ activePath, onNavigate, variant }: AccountNavigationProps) {
+export function AccountNavigation({ activePath, onNavigate, variant, initialUser }: AccountNavigationProps) {
   const session = authClient.useSession();
   const router = useRouter();
+  const [signedOut, setSignedOut] = useState(false);
+  const user = !signedOut ? (session.data?.user ?? (session.isPending ? initialUser : null)) : null;
   const destination = encodeURIComponent(returnPath(activePath));
   const signInHref = `/sign-in?returnTo=${destination}`;
   const signUpHref = `/sign-in?mode=sign-up&returnTo=${destination}`;
 
-  if (session.isPending) {
+  if (session.isPending && !user) {
     return <div className={`account-navigation account-navigation-${variant}`} aria-label="Checking account status" />;
   }
 
-  if (!session.data?.user) {
+  if (!user) {
     return (
       <div className={`account-navigation account-navigation-${variant}`}>
         <Link className="account-sign-in" href={signInHref} onClick={onNavigate} aria-label="Sign in" title="Sign in">
@@ -41,7 +46,6 @@ export function AccountNavigation({ activePath, onNavigate, variant }: AccountNa
     );
   }
 
-  const user = session.data.user;
   return (
     <div className={`account-navigation account-navigation-${variant}`}>
       <Link className="account-current-user" href="/profile" onClick={onNavigate}>
@@ -55,6 +59,7 @@ export function AccountNavigation({ activePath, onNavigate, variant }: AccountNa
         title="Sign out"
         onClick={async () => {
           await authClient.signOut();
+          setSignedOut(true);
           router.replace("/");
           router.refresh();
         }}

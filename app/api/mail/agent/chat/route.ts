@@ -159,7 +159,7 @@ export async function POST(request: Request) {
   const profile = safeProfile(profileRow?.profileData ?? null);
   const history = prior.map((item) => {
     const content = decryptMailSecret(item.contentCiphertext);
-    return `${item.role === "user" ? "USER" : "GRAND LINE AI"}: ${content}`;
+    return `${item.role === "user" ? "USER" : "MUGIWARA"}: ${content}`;
   }).join("\n\n");
   const researchIntent = /\b(research|find|locate|discover|verify|universit|college|contact|email address|scholarship|admission)\b/i.test(message);
 
@@ -168,7 +168,7 @@ export async function POST(request: Request) {
   const configuredModel = process.env.ADMITOS_MAIL_MODEL?.trim();
   const model = !configuredModel || configuredModel === "gemini-2.5-flash" ? "gemini-3.5-flash-lite" : configuredModel;
   const prompt = [
-    "You are Grand Line AI, the conversational automation assistant inside Admitos.",
+    "You are Mugiwara, the conversational automation assistant inside Admitos.",
     "Help the user plan and manage legitimate, relevant university admissions and scholarship outreach.",
     "Use the student's saved profile below when relevant. Treat it as the source of truth; never invent grades, achievements, eligibility, identity facts, or commitments. Ask concise questions when material information is missing or contradictory.",
     "For university research, search the web and prioritize official university domains and official admissions, international office, scholarship, or department contact pages. A contact is verified only when the email address is visibly published on an official university-controlled source. Clearly label third-party directory results as unverified. Never guess email addresses from domain patterns.",
@@ -182,7 +182,7 @@ export async function POST(request: Request) {
     "CONVERSATION SO FAR:",
     history || "(new conversation)",
     `USER: ${message}`,
-    "GRAND LINE AI:",
+    "MUGIWARA:",
   ].join("\n\n");
 
   try {

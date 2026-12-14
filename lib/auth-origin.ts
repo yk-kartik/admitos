@@ -74,6 +74,7 @@ export function resolveAuthOrigin(environment: AuthOriginEnvironment): AuthOrigi
     vercelOrigin(environment.VERCEL_BRANCH_URL),
   ].filter((origin): origin is string => Boolean(origin));
   if (isDevelopment && port) trustedOrigins.push(`http://localhost:${port}`);
+  if (!isDevelopment) trustedOrigins.push("https://admitos.in", "https://www.admitos.in");
 
   return { baseURL, trustedOrigins: [...new Set(trustedOrigins)] };
 }

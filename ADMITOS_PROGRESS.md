@@ -2,9 +2,9 @@
 
 ## Status
 
-- Mission status: distributed rate limiting implemented; full validation and final review in progress
+- Mission status: rebase recovered; code repaired; validation complete; commit/push finalization in progress
 - Branch: `main`
-- Pre-existing worktree change: `package-lock.json`
+- Pre-existing worktree changes: none
 - Source changes made during this mission: mail UI, mail OAuth state, mail agent conversation deletion, unused-import cleanup
 - Security hardening changes: Upstash distributed rate limiting, proxy policy coverage, route account buckets, auth secondary storage
 
@@ -16,8 +16,12 @@
 - Ran the complete Node test set under `services/*.test.mjs`
 - Added and ran 8 focused distributed rate-limit tests
 - Ran the Next.js production build successfully
-- Full Node test suite: 120 tests passed (112 existing plus 8 rate-limit tests)
+- Full Node test suite: 123 tests passed
 - Ran ESLint and the Next.js production build
+- Recovered the interrupted rebase onto `bb3f478` and replayed the three local commits
+- Removed the accidental untracked `y` diff-capture file
+- Fixed the rebase-resolution syntax error in `lib/auth.ts`
+- Re-ran TypeScript, ESLint, all 123 Node tests, and the production build successfully
 - Fixed a React mail-page effect lint failure
 - Fixed unused imports in mail callback and sync routes
 - Strengthened Gmail OAuth state cookie verification

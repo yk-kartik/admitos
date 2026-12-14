@@ -88,6 +88,16 @@ Approximately 155 tracked files exist. The most relevant application, service, d
 - Impact: Planned campaign send functionality is not yet a complete user feature.
 - Recommended fix: Implement only after authorization, recipient verification, suppression, and quota controls are fully specified.
 
+### ADM-008: Interrupted rebase resolution required repair
+
+- Severity: High
+- Verification: Verified
+- Path: `lib/auth.ts`
+- Status: Fixed
+- Explanation: The interrupted rebase replayed two security-hardening commits onto remote `main` but left the auth configuration with a merge-resolution syntax error.
+- Impact: TypeScript compilation failed and the authentication module could not build.
+- Fix: Completed the rebase, preserved email/password verification and distributed Better Auth storage/rate limits, and restored the missing object closure.
+
 ## Database Assessment
 
 Private student profiles, applications, mail accounts, threads, drafts, agent conversations, campaigns, and agent events use user/account ownership fields and foreign-key cascades as appropriate. Unique account, thread, message, profile, and application constraints are present. Legacy profile rows remain unowned and are not automatically reassigned.

@@ -39,6 +39,7 @@ export const auth = database && secret && origin.baseURL
       emailAndPassword: {
         enabled: true,
         requireEmailVerification: true,
+      },
       secondaryStorage: getBetterAuthSecondaryStorage(),
       rateLimit: {
         enabled: true,

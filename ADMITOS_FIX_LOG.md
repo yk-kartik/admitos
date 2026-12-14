@@ -60,3 +60,14 @@
 - Security impact: Credential, OTP, OAuth, mail, AI, and mutation abuse now receive IP and account controls. Missing production credentials fail closed for abuse-prone categories.
 - Tests: Added 8 Node tests covering limits, IP/user separation, malformed identifiers, concurrent requests, 429s, missing credentials, and failure modes.
 - Validation: TypeScript, lint, focused tests, and the full suite/build are to be rerun before completion.
+
+## FIX-006: Rebase recovery and auth configuration syntax
+
+- Problem: The interrupted replay of the `5c40b7a` and `6e4faf1` work left `lib/auth.ts` conflicted, and the resolved version had a missing object-closing brace.
+- Root cause: The distributed-rate-limit resolution was merged with email/password configuration without preserving the complete object structure.
+- Files changed:
+  - `lib/auth.ts`
+- Implementation: Completed the rebase onto `bb3f478`, preserved email/password verification and distributed Better Auth storage/rate limits, and closed the `emailAndPassword` configuration object.
+- Security or functional impact: Restores successful authentication module compilation while retaining required email verification and rate-limit behavior.
+- Tests: `npx tsc --noEmit --pretty false`, `npm run lint`, `npm test`, and `npm run build`.
+- Validation: TypeScript, lint, all 123 Node tests, and the production build pass. The untracked `y` file was identified as a captured ANSI-colored package diff and removed.

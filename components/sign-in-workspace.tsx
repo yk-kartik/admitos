@@ -53,6 +53,7 @@ export function SignInWorkspace({
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [pending, setPending] = useState(false);
+  const [googlePending, setGooglePending] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [verificationEmail, setVerificationEmail] = useState<string | null>(null);
   const [verificationType, setVerificationType] = useState<"sign-in" | "email-verification">("email-verification");
@@ -62,6 +63,26 @@ export function SignInWorkspace({
   const [verificationMessage, setVerificationMessage] = useState<string | null>(null);
   const [verificationSuccess, setVerificationSuccess] = useState(false);
   const session = authClient.useSession();
+  const googleSignInEnabled = process.env.NEXT_PUBLIC_GOOGLE_SIGN_IN_ENABLED === "true";
+
+  async function signInWithGoogle() {
+    setGooglePending(true);
+    setMessage(null);
+    try {
+      const result = await authClient.signIn.social({
+        provider: "google",
+        callbackURL,
+        errorCallbackURL: `${callbackURL}?authError=google`,
+      });
+      if (result.error) {
+        setMessage(responseMessage(result.error));
+        setGooglePending(false);
+      }
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Google sign-in is unavailable. Please try again.");
+      setGooglePending(false);
+    }
+  }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -84,14 +105,9 @@ export function SignInWorkspace({
         setMessage(responseMessage(result.error));
         return;
       }
-      if (mode === "sign-up") {
-        setVerificationType("email-verification");
-        setVerificationEmail(email.trim());
-        setVerificationMessage("We sent a 6-digit code to your email address.");
-        return;
-      }
-      router.replace(callbackURL);
-      router.refresh();
+      setVerificationType("email-verification");
+      setVerificationEmail(email.trim());
+      setVerificationMessage("We sent a 6-digit code to your email address.");
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Authentication is unavailable. Check your connection and try again.");
     } finally {
@@ -206,6 +222,19 @@ export function SignInWorkspace({
               <button type="button" role="tab" aria-selected={mode === "sign-in"} onClick={() => { setMode("sign-in"); setMessage(null); }}>Sign in</button>
               <button type="button" role="tab" aria-selected={mode === "sign-up"} onClick={() => { setMode("sign-up"); setMessage(null); }}>Create account</button>
             </div>
+            {googleSignInEnabled && (
+              <>
+                <button
+                  className="auth-secondary-action"
+                  type="button"
+                  onClick={signInWithGoogle}
+                  disabled={googlePending || pending}
+                >
+                  {googlePending ? "Connecting to Google…" : "Continue with Google"}
+                </button>
+                <div className="auth-divider" role="separator"><span>OR</span></div>
+              </>
+            )}
             <form className="auth-form" onSubmit={submit}>
               {mode === "sign-up" && (
                 <label>
@@ -222,7 +251,7 @@ export function SignInWorkspace({
                 <input autoComplete={mode === "sign-in" ? "current-password" : "new-password"} minLength={8} required type="password" value={password} onChange={(event) => setPassword(event.target.value)} />
               </label>
               {message && <p className="auth-error" role="alert">{message}</p>}
-              <button className="auth-primary-action" type="submit" disabled={pending}>
+              <button className="auth-primary-action" type="submit" disabled={pending || googlePending}>
                 {pending ? "Please wait…" : mode === "sign-in" ? "Sign in with password" : "Create account"}
               </button>
             </form>

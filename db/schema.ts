@@ -497,3 +497,14 @@ export const mailAgentEvents = pgTable("mail_agent_events", {
   index("mail_agent_events_conversation_created_idx").on(table.conversationId, table.createdAt),
   index("mail_agent_events_campaign_created_idx").on(table.campaignId, table.createdAt),
 ]);
+
+
+export const authFailedLoginAttempts = pgTable("auth_failed_login_attempts", {
+  emailHash: text("email_hash").primaryKey(),
+  attempts: integer("attempts").notNull().default(0),
+  windowExpiresAt: timestamp("window_expires_at", { withTimezone: true }).notNull(),
+  resetEmailSentAt: timestamp("reset_email_sent_at", { withTimezone: true }),
+  updatedAt: updatedAt(),
+}, (table) => [
+  index("auth_failed_login_attempts_expiry_idx").on(table.windowExpiresAt),
+]);

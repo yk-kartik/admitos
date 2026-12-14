@@ -15,7 +15,7 @@ import {
   authUsers,
   authVerifications,
 } from "@/db/schema";
-import { getBetterAuthSecondaryStorage, hasUpstashConfig } from "@/lib/rate-limit";
+import { getBetterAuthSecondaryStorage } from "@/lib/rate-limit";
 
 const database = getDatabase();
 const secret = process.env.BETTER_AUTH_SECRET;
@@ -109,7 +109,7 @@ export const auth = database && secret && origin.baseURL
         enabled: true,
         window: 60,
         max: 10,
-        storage: hasUpstashConfig() ? "secondary-storage" : "memory",
+        storage: "secondary-storage",
         customRules: {
           "/sign-up/email": { window: 600, max: 5 },
           "/sign-in/email": { window: 60, max: 1000000 },
@@ -130,7 +130,8 @@ export const auth = database && secret && origin.baseURL
           if (ctx.path !== "/sign-in/email") return;
           const newSession = ctx.context.newSession;
           if (newSession?.user?.email) {
-            await clearFailedLoginAttempts(newSession.user.email);
+            try { await clearFailedLoginAttempts(newSession.user.email); }
+            catch (error) { console.error("Could not clear failed login counters", error); }
             return;
           }
           const returned = ctx.context.returned as { status?: number; statusCode?: number; code?: string; body?: { code?: string } } | undefined;
@@ -139,7 +140,8 @@ export const auth = database && secret && origin.baseURL
             returned.code === "INVALID_EMAIL_OR_PASSWORD" || returned.body?.code === "INVALID_EMAIL_OR_PASSWORD"
           ));
           if (failedPassword && typeof ctx.body?.email === "string") {
-            await recordFailedLoginAttempt(ctx.body.email);
+            try { await recordFailedLoginAttempt(ctx.body.email); }
+            catch (error) { console.error("Could not record failed password attempt", error); }
           }
         }),
       },

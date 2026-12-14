@@ -508,3 +508,18 @@ export const authFailedLoginAttempts = pgTable("auth_failed_login_attempts", {
 }, (table) => [
   index("auth_failed_login_attempts_expiry_idx").on(table.windowExpiresAt),
 ]);
+
+
+export const authSecondaryStorage = pgTable("auth_secondary_storage", {
+  key: text("key").primaryKey(),
+  value: text("value").notNull(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }),
+  updatedAt: updatedAt(),
+}, (table) => [index("auth_secondary_storage_expiry_idx").on(table.expiresAt)]);
+
+export const rateLimitBuckets = pgTable("rate_limit_buckets", {
+  bucketKey: text("bucket_key").primaryKey(),
+  count: integer("count").notNull().default(0),
+  resetAt: timestamp("reset_at", { withTimezone: true }).notNull(),
+  updatedAt: updatedAt(),
+}, (table) => [index("rate_limit_buckets_reset_idx").on(table.resetAt)]);

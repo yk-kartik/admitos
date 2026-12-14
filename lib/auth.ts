@@ -39,6 +39,21 @@ export const auth = database && secret && origin.baseURL
       emailAndPassword: {
         enabled: true,
         requireEmailVerification: true,
+        resetPasswordTokenExpiresIn: 3600,
+        sendResetPassword: async ({ user, url }) => {
+          if (!resendApiKey?.trim()) throw new Error("RESEND_API_KEY is not configured.");
+          const response = await fetch("https://api.resend.com/emails", {
+            method: "POST",
+            headers: { Authorization: `Bearer ${resendApiKey}`, "Content-Type": "application/json" },
+            body: JSON.stringify({
+              from: process.env.RESEND_FROM_EMAIL?.trim() || "AdmitOS <noreply@admitos.in>",
+              to: [user.email],
+              subject: "Reset your AdmitOS password",
+              text: `We received a request to reset your AdmitOS password. Use this secure link within 1 hour:\\n\\n${url}\\n\\nIf you did not request this, you can ignore this email.`,
+            }),
+          });
+          if (!response.ok) throw new Error(`Password reset email delivery failed with status ${response.status}`);
+        },
       },
       secondaryStorage: getBetterAuthSecondaryStorage(),
       rateLimit: {

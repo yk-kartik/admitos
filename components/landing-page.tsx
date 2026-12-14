@@ -91,10 +91,67 @@ export function LandingPage() {
     return () => hero.removeEventListener("pointermove", moveAmbientLight);
   }, []);
 
-  function submitRequest(event: FormEvent<HTMLFormElement>) {
+  const [requestPending, setRequestPending] = useState(false);
+  const [requestMessage, setRequestMessage] = useState("");
+  const [feedbackPending, setFeedbackPending] = useState(false);
+  const [feedbackMessage, setFeedbackMessage] = useState("");
+
+  async function submitRequest(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setSubmitted(true);
-    event.currentTarget.reset();
+    const form = event.currentTarget;
+    const values = new FormData(form);
+    setRequestPending(true);
+    setRequestMessage("");
+    try {
+      const response = await fetch("/api/community-submissions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          type: "university_request",
+          universityName: values.get("universityName"),
+          country: values.get("country"),
+          submitterEmail: values.get("submitterEmail"),
+        }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error?.message || "Could not submit your request.");
+      form.reset();
+      setRequestMessage("Request received! Our team can now review it.");
+    } catch (error) {
+      setRequestMessage(error instanceof Error ? error.message : "Could not submit your request. Please try again.");
+    } finally {
+      setRequestPending(false);
+    }
+  }
+
+  async function submitFeedback(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const values = new FormData(form);
+    setFeedbackPending(true);
+    setFeedbackMessage("");
+    try {
+      const response = await fetch("/api/community-submissions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          type: "feedback",
+          universityName: university.name,
+          country: university.country,
+          submitterName: values.get("submitterName"),
+          submitterEmail: values.get("submitterEmail"),
+          feedback: values.get("feedback"),
+        }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error?.message || "Could not submit feedback.");
+      form.reset();
+      setFeedbackMessage("Thanks! Your feedback has been sent to the AdmitOS team.");
+    } catch (error) {
+      setFeedbackMessage(error instanceof Error ? error.message : "Could not submit feedback. Please try again.");
+    } finally {
+      setFeedbackPending(false);
+    }
   }
 
   return (
@@ -163,7 +220,21 @@ export function LandingPage() {
                 {tab === "programs" ? (
                   <ul className="landing-programs">{university.programs.map(([name, details]) => <li key={name}>{name}<small>{details}</small></li>)}</ul>
                 ) : (
-                  <>{university.feedback.map(([quote, author]) => <div className="landing-feedback" key={author}><p>{quote}</p><cite>{author}</cite></div>)}<span className="landing-tag">Sample feedback</span></>
+                  <>
+                    {university.feedback.map(([quote, author]) => <div className="landing-feedback" key={author}><p>{quote}</p><cite>{author}</cite></div>)}
+                    <span className="landing-tag">Sample feedback</span>
+                    <form className="landing-card landing-feedback-form" onSubmit={submitFeedback}>
+                      <h4>Share your experience</h4>
+                      <label htmlFor="landing-feedback-name">Your name (optional)</label>
+                      <input id="landing-feedback-name" name="submitterName" maxLength={120} placeholder="Your name" />
+                      <label htmlFor="landing-feedback-email">Email (optional)</label>
+                      <input id="landing-feedback-email" name="submitterEmail" type="email" maxLength={320} placeholder="you@email.com" />
+                      <label htmlFor="landing-feedback-text">Your feedback</label>
+                      <textarea id="landing-feedback-text" name="feedback" required minLength={10} maxLength={3000} rows={4} placeholder="What should other students know?" />
+                      <button className="landing-btn landing-btn-main" type="submit" disabled={feedbackPending}>{feedbackPending ? "Sending..." : "Send feedback"}</button>
+                      {feedbackMessage && <p className="landing-ok" role="status">{feedbackMessage}</p>}
+                    </form>
+                  </>
                 )}
               </div>
             </div>
@@ -175,13 +246,13 @@ export function LandingPage() {
             <div data-reveal="heading"><h2>Your uni not here? Say less.</h2><p className="landing-sub landing-sub-tight">Tell us where you&apos;re aiming and we&apos;ll add it. The more specific, the faster it happens.</p></div>
             <form className="landing-card" data-reveal="card" onSubmit={submitRequest}>
               <label htmlFor="landing-university">University name</label>
-              <input id="landing-university" required placeholder="e.g. University of Somewhere" />
+              <input id="landing-university" name="universityName" required maxLength={200} placeholder="e.g. University of Somewhere" />
               <label htmlFor="landing-country">Country</label>
-              <input id="landing-country" required placeholder="e.g. Germany" />
+              <input id="landing-country" name="country" required maxLength={120} placeholder="e.g. Germany" />
               <label htmlFor="landing-email">Your email (so we can tell you when it&apos;s live)</label>
-              <input id="landing-email" type="email" required placeholder="you@email.com" />
-              <button className="landing-btn landing-btn-main" type="submit">Request this uni</button>
-              {submitted && <p className="landing-ok" role="status">Got it. We&apos;ll add it and ping you. Go hydrate meanwhile.</p>}
+              <input id="landing-email" name="submitterEmail" type="email" required maxLength={320} placeholder="you@email.com" />
+              <button className="landing-btn landing-btn-main" type="submit" disabled={requestPending}>{requestPending ? "Sending..." : "Request this uni"}</button>
+              {requestMessage && <p className="landing-ok" role="status">{requestMessage}</p>}
             </form>
           </div>
         </section>

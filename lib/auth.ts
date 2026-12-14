@@ -40,7 +40,6 @@ export const auth = database && secret && origin.baseURL
         requireEmailVerification: true,
       },
       emailVerification: {
-        enabled: true,
         sendOnSignUp: true,
         autoSignIn: false,
         autoSignInAfterVerification: true,

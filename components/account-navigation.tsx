@@ -4,14 +4,14 @@ import { LogIn, LogOut, UserRound, UserRoundPlus } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
-import type { AuthenticatedIdentity } from "@/lib/auth";
 import { useState } from "react";
 
+type AuthUser = { id: string; email: string; name: string };
 type AccountNavigationProps = {
   activePath: string;
   onNavigate?: () => void;
   variant: "sidebar" | "topbar";
-  initialUser: AuthenticatedIdentity | null;
+  initialUser: AuthUser | null;
 };
 
 function returnPath(path: string): string {

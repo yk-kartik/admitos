@@ -45,3 +45,18 @@
 - Security or functional impact: Maintenance-only cleanup.
 - Tests: `npm run lint`
 - Validation: Lint passes.
+
+## FIX-005: Distributed rate limiting
+
+- Problem: Sensitive authentication, Gmail, AI, mail, and mutation routes had no shared distributed limit.
+- Root cause: Better Auth used memory/10-second defaults and application routes had no reusable limiter.
+- Files changed:
+  - `lib/rate-limit.ts`
+  - `proxy.ts`
+  - Sensitive API route handlers
+  - `lib/auth.ts`
+  - `.env.example`
+- Implementation: Added Upstash Redis and `@upstash/ratelimit`, separate endpoint policies, trusted Vercel IP parsing, IP and server-session user buckets, consistent 429 responses, Retry-After headers, and fail-safe behavior. Added Better Auth secondary storage and custom auth rules.
+- Security impact: Credential, OTP, OAuth, mail, AI, and mutation abuse now receive IP and account controls. Missing production credentials fail closed for abuse-prone categories.
+- Tests: Added 8 Node tests covering limits, IP/user separation, malformed identifiers, concurrent requests, 429s, missing credentials, and failure modes.
+- Validation: TypeScript, lint, focused tests, and the full suite/build are to be rerun before completion.

@@ -4,14 +4,21 @@ import { getDatabase } from "@/db/client";
 import { mailAccounts } from "@/db/schema";
 import { exchangeGoogleCode } from "@/lib/google-mail";
 import { clearMailStateCookie, verifyMailState } from "@/lib/mail-state";
+import { enforceRateLimit } from "@/lib/rate-limit";
 
 export async function GET(request: Request) {
+  const limit = await enforceRateLimit({ policy: "oauth", request });
+  if (!limit.allowed) return new Response(null, { status: 429, headers: { "Location": "/mail?error=rate_limited", "Retry-After": String(Math.max(1, Math.ceil((limit.reset - Date.now()) / 1000))), "Cache-Control": "no-store" } });
   const url = new URL(request.url);
   const code = url.searchParams.get("code");
   const state = url.searchParams.get("state") ?? undefined;
   const userId = verifyMailState(state, request.headers.get("cookie"));
   const identity = await getAuthenticatedIdentity(request.headers);
   const cookie = clearMailStateCookie();
+  if (identity.status === "authenticated" && userId === identity.user.id) {
+    const accountLimit = await enforceRateLimit({ policy: "oauth", request, userId: identity.user.id });
+    if (!accountLimit.allowed) return new Response(null, { status: 302, headers: { Location: "/mail?error=rate_limited", "Set-Cookie": cookie, "Retry-After": String(Math.max(1, Math.ceil((accountLimit.reset - Date.now()) / 1000))), "Cache-Control": "no-store" } });
+  }
   if (!userId || identity.status !== "authenticated" || identity.user.id !== userId || !code) {
     return new Response(null, { status: 302, headers: { Location: "/mail?error=oauth_state", "Set-Cookie": cookie, "Cache-Control": "no-store" } });
   }

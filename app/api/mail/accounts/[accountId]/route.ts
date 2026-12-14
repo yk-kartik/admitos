@@ -3,10 +3,13 @@ import { getAuthenticatedIdentity } from "@/lib/auth";
 import { getDatabase } from "@/db/client";
 import { mailAccounts } from "@/db/schema";
 import { decryptMailSecret } from "@/lib/mail-crypto";
+import { enforceRateLimit, rateLimitResponse } from "@/lib/rate-limit";
 
 export async function DELETE(request: Request, context: { params: Promise<{ accountId: string }> }) {
   const identity = await getAuthenticatedIdentity(request.headers);
   if (identity.status !== "authenticated") return Response.json({ error: "Authentication required." }, { status: identity.status === "unavailable" ? 503 : 401 });
+  const limit = await enforceRateLimit({ policy: "mutation", request, userId: identity.user.id });
+  if (!limit.allowed) return rateLimitResponse(limit);
   const { accountId } = await context.params;
   const db = getDatabase();
   if (!db) return Response.json({ error: "Database unavailable." }, { status: 503 });

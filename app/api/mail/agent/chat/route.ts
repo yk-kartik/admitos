@@ -4,6 +4,7 @@ import { getAuthenticatedIdentity } from "@/lib/auth";
 import { getDatabase } from "@/db/client";
 import { mailAgentConversations, mailAgentMessages, studentProfiles } from "@/db/schema";
 import { decryptMailSecret, encryptMailSecret } from "@/lib/mail-crypto";
+import { enforceRateLimit, rateLimitResponse } from "@/lib/rate-limit";
 
 type GeminiAnnotation = { type?: string; title?: string; url?: string };
 type GeminiPart = { type?: string; text?: string; annotations?: GeminiAnnotation[] };
@@ -110,6 +111,8 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   const auth = await requireIdentity(request);
   if ("response" in auth) return auth.response;
+  const limit = await enforceRateLimit({ policy: "ai", request, userId: auth.user.id });
+  if (!limit.allowed) return rateLimitResponse(limit);
   const db = getDatabase();
   if (!db) return Response.json({ error: "Database unavailable." }, { status: 503 });
 

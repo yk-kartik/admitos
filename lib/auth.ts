@@ -11,6 +11,7 @@ import {
   authUsers,
   authVerifications,
 } from "@/db/schema";
+import { getBetterAuthSecondaryStorage } from "@/lib/rate-limit";
 
 const database = getDatabase();
 const secret = process.env.BETTER_AUTH_SECRET;
@@ -38,6 +39,25 @@ export const auth = database && secret && origin.baseURL
       emailAndPassword: {
         enabled: true,
         requireEmailVerification: true,
+      secondaryStorage: getBetterAuthSecondaryStorage(),
+      rateLimit: {
+        enabled: true,
+        window: 60,
+        max: 10,
+        storage: process.env.UPSTASH_REDIS_REST_URL ? "secondary-storage" : "memory",
+        customRules: {
+          "/sign-up/email": { window: 600, max: 5 },
+          "/sign-in/email-password": { window: 600, max: 10 },
+          "/request-password-reset": { window: 600, max: 5 },
+          "/forget-password": { window: 600, max: 5 },
+          "/email-otp/send-verification-otp": { window: 60, max: 3 },
+          "/email-otp/check-verification-otp": { window: 60, max: 5 },
+          "/email-otp/verify-email": { window: 60, max: 5 },
+          "/sign-in/email-otp": { window: 60, max: 3 },
+          "/email-otp/request-password-reset": { window: 60, max: 3 },
+          "/email-otp/reset-password": { window: 60, max: 5 },
+          "/forget-password/email-otp": { window: 60, max: 3 },
+        },
       },
       emailVerification: {
         sendOnSignUp: true,

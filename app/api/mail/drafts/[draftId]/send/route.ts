@@ -6,6 +6,7 @@ import { mailAccounts, mailDrafts, mailMessages, mailThreads } from "@/db/schema
 import { accessTokenForAccount } from "@/lib/mail-repository";
 import { gmailApi } from "@/lib/google-mail";
 import { decryptMailSecret, encryptMailSecret } from "@/lib/mail-crypto";
+import { enforceRateLimit, rateLimitResponse } from "@/lib/rate-limit";
 
 function emailAddress(value: string) {
   const match = value.match(/<([^>]+)>/);
@@ -18,6 +19,8 @@ function encodeRaw(value: string) {
 export async function POST(request: Request, context: { params: Promise<{ draftId: string }> }) {
   const identity = await getAuthenticatedIdentity(request.headers);
   if (identity.status !== "authenticated") return Response.json({ error: "Authentication required." }, { status: identity.status === "unavailable" ? 503 : 401 });
+  const limit = await enforceRateLimit({ policy: "mail_send", request, userId: identity.user.id });
+  if (!limit.allowed) return rateLimitResponse(limit);
   const { draftId } = await context.params;
   const db = getDatabase();
   if (!db) return Response.json({ error: "Database unavailable." }, { status: 503 });

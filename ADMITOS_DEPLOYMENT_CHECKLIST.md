@@ -19,6 +19,9 @@ Configure these variables by name only; never commit values:
 - `PORT`
 - `VERCEL_URL`
 - `VERCEL_BRANCH_URL`
+- `UPSTASH_REDIS_REST_URL`
+- `UPSTASH_REDIS_REST_TOKEN`
+- Optional `ADMITOS_RATE_LIMIT_*` policy variables
 
 ## Authentication
 
@@ -47,7 +50,9 @@ Configure these variables by name only; never commit values:
 - Confirm CSP and security headers in the deployed environment
 - Verify secrets are server-only
 - Verify private profile, application, copilot, mail, and agent routes remain authenticated
-- Add a shared distributed rate limiter before high-scale or public exposure if none is provided by the deployment platform
+- Configure Upstash Redis credentials in the target environment
+- Confirm sensitive endpoints fail closed when credentials are intentionally absent in a non-production safety test
+- Verify 429 responses include `Retry-After` and do not expose provider details
 
 ## Build and Deployment
 

@@ -63,10 +63,10 @@ Approximately 155 tracked files exist. The most relevant application, service, d
 - Severity: High
 - Verification: Suspected
 - Path: Sensitive API routes and agent/email integrations
-- Status: Unresolved
+- Status: Fixed
 - Explanation: Better Auth includes plugin rate limiting, but application routes do not have a repository-configured shared rate limiter.
 - Impact: Registration, login, OTP, mail sync, AI, and sending operations could be abused if exposed without platform-level controls.
-- Recommended fix: Add Redis/upstash or deployment-platform rate limiting shared across instances.
+- Fix: Added Upstash Redis and `@upstash/ratelimit` with proxy and route-handler policy enforcement. Better Auth uses distributed secondary storage when configured.
 
 ### ADM-006: Live provider and database behavior untested
 

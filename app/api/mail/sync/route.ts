@@ -5,6 +5,7 @@ import { mailMessages, mailThreads } from "@/db/schema";
 import { accessTokenForAccount, getOwnedMailAccount } from "@/lib/mail-repository";
 import { gmailApi } from "@/lib/google-mail";
 import { encryptMailSecret } from "@/lib/mail-crypto";
+import { enforceRateLimit, rateLimitResponse } from "@/lib/rate-limit";
 
 type GmailList = { threads?: { id: string; snippet?: string; historyId?: string }[] };
 type GmailHeader = { name: string; value: string };
@@ -48,6 +49,8 @@ function header(headers: GmailHeader[] | undefined, name: string) {
 export async function POST(request: Request) {
   const identity = await getAuthenticatedIdentity(request.headers);
   if (identity.status !== "authenticated") return Response.json({ error: "Authentication required." }, { status: identity.status === "unavailable" ? 503 : 401 });
+  const limit = await enforceRateLimit({ policy: "mail_sync", request, userId: identity.user.id });
+  if (!limit.allowed) return rateLimitResponse(limit);
   const body = await request.json().catch(() => ({})) as { accountId?: string };
   const account = await getOwnedMailAccount(identity.user.id, body.accountId);
   if (!account) return Response.json({ error: "Connected Gmail account not found." }, { status: 404 });

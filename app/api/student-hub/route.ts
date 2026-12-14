@@ -39,17 +39,17 @@ function jsonObject(value: unknown): Record<string, unknown> {
     : {};
 }
 
-async function authenticated(request: Request) {
+async function authenticated(request: Request): Promise<{ ok: true; user: { id: string; email: string; name: string } } | { ok: false; response: Response }> {
   const identity = await getAuthenticatedIdentity(request.headers);
   if (identity.status !== "authenticated") {
-    return { response: Response.json({ error: { message: identity.status === "unavailable" ? "Sign-in is temporarily unavailable." : "Sign in to use your student workspace." } }, { status: identity.status === "unavailable" ? 503 : 401 }) };
+    return { ok: false, response: Response.json({ error: { message: identity.status === "unavailable" ? "Sign-in is temporarily unavailable." : "Sign in to use your student workspace." } }, { status: identity.status === "unavailable" ? 503 : 401 }) };
   }
-  return { user: identity.user };
+  return { ok: true, user: identity.user };
 }
 
 export async function GET(request: Request): Promise<Response> {
   const access = await authenticated(request);
-  if ("response" in access) return access.response;
+  if (!access.ok) return access.response;
   try {
     const database = getDatabase();
     if (!database) return Response.json({ error: { message: "Student workspace storage is unavailable." } }, { status: 503 });

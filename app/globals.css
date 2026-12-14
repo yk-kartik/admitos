@@ -5697,3 +5697,90 @@ html[data-theme="dark"] .auth-google-action {
   height: 16px;
   flex: 0 0 16px;
 }
+
+/* Dark theme polish: keep the existing layout while ensuring workspace surfaces
+   and controls use the same restrained dark palette. */
+html[data-theme="dark"] .app-frame {
+  background: var(--canvas);
+  color: var(--ink);
+}
+
+html[data-theme="dark"] .app-frame :is(
+  .page-content,
+  .workspace-page,
+  .application-tracker,
+  .university-directory,
+  .profile-workspace,
+  .advisor-workspace,
+  .application-copilot,
+  .pathway-planner,
+  .scholarship-workspace
+) {
+  color: var(--ink);
+}
+
+html[data-theme="dark"] .app-frame :is(
+  .section-card,
+  .surface-panel,
+  .metric-card,
+  .deadline-panel,
+  .university-card,
+  .scholarship-opportunity,
+  .pathway-detail,
+  .pathway-tab,
+  .profile-data-section,
+  .profile-editor,
+  .copilot-panel,
+  .copilot-review-panel,
+  .advisor-main,
+  .advisor-composer,
+  .tracker-application-card,
+  .directory-search,
+  .empty-state,
+  .detail-overview-card,
+  .detail-section,
+  .contact-card,
+  .detail-deadline,
+  .detail-scholarship,
+  .tracker-task-details
+) {
+  border-color: var(--line);
+  background-color: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 12%);
+}
+
+html[data-theme="dark"] .app-frame :is(input, textarea, select) {
+  border-color: var(--line);
+  background-color: var(--surface-muted);
+  color: var(--ink);
+}
+
+html[data-theme="dark"] .app-frame :is(input, textarea, select)::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+
+html[data-theme="dark"] .app-frame :is(
+  .page-heading p,
+  .panel-eyebrow,
+  .eyebrow,
+  .toolbar-caption,
+  .university-card-meta,
+  .profile-data-grid dt,
+  .profile-placeholder-copy,
+  .tracker-card-bottom,
+  .tracker-summary-note,
+  .detail-location-line
+) {
+  color: var(--muted);
+}
+
+/* The landing page intentionally retains its existing light visual design.
+   These selectors only correct foreground contrast on its dark controls. */
+.landing-page a.landing-btn-main,
+.landing-page button.landing-btn-main,
+.landing-page button.landing-tab[aria-selected="true"] {
+  color: #fff;
+}
+

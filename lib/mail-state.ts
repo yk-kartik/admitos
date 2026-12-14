@@ -22,8 +22,14 @@ export function verifyMailState(value: string | undefined, cookieHeader: string 
   const [cookiePayload, cookieSignature] = cookie.split(".");
   if (!payload || !signature || payload !== cookiePayload || !cookieSignature) return null;
   const expected = Buffer.from(sign(payload));
-  const actual = Buffer.from(signature);
-  if (expected.length !== actual.length || !timingSafeEqual(expected, actual)) return null;
+  const actualValueSignature = Buffer.from(signature);
+  const actualCookieSignature = Buffer.from(cookieSignature);
+  if (
+    expected.length !== actualValueSignature.length ||
+    expected.length !== actualCookieSignature.length ||
+    !timingSafeEqual(expected, actualValueSignature) ||
+    !timingSafeEqual(expected, actualCookieSignature)
+  ) return null;
   try {
     const data = JSON.parse(Buffer.from(payload, "base64url").toString("utf8")) as { userId: string; issuedAt: number };
     if (!data.userId || Date.now() - data.issuedAt > 10 * 60 * 1000) return null;

@@ -1,8 +1,7 @@
 import { randomUUID } from "node:crypto";
-import { and, eq } from "drizzle-orm";
 import { getAuthenticatedIdentity } from "@/lib/auth";
 import { getDatabase } from "@/db/client";
-import { mailAccounts, mailMessages, mailThreads } from "@/db/schema";
+import { mailMessages, mailThreads } from "@/db/schema";
 import { accessTokenForAccount, getOwnedMailAccount } from "@/lib/mail-repository";
 import { gmailApi } from "@/lib/google-mail";
 import { encryptMailSecret } from "@/lib/mail-crypto";

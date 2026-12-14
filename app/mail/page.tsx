@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { ArrowLeft, Bot, CheckCircle2, Inbox, Loader2, Mail, RefreshCw, Send, Sparkles, Unplug } from "lucide-react";
 
 type Account = { id: string; provider: string; email: string; status: string };
@@ -11,6 +12,7 @@ type Conversation = Thread & { messages: Message[] };
 type Draft = { id: string; subject: string; bodyText: string };
 
 export default function MailPage() {
+  const router = useRouter();
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [threads, setThreads] = useState<Thread[]>([]);
   const [selected, setSelected] = useState<Conversation | null>(null);
@@ -34,11 +36,14 @@ export default function MailPage() {
     finally { setLoading(false); }
   }, []);
 
-  useEffect(() => { void refresh(); }, [refresh]);
+  useEffect(() => {
+    const timeout = window.setTimeout(() => { void refresh(); }, 0);
+    return () => window.clearTimeout(timeout);
+  }, [refresh]);
 
   const filtered = useMemo(() => threads.filter((thread) => [thread.subject, thread.snippet, ...(thread.participants ?? [])].join(" ").toLowerCase().includes(search.toLowerCase())), [threads, search]);
 
-  async function connect() { window.location.href = "/api/mail/google/connect"; }
+  function connect() { router.push("/api/mail/google/connect"); }
   async function disconnect(accountId: string) {
     if (!window.confirm("Disconnect this mailbox and delete its imported messages and drafts from Admitos?")) return;
     setBusy(true); setError("");

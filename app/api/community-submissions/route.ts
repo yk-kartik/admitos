@@ -88,7 +88,7 @@ export async function POST(request: Request): Promise<Response> {
 
 export async function GET(): Promise<Response> {
   const access = await requireAdmin();
-  if ("response" in access) return access.response;
+  if ("response" in access && access.response) return access.response;
   try {
     const database = getDatabase();
     if (!database) return Response.json({ error: { message: "Database is unavailable." } }, { status: 503 });
@@ -103,7 +103,7 @@ export async function GET(): Promise<Response> {
 
 export async function PATCH(request: Request): Promise<Response> {
   const access = await requireAdmin();
-  if ("response" in access) return access.response;
+  if ("response" in access && access.response) return access.response;
   try {
     const database = getDatabase();
     if (!database) return Response.json({ error: { message: "Database is unavailable." } }, { status: 503 });

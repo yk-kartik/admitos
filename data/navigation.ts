@@ -20,7 +20,7 @@ export const navigationItems: NavigationItem[] = [
   { label: "Pathway Planner", href: "/pathways", icon: Compass },
   { label: "Application Tracker", href: "/applications", icon: ClipboardList },
   { label: "Admitos Mail", href: "/mail", icon: Mail },
-  { label: "Grand Line AI", href: "/mail/agent", icon: Bot },
+  { label: "Mugiwara", href: "/mail/agent", icon: Bot },
   { label: "Application Copilot", href: "/application-copilot", icon: FilePenLine },
   { label: "Student Profile", href: "/profile", icon: UserRound },
 ];

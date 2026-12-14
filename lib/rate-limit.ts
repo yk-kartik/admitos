@@ -132,15 +132,17 @@ export async function enforceRateLimit(options: EnforceRateLimitOptions): Promis
     let reset = resetFallback;
     for (const identifier of identifiers) {
       const now = new Date();
+      const nowIso = now.toISOString();
       const nextReset = new Date(now.getTime() + config.windowSeconds * 1000);
+      const nextResetIso = nextReset.toISOString();
       const bucketKey = hashKey(identifier);
       const [bucket] = await database.insert(rateLimitBuckets).values({
         bucketKey, count: 1, resetAt: nextReset,
       }).onConflictDoUpdate({
         target: rateLimitBuckets.bucketKey,
         set: {
-          count: sql`CASE WHEN ${rateLimitBuckets.resetAt} <= ${now} THEN 1 ELSE ${rateLimitBuckets.count} + 1 END`,
-          resetAt: sql`CASE WHEN ${rateLimitBuckets.resetAt} <= ${now} THEN ${nextReset} ELSE ${rateLimitBuckets.resetAt} END`,
+          count: sql`CASE WHEN ${rateLimitBuckets.resetAt} <= ${nowIso} THEN 1 ELSE ${rateLimitBuckets.count} + 1 END`,
+          resetAt: sql`CASE WHEN ${rateLimitBuckets.resetAt} <= ${nowIso} THEN ${nextResetIso} ELSE ${rateLimitBuckets.resetAt} END`,
           updatedAt: now,
         },
       }).returning({ count: rateLimitBuckets.count, resetAt: rateLimitBuckets.resetAt });
@@ -221,13 +223,15 @@ export function getBetterAuthSecondaryStorage() {
       const { authSecondaryStorage } = await import("@/db/schema");
       const { sql } = await import("drizzle-orm");
       const now = new Date();
+      const nowIso = now.toISOString();
       const expiresAt = new Date(now.getTime() + Math.max(1, Math.floor(ttl)) * 1000);
+      const expiresAtIso = expiresAt.toISOString();
       const [row] = await database.insert(authSecondaryStorage).values({ key, value: "1", expiresAt })
         .onConflictDoUpdate({
           target: authSecondaryStorage.key,
           set: {
-            value: sql`CASE WHEN ${authSecondaryStorage.expiresAt} IS NOT NULL AND ${authSecondaryStorage.expiresAt} <= ${now} THEN '1' ELSE (CAST(${authSecondaryStorage.value} AS integer) + 1)::text END`,
-            expiresAt: sql`CASE WHEN ${authSecondaryStorage.expiresAt} IS NOT NULL AND ${authSecondaryStorage.expiresAt} <= ${now} THEN ${expiresAt} ELSE ${authSecondaryStorage.expiresAt} END`,
+            value: sql`CASE WHEN ${authSecondaryStorage.expiresAt} IS NOT NULL AND ${authSecondaryStorage.expiresAt} <= ${nowIso} THEN '1' ELSE (CAST(${authSecondaryStorage.value} AS integer) + 1)::text END`,
+            expiresAt: sql`CASE WHEN ${authSecondaryStorage.expiresAt} IS NOT NULL AND ${authSecondaryStorage.expiresAt} <= ${nowIso} THEN ${expiresAtIso} ELSE ${authSecondaryStorage.expiresAt} END`,
             updatedAt: now,
           },
         }).returning({ value: authSecondaryStorage.value });

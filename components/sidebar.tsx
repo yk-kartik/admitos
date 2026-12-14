@@ -2,11 +2,13 @@ import { Sparkles } from "lucide-react";
 import Link from "next/link";
 import { navigationItems } from "@/data/navigation";
 import { AccountNavigation } from "@/components/account-navigation";
+import type { AuthenticatedIdentity } from "@/lib/auth";
 
 type SidebarProps = {
   activePath: string;
   mobileOpen: boolean;
   onNavigate: () => void;
+  initialUser: AuthenticatedIdentity | null;
 };
 
 function isActivePath(pathname: string, href: string) {
@@ -15,7 +17,7 @@ function isActivePath(pathname: string, href: string) {
     : pathname === href || pathname.startsWith(`${href}/`);
 }
 
-export function Sidebar({ activePath, mobileOpen, onNavigate }: SidebarProps) {
+export function Sidebar({ activePath, mobileOpen, onNavigate, initialUser }: SidebarProps) {
   return (
     <aside className={`sidebar${mobileOpen ? " sidebar-open" : ""}`} aria-label="Main navigation">
       <Link className="brand-row" href="/" onClick={onNavigate}>
@@ -52,7 +54,7 @@ export function Sidebar({ activePath, mobileOpen, onNavigate }: SidebarProps) {
             <strong>One step at a time</strong>
           </span>
         </div>
-        <AccountNavigation activePath={activePath} onNavigate={onNavigate} variant="sidebar" />
+        <AccountNavigation activePath={activePath} onNavigate={onNavigate} variant="sidebar" initialUser={initialUser} />
       </div>
     </aside>
   );

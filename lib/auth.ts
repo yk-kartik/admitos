@@ -41,15 +41,17 @@ async function recordFailedLoginAttempt(email: string): Promise<void> {
   const normalizedEmail = email.trim().toLowerCase();
   const emailHash = hashLoginEmail(normalizedEmail);
   const now = new Date();
+  const nowIso = now.toISOString();
   const windowExpiry = new Date(now.getTime() + 15 * 60 * 1000);
+  const windowExpiryIso = windowExpiry.toISOString();
   const [record] = await database.insert(authFailedLoginAttempts).values({
     emailHash, attempts: 1, windowExpiresAt: windowExpiry, resetEmailSentAt: null,
   }).onConflictDoUpdate({
     target: authFailedLoginAttempts.emailHash,
     set: {
-      attempts: sql`CASE WHEN ${authFailedLoginAttempts.windowExpiresAt} <= ${now} THEN 1 ELSE ${authFailedLoginAttempts.attempts} + 1 END`,
-      windowExpiresAt: sql`CASE WHEN ${authFailedLoginAttempts.windowExpiresAt} <= ${now} THEN ${windowExpiry} ELSE ${authFailedLoginAttempts.windowExpiresAt} END`,
-      resetEmailSentAt: sql`CASE WHEN ${authFailedLoginAttempts.windowExpiresAt} <= ${now} THEN NULL ELSE ${authFailedLoginAttempts.resetEmailSentAt} END`,
+      attempts: sql`CASE WHEN ${authFailedLoginAttempts.windowExpiresAt} <= ${nowIso} THEN 1 ELSE ${authFailedLoginAttempts.attempts} + 1 END`,
+      windowExpiresAt: sql`CASE WHEN ${authFailedLoginAttempts.windowExpiresAt} <= ${nowIso} THEN ${windowExpiryIso} ELSE ${authFailedLoginAttempts.windowExpiresAt} END`,
+      resetEmailSentAt: sql`CASE WHEN ${authFailedLoginAttempts.windowExpiresAt} <= ${nowIso} THEN NULL ELSE ${authFailedLoginAttempts.resetEmailSentAt} END`,
       updatedAt: now,
     },
   }).returning({ attempts: authFailedLoginAttempts.attempts });
@@ -62,7 +64,7 @@ async function recordFailedLoginAttempt(email: string): Promise<void> {
     eq(authFailedLoginAttempts.emailHash, emailHash),
     gte(authFailedLoginAttempts.attempts, 5),
     isNull(authFailedLoginAttempts.resetEmailSentAt),
-    sql`${authFailedLoginAttempts.windowExpiresAt} > ${now}`,
+    sql`${authFailedLoginAttempts.windowExpiresAt} > ${nowIso}`,
   )).returning({ emailHash: authFailedLoginAttempts.emailHash });
   if (!claimed) return;
 

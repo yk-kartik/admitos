@@ -1,16 +1,9 @@
+import { createHash } from "node:crypto";
 import { isIP } from "node:net";
-import { Redis } from "@upstash/redis";
-import { Ratelimit } from "@upstash/ratelimit";
 
 export type RateLimitPolicy =
-  | "auth"
-  | "otp"
-  | "oauth"
-  | "mail_sync"
-  | "mail_send"
-  | "ai"
-  | "mutation"
-  | "general";
+  | "auth" | "otp" | "oauth" | "mail_sync" | "mail_send"
+  | "ai" | "mutation" | "general";
 
 type PolicyConfig = {
   max: number;
@@ -24,9 +17,8 @@ type RateLimitResult =
   | { allowed: true; remaining: number; reset: number; limit: number; degraded: true };
 
 type LocalBucket = { count: number; reset: number };
-type DistributedLimiter = InstanceType<typeof Ratelimit>;
-
 const localBuckets = new Map<string, LocalBucket>();
+const localAuthStorage = new Map<string, { value: string; expiresAt: number | null }>();
 
 const defaults: Record<RateLimitPolicy, PolicyConfig> = {
   auth: { max: 10, windowSeconds: 600, failureMode: "fail_closed" },
@@ -54,18 +46,6 @@ function positiveInteger(value: string | undefined, fallback: number): number {
   if (!value) return fallback;
   const parsed = Number(value);
   return Number.isInteger(parsed) && parsed > 0 && parsed <= 1_000_000 ? parsed : fallback;
-}
-
-export function hasUpstashConfig(env: NodeJS.ProcessEnv = process.env): boolean {
-  const url = env.UPSTASH_REDIS_REST_URL?.trim();
-  const token = env.UPSTASH_REDIS_REST_TOKEN?.trim();
-  if (!url || !token) return false;
-  try {
-    const parsed = new URL(url);
-    return parsed.protocol === "https:" && Boolean(parsed.host);
-  } catch {
-    return false;
-  }
 }
 
 export function getRateLimitPolicyConfig(policy: RateLimitPolicy, env = process.env): PolicyConfig {
@@ -97,16 +77,11 @@ export function getTrustedClientIp(request: Request): string {
 function localLimit(key: string, config: PolicyConfig): RateLimitResult {
   const now = Date.now();
   const current = localBuckets.get(key);
-  const bucket = current && current.reset > now
-    ? current
-    : { count: 0, reset: now + config.windowSeconds * 1000 };
+  const bucket = current && current.reset > now ? current : { count: 0, reset: now + config.windowSeconds * 1000 };
   bucket.count += 1;
   localBuckets.set(key, bucket);
-  // Keep process-local fallback memory bounded during long-running dev/test processes.
   if (localBuckets.size > 10_000) {
-    for (const [entryKey, entry] of localBuckets) {
-      if (entry.reset <= now) localBuckets.delete(entryKey);
-    }
+    for (const [entryKey, entry] of localBuckets) if (entry.reset <= now) localBuckets.delete(entryKey);
   }
   const remaining = Math.max(0, config.max - bucket.count);
   return bucket.count <= config.max
@@ -114,28 +89,15 @@ function localLimit(key: string, config: PolicyConfig): RateLimitResult {
     : { allowed: false, remaining: 0, reset: bucket.reset, limit: config.max, reason: "rate_limited" };
 }
 
-const limiterCache = new Map<string, DistributedLimiter>();
+function hashKey(value: string): string {
+  return createHash("sha256").update(value).digest("hex");
+}
 
-function getDistributedLimiter(
-  policy: RateLimitPolicy,
-  config: PolicyConfig,
-  env: NodeJS.ProcessEnv,
-): DistributedLimiter | null {
-  const url = env.UPSTASH_REDIS_REST_URL?.trim();
-  const token = env.UPSTASH_REDIS_REST_TOKEN?.trim();
-  if (!hasUpstashConfig(env) || !url || !token) return null;
-  const cacheKey = `${policy}:${config.max}:${config.windowSeconds}:${url}:${token}`;
-  const existing = limiterCache.get(cacheKey);
-  if (existing) return existing;
-  const redis = new Redis({ url, token });
-  const limiter = new Ratelimit({
-    redis,
-    limiter: Ratelimit.slidingWindow(config.max, `${config.windowSeconds} s`),
-    prefix: `admitos:${policy}`,
-    analytics: false,
-  });
-  limiterCache.set(cacheKey, limiter);
-  return limiter;
+async function getNeonDatabase() {
+  const { getDatabase } = await import("@/db/client");
+  const database = getDatabase();
+  if (!database) throw new Error("DATABASE_URL is not configured");
+  return database;
 }
 
 export type EnforceRateLimitOptions = {
@@ -150,23 +112,10 @@ export async function enforceRateLimit(options: EnforceRateLimitOptions): Promis
   const config = getRateLimitPolicyConfig(policy, env);
   const ip = getTrustedClientIp(request);
   const safeUserId = userId && /^[a-zA-Z0-9_-]{1,128}$/.test(userId) ? userId : null;
-
-  const identifiers: string[] = [`${policy}:ip:${ip}`];
+  const identifiers = [`${policy}:ip:${ip}`];
   if (safeUserId) identifiers.push(`${policy}:user:${safeUserId}`);
 
-  const url = env.UPSTASH_REDIS_REST_URL?.trim();
-  const token = env.UPSTASH_REDIS_REST_TOKEN?.trim();
-  if (!url || !token) {
-    if (env.NODE_ENV === "production") {
-      if (config.failureMode === "fail_closed") {
-        console.warn("Rate limiter unavailable", { policy, reason: "missing_credentials", mode: "fail_closed" });
-        const reset = Date.now() + config.windowSeconds * 1000;
-        return { allowed: false, remaining: 0, reset, limit: config.max, reason: "unavailable" };
-      }
-      console.warn("Rate limiter unavailable", { policy, reason: "missing_credentials", mode: "degrade" });
-      return { allowed: true, remaining: config.max, reset: Date.now() + config.windowSeconds * 1000, limit: config.max, degraded: true };
-    }
-
+  if (env.NODE_ENV !== "production") {
     for (const identifier of identifiers) {
       const result = localLimit(identifier, config);
       if (!result.allowed) return result;
@@ -174,89 +123,135 @@ export async function enforceRateLimit(options: EnforceRateLimitOptions): Promis
     return { allowed: true, remaining: config.max, reset: Date.now() + config.windowSeconds * 1000, limit: config.max };
   }
 
-  let reset = Date.now() + config.windowSeconds * 1000;
-  let remaining = config.max;
+  const resetFallback = Date.now() + config.windowSeconds * 1000;
   try {
-    const limiter = getDistributedLimiter(policy, config, env);
-    if (!limiter) {
-      if (config.failureMode === "fail_closed") {
-        return { allowed: false, remaining: 0, reset, limit: config.max, reason: "unavailable" };
-      }
-      return { allowed: true, remaining: config.max, reset, limit: config.max, degraded: true };
-    }
+    const database = await getNeonDatabase();
+    const { rateLimitBuckets } = await import("@/db/schema");
+    const { sql } = await import("drizzle-orm");
+    let remaining = config.max;
+    let reset = resetFallback;
     for (const identifier of identifiers) {
-      const result = await limiter.limit(identifier);
-      reset = result.reset;
-      remaining = Math.min(remaining, result.remaining);
-      if (!result.success) {
-        return { allowed: false, remaining: result.remaining, reset: result.reset, limit: result.limit, reason: "rate_limited" };
+      const now = new Date();
+      const nextReset = new Date(now.getTime() + config.windowSeconds * 1000);
+      const bucketKey = hashKey(identifier);
+      const [bucket] = await database.insert(rateLimitBuckets).values({
+        bucketKey, count: 1, resetAt: nextReset,
+      }).onConflictDoUpdate({
+        target: rateLimitBuckets.bucketKey,
+        set: {
+          count: sql`CASE WHEN ${rateLimitBuckets.resetAt} <= ${now} THEN 1 ELSE ${rateLimitBuckets.count} + 1 END`,
+          resetAt: sql`CASE WHEN ${rateLimitBuckets.resetAt} <= ${now} THEN ${nextReset} ELSE ${rateLimitBuckets.resetAt} END`,
+          updatedAt: now,
+        },
+      }).returning({ count: rateLimitBuckets.count, resetAt: rateLimitBuckets.resetAt });
+      if (!bucket) throw new Error("Neon rate-limit upsert returned no row");
+      reset = bucket.resetAt.getTime();
+      remaining = Math.min(remaining, Math.max(0, config.max - bucket.count));
+      if (bucket.count > config.max) {
+        return { allowed: false, remaining: 0, reset, limit: config.max, reason: "rate_limited" };
       }
     }
     return { allowed: true, remaining, reset, limit: config.max };
-  } catch {
-    console.warn("Rate limiter infrastructure failure", { policy, mode: config.failureMode });
+  } catch (error) {
+    console.warn("Neon rate limiter unavailable", { policy, reason: error instanceof Error ? error.message : "unknown" });
     if (config.failureMode === "fail_closed") {
-      return { allowed: false, remaining: 0, reset, limit: config.max, reason: "unavailable" };
+      return { allowed: false, remaining: 0, reset: resetFallback, limit: config.max, reason: "unavailable" };
     }
-    return { allowed: true, remaining: config.max, reset, limit: config.max, degraded: true };
+    return { allowed: true, remaining: config.max, reset: resetFallback, limit: config.max, degraded: true };
   }
 }
 
 export function rateLimitResponse(result: RateLimitResult): Response {
   const unavailable = !result.allowed && result.reason === "unavailable";
   const retryAfter = Math.max(1, Math.ceil((result.reset - Date.now()) / 1000));
-  return Response.json(
-    {
-      error: {
-        code: unavailable ? "RATE_LIMITER_UNAVAILABLE" : "RATE_LIMITED",
-        message: unavailable
-          ? "Request protection is temporarily unavailable. Please try again shortly."
-          : "Too many requests. Please retry later.",
-      },
+  return Response.json({
+    error: {
+      code: unavailable ? "RATE_LIMITER_UNAVAILABLE" : "RATE_LIMITED",
+      message: unavailable ? "Request protection is temporarily unavailable. Please try again shortly." : "Too many requests. Please retry later.",
     },
-    {
-      status: unavailable ? 503 : 429,
-      headers: {
-        "Retry-After": String(retryAfter),
-        "Cache-Control": "no-store",
-        "X-RateLimit-Limit": String(result.limit),
-        "X-RateLimit-Remaining": "0",
-        "X-RateLimit-Reset": String(Math.ceil(result.reset / 1000)),
-      },
+  }, {
+    status: unavailable ? 503 : 429,
+    headers: {
+      "Retry-After": String(retryAfter),
+      "Cache-Control": "no-store",
+      "X-RateLimit-Limit": String(result.limit),
+      "X-RateLimit-Remaining": "0",
+      "X-RateLimit-Reset": String(Math.ceil(result.reset / 1000)),
     },
-  );
+  });
 }
 
 export function getBetterAuthSecondaryStorage() {
-  const url = process.env.UPSTASH_REDIS_REST_URL?.trim();
-  const token = process.env.UPSTASH_REDIS_REST_TOKEN?.trim();
-  if (!hasUpstashConfig() || !url || !token) return undefined;
-  const redis = new Redis({ url, token });
+  async function withStorage<T>(operation: (database: Awaited<ReturnType<typeof getNeonDatabase>>) => Promise<T>, fallback: () => Promise<T>): Promise<T> {
+    try {
+      return await operation(await getNeonDatabase());
+    } catch (error) {
+      if (process.env.NODE_ENV === "production") throw error;
+      return fallback();
+    }
+  }
+
   return {
-    get: async (key: string) => redis.get(key),
-    getAndDelete: async (key: string): Promise<string | null> => {
-      const value = await redis.eval(
-        "local value = redis.call('GET', KEYS[1]); if value then redis.call('DEL', KEYS[1]); end; return value",
-        [key],
-        [],
-      );
-      return value as unknown as string | null;
-    },
-    increment: async (key: string, ttl: number): Promise<number> => {
-      const value = await redis.eval(
-        "local value = redis.call('INCR', KEYS[1]); if value == 1 then redis.call('EXPIRE', KEYS[1], ARGV[1]); end; return value",
-        [key],
-        [String(Math.max(1, Math.floor(ttl)))],
-      );
-      return Number(value);
-    },
-    set: async (key: string, value: string, ttl?: number) => {
-      if (typeof ttl === "number" && Number.isFinite(ttl) && ttl > 0) await redis.set(key, value, { ex: Math.ceil(ttl) });
-      else await redis.set(key, value);
-    },
-    delete: async (key: string) => {
-      await redis.del(key);
-      return null;
-    },
+    get: async (key: string): Promise<string | null> => withStorage(async (database) => {
+      const { authSecondaryStorage } = await import("@/db/schema");
+      const { and, eq, gt } = await import("drizzle-orm");
+      const [row] = await database.select({ value: authSecondaryStorage.value, expiresAt: authSecondaryStorage.expiresAt })
+        .from(authSecondaryStorage).where(eq(authSecondaryStorage.key, key)).limit(1);
+      if (!row) return null;
+      if (row.expiresAt && row.expiresAt <= new Date()) {
+        await database.delete(authSecondaryStorage).where(and(eq(authSecondaryStorage.key, key), eq(authSecondaryStorage.value, row.value)));
+        return null;
+      }
+      return row.value;
+    }, async () => {
+      const row = localAuthStorage.get(key);
+      if (!row || (row.expiresAt !== null && row.expiresAt <= Date.now())) { localAuthStorage.delete(key); return null; }
+      return row.value;
+    }),
+    getAndDelete: async (key: string): Promise<string | null> => withStorage(async (database) => {
+      const { authSecondaryStorage } = await import("@/db/schema");
+      const { eq } = await import("drizzle-orm");
+      const [row] = await database.delete(authSecondaryStorage).where(eq(authSecondaryStorage.key, key)).returning({ value: authSecondaryStorage.value, expiresAt: authSecondaryStorage.expiresAt });
+      return row && (!row.expiresAt || row.expiresAt > new Date()) ? row.value : null;
+    }, async () => {
+      const row = localAuthStorage.get(key); localAuthStorage.delete(key);
+      return row && (row.expiresAt === null || row.expiresAt > Date.now()) ? row.value : null;
+    }),
+    increment: async (key: string, ttl: number): Promise<number> => withStorage(async (database) => {
+      const { authSecondaryStorage } = await import("@/db/schema");
+      const { sql } = await import("drizzle-orm");
+      const now = new Date();
+      const expiresAt = new Date(now.getTime() + Math.max(1, Math.floor(ttl)) * 1000);
+      const [row] = await database.insert(authSecondaryStorage).values({ key, value: "1", expiresAt })
+        .onConflictDoUpdate({
+          target: authSecondaryStorage.key,
+          set: {
+            value: sql`CASE WHEN ${authSecondaryStorage.expiresAt} IS NOT NULL AND ${authSecondaryStorage.expiresAt} <= ${now} THEN '1' ELSE (CAST(${authSecondaryStorage.value} AS integer) + 1)::text END`,
+            expiresAt: sql`CASE WHEN ${authSecondaryStorage.expiresAt} IS NOT NULL AND ${authSecondaryStorage.expiresAt} <= ${now} THEN ${expiresAt} ELSE ${authSecondaryStorage.expiresAt} END`,
+            updatedAt: now,
+          },
+        }).returning({ value: authSecondaryStorage.value });
+      return Number(row?.value ?? 0);
+    }, async () => {
+      const now = Date.now(); const row = localAuthStorage.get(key);
+      const count = row && (row.expiresAt === null || row.expiresAt > now) ? Number(row.value) + 1 : 1;
+      localAuthStorage.set(key, { value: String(count), expiresAt: now + Math.max(1, Math.floor(ttl)) * 1000 });
+      return count;
+    }),
+    set: async (key: string, value: string, ttl?: number): Promise<void> => withStorage(async (database) => {
+      const { authSecondaryStorage } = await import("@/db/schema");
+      const now = new Date();
+      const expiresAt = typeof ttl === "number" && Number.isFinite(ttl) && ttl > 0 ? new Date(now.getTime() + Math.ceil(ttl) * 1000) : null;
+      await database.insert(authSecondaryStorage).values({ key, value, expiresAt })
+        .onConflictDoUpdate({ target: authSecondaryStorage.key, set: { value, expiresAt, updatedAt: now } });
+    }, async () => {
+      const expiresAt = typeof ttl === "number" && Number.isFinite(ttl) && ttl > 0 ? Date.now() + Math.ceil(ttl) * 1000 : null;
+      localAuthStorage.set(key, { value, expiresAt });
+    }),
+    delete: async (key: string): Promise<void> => withStorage(async (database) => {
+      const { authSecondaryStorage } = await import("@/db/schema");
+      const { eq } = await import("drizzle-orm");
+      await database.delete(authSecondaryStorage).where(eq(authSecondaryStorage.key, key));
+    }, async () => { localAuthStorage.delete(key); }),
   };
 }

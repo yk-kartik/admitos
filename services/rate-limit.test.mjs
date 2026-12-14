@@ -3,7 +3,6 @@ import test from "node:test";
 import {
   enforceRateLimit,
   getRateLimitPolicyConfig,
-  hasUpstashConfig,
   getTrustedClientIp,
   rateLimitResponse,
 } from "../lib/rate-limit.ts";
@@ -24,12 +23,6 @@ test("policy configuration is positive and bounded", () => {
   assert.equal(getRateLimitPolicyConfig("auth", {
     ADMITOS_RATE_LIMIT_AUTH_MAX: "-1",
   }).max, 10);
-});
-
-test("Upstash configuration requires a complete HTTPS URL and token", () => {
-  assert.equal(hasUpstashConfig({ UPSTASH_REDIS_REST_URL: "https://example.upstash.io", UPSTASH_REDIS_REST_TOKEN: "token" }), true);
-  assert.equal(hasUpstashConfig({ UPSTASH_REDIS_REST_URL: "http://example.upstash.io", UPSTASH_REDIS_REST_TOKEN: "token" }), false);
-  assert.equal(hasUpstashConfig({ UPSTASH_REDIS_REST_URL: "https://example.upstash.io", UPSTASH_REDIS_REST_TOKEN: "" }), false);
 });
 
 test("trusted Vercel client IP parsing rejects malformed forwarding values", () => {

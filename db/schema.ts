@@ -497,3 +497,29 @@ export const mailAgentEvents = pgTable("mail_agent_events", {
   index("mail_agent_events_conversation_created_idx").on(table.conversationId, table.createdAt),
   index("mail_agent_events_campaign_created_idx").on(table.campaignId, table.createdAt),
 ]);
+
+
+export const authFailedLoginAttempts = pgTable("auth_failed_login_attempts", {
+  emailHash: text("email_hash").primaryKey(),
+  attempts: integer("attempts").notNull().default(0),
+  windowExpiresAt: timestamp("window_expires_at", { withTimezone: true }).notNull(),
+  resetEmailSentAt: timestamp("reset_email_sent_at", { withTimezone: true }),
+  updatedAt: updatedAt(),
+}, (table) => [
+  index("auth_failed_login_attempts_expiry_idx").on(table.windowExpiresAt),
+]);
+
+
+export const authSecondaryStorage = pgTable("auth_secondary_storage", {
+  key: text("key").primaryKey(),
+  value: text("value").notNull(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }),
+  updatedAt: updatedAt(),
+}, (table) => [index("auth_secondary_storage_expiry_idx").on(table.expiresAt)]);
+
+export const rateLimitBuckets = pgTable("rate_limit_buckets", {
+  bucketKey: text("bucket_key").primaryKey(),
+  count: integer("count").notNull().default(0),
+  resetAt: timestamp("reset_at", { withTimezone: true }).notNull(),
+  updatedAt: updatedAt(),
+}, (table) => [index("rate_limit_buckets_reset_idx").on(table.resetAt)]);

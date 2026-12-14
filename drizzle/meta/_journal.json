@@ -36,6 +36,13 @@
       "when": 1797180000000,
       "tag": "0004_admitos_agent",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797262700000,
+      "tag": "0005_auth_failed_login_attempts",
+      "breakpoints": true
     }
   ]
 }

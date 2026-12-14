@@ -36,7 +36,6 @@ export function LandingPage() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [universityIndex, setUniversityIndex] = useState(0);
   const [tab, setTab] = useState<Tab>("programs");
-  const [submitted, setSubmitted] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
   const landingRef = useRef<HTMLDivElement>(null);
   const heroRef = useRef<HTMLDivElement>(null);

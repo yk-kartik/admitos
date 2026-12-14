@@ -5677,3 +5677,23 @@ html[data-theme="dark"] .auth-google-action {
   background: #fff;
   color: #26352c;
 }
+
+
+/* Keep the Google mark and label together as one centered group. */
+.auth-google-action {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 11px 16px;
+  text-align: center;
+}
+
+.auth-google-logo {
+  position: static;
+  display: block;
+  width: 16px;
+  height: 16px;
+  flex: 0 0 16px;
+}

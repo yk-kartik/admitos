@@ -523,3 +523,20 @@ export const rateLimitBuckets = pgTable("rate_limit_buckets", {
   resetAt: timestamp("reset_at", { withTimezone: true }).notNull(),
   updatedAt: updatedAt(),
 }, (table) => [index("rate_limit_buckets_reset_idx").on(table.resetAt)]);
+
+export const communitySubmissions = pgTable("community_submissions", {
+  id: text("id").primaryKey(),
+  type: text("type").notNull(),
+  universityName: text("university_name").notNull(),
+  country: text("country"),
+  submitterName: text("submitter_name"),
+  submitterEmail: text("submitter_email"),
+  feedback: text("feedback"),
+  status: text("status").notNull().default("new"),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+}, (table) => [
+  index("community_submissions_type_status_idx").on(table.type, table.status),
+  index("community_submissions_created_idx").on(table.createdAt),
+]);
+

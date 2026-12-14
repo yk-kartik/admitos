@@ -1,0 +1,233 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import Link from "next/link";
+import { ArrowRight, CalendarDays, Check, Circle, Coins, MessageCircle, Plus, RefreshCw, Send, Sparkles, Target, Trash2, Trophy } from "lucide-react";
+import type { ScholarshipOpportunity } from "@/types";
+import styles from "@/components/hub-workspaces.module.css";
+
+type HubKind = "life_task" | "life_goal" | "life_expense" | "community_post";
+type HubItem = {
+  id: string;
+  kind: HubKind;
+  title: string;
+  body: string | null;
+  metadata: Record<string, unknown>;
+  createdAt: string;
+  authorName: string | null;
+};
+type HubResponse = { data?: HubItem[]; error?: { message?: string } };
+
+async function readError(response: Response) {
+  const body = await response.json().catch(() => ({})) as { error?: { message?: string } };
+  return body.error?.message || "Something went wrong. Please try again.";
+}
+
+function HubHeader({ eyebrow, title, description }: { eyebrow: string; title: string; description: string }) {
+  return <header className={styles.header}>
+    <span className={styles.eyebrow}><span />{eyebrow}</span>
+    <h1>{title}</h1>
+    <p>{description}</p>
+  </header>;
+}
+
+function useHubItems(kind: "life" | "community") {
+  const [items, setItems] = useState<HubItem[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const refresh = useCallback(async () => {
+    setLoading(true);
+    setError("");
+    try {
+      const response = await fetch(`/api/student-hub?kind=${kind}`, { credentials: "same-origin", cache: "no-store" });
+      if (!response.ok) throw new Error(await readError(response));
+      const body = await response.json() as HubResponse;
+      setItems(Array.isArray(body.data) ? body.data : []);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Could not load this workspace.");
+    } finally {
+      setLoading(false);
+    }
+  }, [kind]);
+  useEffect(() => { void refresh(); }, [refresh]);
+  return { items, setItems, loading, error, refresh };
+}
+
+async function createItem(payload: { kind: HubKind; title: string; body?: string; metadata?: Record<string, unknown> }) {
+  const response = await fetch("/api/student-hub", {
+    method: "POST",
+    credentials: "same-origin",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  if (!response.ok) throw new Error(await readError(response));
+  return (await response.json() as { data: HubItem }).data;
+}
+
+export function LifeWorkspace() {
+  const { items, setItems, loading, error, refresh } = useHubItems("life");
+  const [task, setTask] = useState("");
+  const [taskDate, setTaskDate] = useState("");
+  const [goal, setGoal] = useState("");
+  const [expense, setExpense] = useState("");
+  const [expenseAmount, setExpenseAmount] = useState("");
+  const [currency, setCurrency] = useState("USD");
+  const [saving, setSaving] = useState(false);
+  const [message, setMessage] = useState("");
+
+  const tasks = useMemo(() => items.filter((item) => item.kind === "life_task"), [items]);
+  const goals = useMemo(() => items.filter((item) => item.kind === "life_goal"), [items]);
+  const expenses = useMemo(() => items.filter((item) => item.kind === "life_expense"), [items]);
+  const total = expenses.reduce((sum, item) => sum + Number(item.metadata.amount || 0), 0);
+
+  async function submit(event: FormEvent<HTMLFormElement>, kind: HubKind, title: string, body = "", metadata: Record<string, unknown> = {}) {
+    event.preventDefault();
+    if (!title.trim() || saving) return;
+    setSaving(true); setMessage("");
+    try {
+      const created = await createItem({ kind, title: title.trim(), body, metadata });
+      setItems((current) => [created, ...current]);
+      if (kind === "life_task") { setTask(""); setTaskDate(""); }
+      if (kind === "life_goal") setGoal("");
+      if (kind === "life_expense") { setExpense(""); setExpenseAmount(""); }
+    } catch (reason) {
+      setMessage(reason instanceof Error ? reason.message : "Could not save this item.");
+    } finally { setSaving(false); }
+  }
+
+  async function toggleTask(item: HubItem) {
+    const metadata = { ...item.metadata, completed: !Boolean(item.metadata.completed) };
+    setItems((current) => current.map((entry) => entry.id === item.id ? { ...entry, metadata } : entry));
+    try {
+      const response = await fetch("/api/student-hub", { method: "PATCH", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify({ id: item.id, metadata }) });
+      if (!response.ok) throw new Error(await readError(response));
+    } catch (reason) {
+      setMessage(reason instanceof Error ? reason.message : "Could not update this task.");
+      await refresh();
+    }
+  }
+
+  async function removeItem(id: string) {
+    const previous = items;
+    setItems((current) => current.filter((item) => item.id !== id));
+    try {
+      const response = await fetch(`/api/student-hub?id=${encodeURIComponent(id)}`, { method: "DELETE", credentials: "same-origin" });
+      if (!response.ok) throw new Error(await readError(response));
+    } catch (reason) {
+      setItems(previous);
+      setMessage(reason instanceof Error ? reason.message : "Could not delete this item.");
+    }
+  }
+
+  return <div className={styles.page}>
+    <HubHeader eyebrow="YOUR PERSONAL SPACE" title="Life, organised." description="Keep everyday plans, important dates, goals and spending in one calm workspace." />
+    <div className={styles.metricGrid}>
+      <div className={styles.metric}><CalendarDays/><strong>{tasks.filter((item) => !item.metadata.completed).length}</strong><span>Open tasks</span></div>
+      <div className={styles.metric}><Target/><strong>{goals.length}</strong><span>Personal goals</span></div>
+      <div className={styles.metric}><Coins/><strong>{total.toLocaleString(undefined, { maximumFractionDigits: 2 })} {expenses[0]?.metadata.currency || currency}</strong><span>Tracked expenses</span></div>
+    </div>
+    {message && <p className={styles.notice} role="alert">{message}</p>}
+    <div className={styles.columns}>
+      <section className={styles.panel}>
+        <div className={styles.panelTitle}><div><span className={styles.panelEyebrow}>PLAN YOUR DAY</span><h2>Tasks & calendar</h2></div><CalendarDays/></div>
+        <form className={styles.inlineForm} onSubmit={(event) => void submit(event, "life_task", task, "", taskDate ? { dueDate: taskDate, completed: false } : { completed: false })}>
+          <input value={task} onChange={(event) => setTask(event.target.value)} placeholder="Add a task or reminder" maxLength={120} required />
+          <input aria-label="Due date" type="date" value={taskDate} onChange={(event) => setTaskDate(event.target.value)} />
+          <button disabled={saving || !task.trim()} aria-label="Add task"><Plus size={17}/></button>
+        </form>
+        {loading ? <p className={styles.muted}>Loading your tasks…</p> : tasks.length === 0 ? <div className={styles.empty}><Circle/><strong>Your day is open.</strong><span>Add a task or deadline to get started.</span></div> :
+          <ul className={styles.itemList}>{tasks.map((item) => <li key={item.id}>
+            <button className={styles.checkButton} onClick={() => void toggleTask(item)} aria-label={item.metadata.completed ? "Mark task incomplete" : "Complete task"}>{item.metadata.completed ? <Check/> : <Circle/>}</button>
+            <span className={item.metadata.completed ? styles.done : ""}><strong>{item.title}</strong>{typeof item.metadata.dueDate === "string" && <small>Due {item.metadata.dueDate}</small>}</span>
+            <button className={styles.deleteButton} onClick={() => void removeItem(item.id)} aria-label="Delete task"><Trash2/></button>
+          </li>)}</ul>}
+      </section>
+      <section className={styles.panel}>
+        <div className={styles.panelTitle}><div><span className={styles.panelEyebrow}>KEEP MOVING FORWARD</span><h2>Personal goals</h2></div><Target/></div>
+        <form className={styles.inlineForm} onSubmit={(event) => void submit(event, "life_goal", goal)}>
+          <input value={goal} onChange={(event) => setGoal(event.target.value)} placeholder="Add a goal" maxLength={120} required />
+          <button disabled={saving || !goal.trim()} aria-label="Add goal"><Plus size={17}/></button>
+        </form>
+        {goals.length === 0 ? <div className={styles.empty}><Target/><strong>Make space for a goal.</strong><span>Keep a personal milestone visible here.</span></div> :
+          <ul className={styles.itemList}>{goals.map((item) => <li key={item.id}><span className={styles.goalIcon}><Target/></span><span><strong>{item.title}</strong><small>Added {new Date(item.createdAt).toLocaleDateString()}</small></span><button className={styles.deleteButton} onClick={() => void removeItem(item.id)} aria-label="Delete goal"><Trash2/></button></li>)}</ul>}
+      </section>
+      <section className={styles.panel}>
+        <div className={styles.panelTitle}><div><span className={styles.panelEyebrow}>MONEY SNAPSHOT</span><h2>Budget & expenses</h2></div><Coins/></div>
+        <form className={styles.inlineForm} onSubmit={(event) => void submit(event, "life_expense", expense, "", { amount: Number(expenseAmount), currency })}>
+          <input value={expense} onChange={(event) => setExpense(event.target.value)} placeholder="Expense name" maxLength={120} required />
+          <input value={expenseAmount} onChange={(event) => setExpenseAmount(event.target.value)} type="number" min="0.01" step="0.01" placeholder="Amount" required />
+          <select aria-label="Currency" value={currency} onChange={(event) => setCurrency(event.target.value)}><option>USD</option><option>INR</option><option>GBP</option><option>EUR</option><option>CAD</option><option>AUD</option></select>
+          <button disabled={saving || !expense.trim() || !expenseAmount} aria-label="Add expense"><Plus size={17}/></button>
+        </form>
+        {expenses.length === 0 ? <div className={styles.empty}><Coins/><strong>No expenses tracked yet.</strong><span>Add an expense to start your personal snapshot.</span></div> :
+          <ul className={styles.itemList}>{expenses.map((item) => <li key={item.id}><span className={styles.goalIcon}><Coins/></span><span><strong>{item.title}</strong><small>{Number(item.metadata.amount).toLocaleString()} {String(item.metadata.currency || "USD")}</small></span><button className={styles.deleteButton} onClick={() => void removeItem(item.id)} aria-label="Delete expense"><Trash2/></button></li>)}</ul>}
+      </section>
+    </div>
+    <p className={styles.privacyNote}>Your Life entries are private to your account and stored securely in your AdmitOS workspace.</p>
+  </div>;
+}
+
+export function CommunityWorkspace() {
+  const { items, setItems, loading, error, refresh } = useHubItems("community");
+  const [title, setTitle] = useState("");
+  const [body, setBody] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [message, setMessage] = useState("");
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!title.trim() || body.trim().length < 10 || saving) return;
+    setSaving(true); setMessage("");
+    try {
+      const created = await createItem({ kind: "community_post", title: title.trim(), body: body.trim() });
+      setItems((current) => [created, ...current]); setTitle(""); setBody("");
+    } catch (reason) { setMessage(reason instanceof Error ? reason.message : "Could not publish your post."); }
+    finally { setSaving(false); }
+  }
+  return <div className={styles.page}>
+    <HubHeader eyebrow="STUDENTS, TOGETHER" title="Find your people." description="Share questions, exchange ideas and connect with students navigating their own journeys." />
+    <div className={styles.communityLayout}>
+      <section className={styles.panel}>
+        <div className={styles.panelTitle}><div><span className={styles.panelEyebrow}>START A CONVERSATION</span><h2>Share with the community</h2></div><MessageCircle/></div>
+        <form className={styles.postForm} onSubmit={submit}>
+          <input value={title} onChange={(event) => setTitle(event.target.value)} placeholder="Give your post a title" maxLength={120} required />
+          <textarea value={body} onChange={(event) => setBody(event.target.value)} placeholder="Ask a question, share a useful resource, or tell students what you have learned…" rows={4} maxLength={2500} required />
+          {message && <p className={styles.notice} role="alert">{message}</p>}
+          <div className={styles.formFooter}><span>{body.length}/2500 characters · Be respectful and don't share private information.</span><button className={styles.primaryButton} disabled={saving || !title.trim() || body.trim().length < 10}>{saving ? "Posting…" : "Publish post"} <Send size={15}/></button></div>
+        </form>
+      </section>
+      <section className={styles.feed}>
+        <div className={styles.panelTitle}><div><span className={styles.panelEyebrow}>GLOBAL STUDENT NETWORK</span><h2>Community conversations</h2></div><UsersIcon/></div>
+        {loading ? <p className={styles.muted}>Loading conversations…</p> : error ? <div className={styles.empty}><strong>Community unavailable</strong><span>{error}</span><button className={styles.secondaryButton} onClick={() => void refresh()}><RefreshCw size={14}/> Try again</button></div> : items.length === 0 ? <div className={styles.empty}><MessageCircle/><strong>Start the first conversation.</strong><span>Ask a question or share something that could help another student.</span></div> :
+          items.map((item) => <article className={styles.post} key={item.id}><div className={styles.avatar}>{(item.authorName || "S").trim().charAt(0).toUpperCase()}</div><div><div className={styles.postMeta}><strong>{item.authorName || "AdmitOS student"}</strong><span>{new Date(item.createdAt).toLocaleDateString()}</span></div><h3>{item.title}</h3><p>{item.body}</p></div></article>)}
+      </section>
+    </div>
+    <p className={styles.privacyNote}>Community posts are visible to signed-in AdmitOS students. Never publish passwords, contact details, or sensitive documents.</p>
+  </div>;
+}
+
+function UsersIcon() { return <MessageCircle aria-hidden="true" />; }
+
+export function OpportunityWorkspace({ opportunities }: { opportunities: ScholarshipOpportunity[] }) {
+  const scholarships = opportunities.filter((item) => !item.isMock);
+  const upcoming = scholarships.filter((item) => item.deadline && new Date(item.deadline).getTime() >= Date.now()).slice(0, 4);
+  return <div className={styles.page}>
+    <HubHeader eyebrow="YOUR NEXT POSSIBILITY" title="Opportunities, within reach." description="Discover funding and find your next step through scholarships, internships, research and competitions." />
+    <div className={styles.opportunityHero}>
+      <div><span className={styles.panelEyebrow}>ADMITOS INTELLIGENCE</span><h2>Find opportunities that fit your journey.</h2><p>Use your academic profile, interests and target destinations to explore relevant opportunities. Always verify eligibility and deadlines with the official provider.</p><Link className={styles.primaryButton} href="/ai-advisor">Explore with Intelligence <ArrowRight size={15}/></Link></div>
+      <Sparkles/>
+    </div>
+    <div className={styles.opportunityCategories}>
+      <Link href="/scholarships"><AwardIcon/><strong>Scholarships</strong><span>Funding and financial support</span><small>Explore listed opportunities <ArrowRight size={13}/></small></Link>
+      <Link href="/ai-advisor"><Trophy/><strong>Internships & competitions</strong><span>Find experience and challenges</span><small>Ask AdmitOS Intelligence <ArrowRight size={13}/></small></Link>
+      <Link href="/ai-advisor"><Target/><strong>Research & fellowships</strong><span>Explore academic opportunities</span><small>Ask AdmitOS Intelligence <ArrowRight size={13}/></small></Link>
+    </div>
+    <section className={styles.panel}>
+      <div className={styles.panelTitle}><div><span className={styles.panelEyebrow}>FUNDING DISCOVERY</span><h2>Scholarships with upcoming deadlines</h2></div><Link href="/scholarships">View all <ArrowRight size={14}/></Link></div>
+      {upcoming.length === 0 ? <div className={styles.empty}><Trophy/><strong>No verified upcoming deadlines to show.</strong><span>Open the scholarship directory to review all available records and their source status.</span><Link href="/scholarships" className={styles.secondaryButton}>Open scholarships <ArrowRight size={14}/></Link></div> :
+        <div className={styles.scholarshipList}>{upcoming.map((item) => <article key={item.id}><div><strong>{item.name}</strong><span>{item.provider} · {item.eligibleRegions.join(", ") || "Eligibility varies"}</span></div><b>{item.award}</b><small>Deadline {item.deadline}</small></article>)}</div>}
+    </section>
+    <p className={styles.privacyNote}>Opportunity recommendations are guidance, not guarantees. Confirm every detail with the official provider before applying.</p>
+  </div>;
+}
+
+function AwardIcon() { return <Trophy aria-hidden="true" />; }

@@ -70,7 +70,7 @@ export async function GET(request: Request): Promise<Response> {
 
 export async function POST(request: Request): Promise<Response> {
   const state = await access(request);
-  if ("response" in state) return state.response;
+  if (state.response) return state.response;
   const limit = await enforceRateLimit({ policy: "mutation", request, userId: state.user.id });
   if (!limit.allowed) return rateLimitResponse(limit);
   try {

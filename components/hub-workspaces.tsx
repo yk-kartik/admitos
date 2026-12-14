@@ -78,7 +78,6 @@ export function LifeWorkspace() {
   const tasks = useMemo(() => items.filter((item) => item.kind === "life_task"), [items]);
   const goals = useMemo(() => items.filter((item) => item.kind === "life_goal"), [items]);
   const expenses = useMemo(() => items.filter((item) => item.kind === "life_expense"), [items]);
-  const total = expenses.reduce((sum, item) => sum + Number(item.metadata.amount || 0), 0);
 
   async function submit(event: FormEvent<HTMLFormElement>, kind: HubKind, title: string, body = "", metadata: Record<string, unknown> = {}) {
     event.preventDefault();
@@ -124,7 +123,7 @@ export function LifeWorkspace() {
     <div className={styles.metricGrid}>
       <div className={styles.metric}><CalendarDays/><strong>{tasks.filter((item) => !item.metadata.completed).length}</strong><span>Open tasks</span></div>
       <div className={styles.metric}><Target/><strong>{goals.length}</strong><span>Personal goals</span></div>
-      <div className={styles.metric}><Coins/><strong>{total.toLocaleString(undefined, { maximumFractionDigits: 2 })} {expenses[0]?.metadata.currency || currency}</strong><span>Tracked expenses</span></div>
+      <div className={styles.metric}><Coins/><strong>{expenses.length}</strong><span>Tracked expenses</span></div>
     </div>
     {message && <p className={styles.notice} role="alert">{message}</p>}
     <div className={styles.columns}>

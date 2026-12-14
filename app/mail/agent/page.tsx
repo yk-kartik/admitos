@@ -3,7 +3,7 @@
 import { FormEvent, KeyboardEvent, Suspense, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams, useRouter } from "next/navigation";
-import { ArrowLeft, ArrowUp, Bot, CheckCircle2, ExternalLink, LoaderCircle, Search, ShieldCheck, Sparkles } from "lucide-react";
+import { ArrowLeft, ArrowUp, Bot, CheckCircle2, ExternalLink, LoaderCircle, Search, ShieldCheck, Sparkles, Trash2 } from "lucide-react";
 
 type Citation = { title: string; url: string };
 type AgentMessage = { id: string; role: "user" | "assistant"; content: string; citations?: Citation[]; createdAt?: string };
@@ -18,9 +18,11 @@ const suggestions = [
 async function readApiResponse(response: Response) {
   const raw = await response.text();
   try {
-    return raw ? JSON.parse(raw) : {};
-  } catch {
-    throw new Error(`Admitos Agent returned an unexpected server response (${response.status}). Please refresh and try again.`);
+    if (!raw.trim()) throw new Error(`Admitos Agent returned an empty response (${response.status}). Please try again.`);
+    return JSON.parse(raw);
+  } catch (reason) {
+    if (reason instanceof Error && reason.message.startsWith("Admitos Agent returned an empty response")) throw reason;
+    throw new Error(`Admitos Agent returned an invalid server response (${response.status}). Please refresh and try again.`);
   }
 }
 
@@ -35,6 +37,8 @@ function AdmitosAgentContent() {
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [clearingHistory, setClearingHistory] = useState(false);
   const [error, setError] = useState("");
   const endRef = useRef<HTMLDivElement>(null);
 
@@ -90,6 +94,34 @@ function AdmitosAgentContent() {
     }).catch(() => {});
   }, []);
 
+  async function deleteConversation(item: Conversation) {
+    if (!window.confirm("Delete this conversation and its messages?")) return;
+    setDeletingId(item.id);
+    setError("");
+    try {
+      const response = await fetch("/api/mail/agent/chat", { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ conversationId: item.id }) });
+      const data = await readApiResponse(response);
+      if (!response.ok) throw new Error(data.error ?? "Unable to delete this conversation.");
+      setConversations((items) => items.filter((entry) => entry.id !== item.id));
+      if (conversation?.id === item.id) { setConversation(null); setMessages([]); }
+    } catch (reason) { setError(reason instanceof Error ? reason.message : "Unable to delete this conversation."); }
+    finally { setDeletingId(null); }
+  }
+
+  async function clearHistory() {
+    if (!conversations.length || !window.confirm("Delete all Admitos Agent chat history? This cannot be undone.")) return;
+    setClearingHistory(true);
+    setError("");
+    try {
+      const response = await fetch("/api/mail/agent/chat", { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ all: true }) });
+      const data = await readApiResponse(response);
+      if (!response.ok) throw new Error(data.error ?? "Unable to clear chat history.");
+      setConversations([]); setConversation(null); setMessages([]); taskStarted.current = true;
+      router.replace("/mail/agent");
+    } catch (reason) { setError(reason instanceof Error ? reason.message : "Unable to clear chat history."); }
+    finally { setClearingHistory(false); }
+  }
+
   async function openSavedConversation(item: Conversation) {
     setLoading(true);
     setError("");
@@ -132,8 +164,9 @@ function AdmitosAgentContent() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ message: content, ...(conversation ? { conversationId: conversation.id } : {}) }),
       });
-      const data = await response.json();
+      const data = await readApiResponse(response);
       if (!response.ok) throw new Error(data.error ?? "The agent couldn't process that message.");
+      if (!data.conversation?.id || !data.message?.id) throw new Error("The Agent returned an incomplete response. Please try again.");
       setConversation(data.conversation);
       setConversations((items) => [data.conversation, ...items.filter((item) => item.id !== data.conversation.id)]);
       setMessages((current) => [...current.filter((item) => item.id !== optimistic.id), { ...optimistic }, data.message]);
@@ -173,10 +206,16 @@ function AdmitosAgentContent() {
       <section className="rounded-2xl border border-slate-200 bg-white p-3 shadow-sm">
         <div className="mb-2 flex items-center justify-between">
           <h2 className="text-sm font-semibold text-slate-800">Chat history</h2>
-          <button type="button" onClick={createNewChat} className="rounded-lg bg-indigo-600 px-3 py-2 text-xs font-semibold text-white">+ New chat</button>
+          <div className="flex items-center gap-2">
+            <button type="button" onClick={() => void clearHistory()} disabled={!conversations.length || clearingHistory} className="rounded-lg border border-rose-200 px-3 py-2 text-xs font-semibold text-rose-600 disabled:opacity-40">{clearingHistory ? "Clearing…" : "Clear history"}</button>
+            <button type="button" onClick={createNewChat} className="rounded-lg bg-indigo-600 px-3 py-2 text-xs font-semibold text-white">+ New chat</button>
+          </div>
         </div>
         <div className="flex gap-2 overflow-x-auto pb-1">
-          {conversations.map((item) => <button key={item.id} type="button" onClick={() => void openSavedConversation(item)} className={"max-w-56 shrink-0 truncate rounded-xl border px-3 py-2 text-xs " + (conversation?.id === item.id ? "border-indigo-200 bg-indigo-50 text-indigo-700" : "border-slate-200 text-slate-600")}>{item.title}</button>)}
+          {conversations.map((item) => <div key={item.id} className="flex max-w-64 shrink-0 items-center overflow-hidden rounded-xl border border-slate-200 bg-white">
+            <button type="button" onClick={() => void openSavedConversation(item)} className={"min-w-0 flex-1 truncate px-3 py-2 text-left text-xs " + (conversation?.id === item.id ? "bg-indigo-50 text-indigo-700" : "text-slate-600")}>{item.title}</button>
+            <button type="button" onClick={() => void deleteConversation(item)} disabled={deletingId === item.id || clearingHistory} aria-label={"Delete conversation: " + item.title} title="Delete conversation" className="border-l border-slate-100 px-2 py-2 text-slate-400 hover:bg-rose-50 hover:text-rose-600 disabled:opacity-40"><Trash2 size={13}/></button>
+          </div>)}
           {conversations.length === 0 && <p className="px-2 py-2 text-xs text-slate-400">Your saved conversations will appear here.</p>}
         </div>
       </section>

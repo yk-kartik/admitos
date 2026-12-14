@@ -13,13 +13,14 @@ import { useEffect, useState, type ReactNode } from "react";
 import { navigationItems } from "@/data/navigation";
 import { Sidebar } from "@/components/sidebar";
 import { AccountNavigation } from "@/components/account-navigation";
-import type { AuthenticatedIdentity } from "@/lib/auth";
 
+type AuthUser = { id: string; email: string; name: string };
 type AppShellProps = {
   children: ReactNode;
+  initialUser: AuthUser | null;
 };
 
-export function AppShell({ children, initialUser }: AppShellProps & { initialUser: AuthenticatedIdentity | null }) {
+export function AppShell({ children, initialUser }: AppShellProps) {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [theme, setTheme] = useState<"light" | "dark">(() => {

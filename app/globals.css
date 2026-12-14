@@ -5642,3 +5642,38 @@ html[data-theme="dark"] .auth-divider::before,
 html[data-theme="dark"] .auth-divider::after {
   background: var(--line);
 }
+
+
+.auth-google-action {
+  position: relative;
+  display: flex;
+  width: 100%;
+  min-height: 46px;
+  align-items: center;
+  justify-content: center;
+  padding: 11px 48px;
+  border-color: #d9e0dc;
+  background: #fff;
+  color: #26352c;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.auth-google-action:hover:not(:disabled) {
+  border-color: #b8c6bd;
+  background: #f9fbfa;
+}
+
+.auth-google-logo {
+  position: absolute;
+  left: 16px;
+  width: 20px;
+  height: 20px;
+  flex: 0 0 20px;
+}
+
+html[data-theme="dark"] .auth-google-action {
+  border-color: #4a5a50;
+  background: #fff;
+  color: #26352c;
+}

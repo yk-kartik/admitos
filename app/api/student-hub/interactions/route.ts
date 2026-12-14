@@ -14,6 +14,19 @@ async function access(request: Request) {
   const database = getDatabase();
   if (!database) return { response: Response.json({ error: { message: "Community storage is unavailable." } }, { status: 503 }) };
   await database.execute(sql`
+    CREATE TABLE IF NOT EXISTS student_hub_items (
+      id text PRIMARY KEY,
+      user_id text NOT NULL,
+      author_name text,
+      kind text NOT NULL,
+      title text NOT NULL,
+      body text,
+      metadata jsonb NOT NULL DEFAULT '{}'::jsonb,
+      created_at timestamptz NOT NULL DEFAULT now(),
+      updated_at timestamptz NOT NULL DEFAULT now()
+    )
+  `);
+  await database.execute(sql`
     CREATE TABLE IF NOT EXISTS student_hub_comments (
       id text PRIMARY KEY,
       post_id text NOT NULL REFERENCES student_hub_items(id) ON DELETE CASCADE,
@@ -38,7 +51,7 @@ async function access(request: Request) {
 export async function GET(request: Request): Promise<Response> {
   try {
     const state = await access(request);
-    if ("response" in state) return state.response;
+    if (state.response) return state.response;
     const postId = new URL(request.url).searchParams.get("postId") || "";
     if (!postId) return Response.json({ error: { message: "A post is required." } }, { status: 400 });
     const rows = await state.database.execute(sql`

@@ -32,7 +32,10 @@ export const auth = database && secret && origin.baseURL
       secret,
       baseURL: origin.baseURL,
       trustedOrigins: origin.trustedOrigins,
-      emailAndPassword: { enabled: true },
+      emailAndPassword: {
+        enabled: true,
+        requireEmailVerification: true,
+      },
       emailVerification: {
         enabled: true,
         sendOnSignUp: true,

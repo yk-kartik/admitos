@@ -132,7 +132,7 @@ export async function PATCH(request: Request): Promise<Response> {
     await ensureHubTable(database);
     const updated = await database.execute(sql`
       UPDATE student_hub_items
-      SET metadata = COALESCE(${metadata}::jsonb, metadata),
+      SET metadata = COALESCE(metadata, '{}'::jsonb) || COALESCE(${metadata}::jsonb, '{}'::jsonb),
           updated_at = now()
       WHERE id = ${id} AND user_id = ${access.user.id}
         AND kind IN ('life_task', 'life_goal')

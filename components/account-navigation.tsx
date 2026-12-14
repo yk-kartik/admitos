@@ -22,6 +22,8 @@ export function AccountNavigation({ activePath, onNavigate, variant, initialUser
   const session = authClient.useSession();
   const router = useRouter();
   const [signedOut, setSignedOut] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
+  const [signOutError, setSignOutError] = useState("");
   const user = !signedOut ? (session.data?.user ?? initialUser) : null;
   const destination = encodeURIComponent(returnPath(activePath));
   const signInHref = `/sign-in?returnTo=${destination}`;
@@ -57,16 +59,31 @@ export function AccountNavigation({ activePath, onNavigate, variant, initialUser
         type="button"
         aria-label="Sign out"
         title="Sign out"
+        disabled={signingOut}
         onClick={async () => {
-          await authClient.signOut();
-          setSignedOut(true);
-          router.replace("/");
-          router.refresh();
+          if (signingOut) return;
+          setSigningOut(true);
+          setSignOutError("");
+          try {
+            const result = await authClient.signOut();
+            if (result.error) {
+              setSignOutError(result.error.message || "Could not sign out. Please try again.");
+              return;
+            }
+            setSignedOut(true);
+            router.replace("/");
+            router.refresh();
+          } catch (error) {
+            setSignOutError(error instanceof Error ? error.message : "Could not sign out. Please try again.");
+          } finally {
+            setSigningOut(false);
+          }
         }}
       >
         <LogOut size={15} aria-hidden="true" />
-        <span>Sign out</span>
+        <span>{signingOut ? "Signing out…" : "Sign out"}</span>
       </button>
+      {signOutError ? <p className="account-sign-out-error" role="alert">{signOutError}</p> : null}
     </div>
   );
 }

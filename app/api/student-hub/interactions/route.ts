@@ -9,10 +9,10 @@ type CommentRow = { id: string; body: string; authorName: string | null; created
 async function access(request: Request) {
   const identity = await getAuthenticatedIdentity(request.headers);
   if (identity.status !== "authenticated") {
-    return { response: Response.json({ error: { message: identity.status === "unavailable" ? "Sign-in is temporarily unavailable." : "Sign in to use community interactions." } }, { status: identity.status === "unavailable" ? 503 : 401 }) };
+    return Response.json({ error: { message: identity.status === "unavailable" ? "Sign-in is temporarily unavailable." : "Sign in to use community interactions." } }, { status: identity.status === "unavailable" ? 503 : 401 });
   }
   const database = getDatabase();
-  if (!database) return { response: Response.json({ error: { message: "Community storage is unavailable." } }, { status: 503 }) };
+  if (!database) return Response.json({ error: { message: "Community storage is unavailable." } }, { status: 503 });
   await database.execute(sql`
     CREATE TABLE IF NOT EXISTS student_hub_items (
       id text PRIMARY KEY,
@@ -51,7 +51,7 @@ async function access(request: Request) {
 export async function GET(request: Request): Promise<Response> {
   try {
     const state = await access(request);
-    if (state.response) return state.response;
+    if (state instanceof Response) return state;
     const postId = new URL(request.url).searchParams.get("postId") || "";
     if (!postId) return Response.json({ error: { message: "A post is required." } }, { status: 400 });
     const rows = await state.database.execute(sql`

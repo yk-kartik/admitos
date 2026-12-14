@@ -2,9 +2,11 @@ type FetchLike = typeof fetch;
 
 export function createOTPEmailSender({
   apiKey,
+  from = process.env.RESEND_FROM_EMAIL?.trim() || "Admitos <noreply@admitos.in>",
   fetchImpl = fetch,
 }: {
   apiKey?: string;
+  from?: string;
   fetchImpl?: FetchLike;
 }) {
   return async ({
@@ -30,7 +32,7 @@ export function createOTPEmailSender({
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        from: "Admitos <onboarding@resend.dev>",
+        from,
         to: [email],
         subject: type === "sign-in" ? "Your AdmitOS sign-in code" : "Verify your AdmitOS email",
         text: type === "sign-in"

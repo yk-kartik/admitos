@@ -136,8 +136,8 @@ export function LifeWorkspace() {
         </form>
         {loading ? <p className={styles.muted}>Loading your tasks…</p> : tasks.length === 0 ? <div className={styles.empty}><Circle/><strong>Your day is open.</strong><span>Add a task or deadline to get started.</span></div> :
           <ul className={styles.itemList}>{tasks.map((item) => <li key={item.id}>
-            <button className={styles.checkButton} onClick={() => void toggleTask(item)} aria-label={item.metadata.completed ? "Mark task incomplete" : "Complete task"}>{item.metadata.completed ? <Check/> : <Circle/>}</button>
-            <span className={item.metadata.completed ? styles.done : ""}><strong>{item.title}</strong>{typeof item.metadata.dueDate === "string" && <small>Due {item.metadata.dueDate}</small>}</span>
+            <button className={styles.checkButton} onClick={() => void toggleTask(item)} aria-label={Boolean(item.metadata.completed) ? "Mark task incomplete" : "Complete task"}>{Boolean(item.metadata.completed) ? <Check/> : <Circle/>}</button>
+            <span className={Boolean(item.metadata.completed) ? styles.done : ""}><strong>{item.title}</strong>{typeof item.metadata.dueDate === "string" && <small>Due {item.metadata.dueDate}</small>}</span>
             <button className={styles.deleteButton} onClick={() => void removeItem(item.id)} aria-label="Delete task"><Trash2/></button>
           </li>)}</ul>}
       </section>

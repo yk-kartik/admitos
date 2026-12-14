@@ -17,6 +17,9 @@ const secret = process.env.BETTER_AUTH_SECRET;
 const origin = resolveAuthOrigin(process.env);
 const resendApiKey = process.env.RESEND_API_KEY;
 const sendOTPEmail = createOTPEmailSender({ apiKey: resendApiKey });
+const googleClientId = process.env.GOOGLE_CLIENT_ID;
+const googleClientSecret = process.env.GOOGLE_CLIENT_SECRET;
+const googleSignInEnabled = Boolean(googleClientId && googleClientSecret);
 
 export const auth = database && secret && origin.baseURL
   ? betterAuth({
@@ -42,6 +45,18 @@ export const auth = database && secret && origin.baseURL
         autoSignIn: false,
         autoSignInAfterVerification: true,
       },
+      ...(googleSignInEnabled
+        ? {
+            socialProviders: {
+              google: {
+                clientId: googleClientId,
+                clientSecret: googleClientSecret,
+                requireEmailVerification: true,
+                prompt: "select_account" as const,
+              },
+            },
+          }
+        : {}),
       plugins: [
         emailOTP({
           sendVerificationOTP: sendOTPEmail,

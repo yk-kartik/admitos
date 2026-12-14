@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL?.trim();
+const siteUrl = "https://admitos.in";
 
 export const siteMetadata: Metadata = {
   metadataBase: siteUrl ? new URL(siteUrl) : undefined,

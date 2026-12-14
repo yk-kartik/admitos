@@ -52,6 +52,7 @@ export function SignInWorkspace({
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [forgotPassword, setForgotPassword] = useState(false);
   const [pending, setPending] = useState(false);
   const [googlePending, setGooglePending] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
@@ -89,6 +90,12 @@ export function SignInWorkspace({
     setPending(true);
     setMessage(null);
     try {
+      if (forgotPassword) {
+        const result = await authClient.requestPasswordReset({ email: email.trim(), redirectTo: `${window.location.origin}/reset-password` });
+        if (result.error) setMessage(responseMessage(result.error));
+        else setMessage("If an account exists for that email, a password reset link has been sent.");
+        return;
+      }
       if (mode === "sign-in") {
         const result = await authClient.signIn.email({ email: email.trim(), password, callbackURL });
         if (result.error) {
@@ -252,13 +259,15 @@ export function SignInWorkspace({
                 Email
                 <input autoComplete="email" type="email" required value={email} onChange={(event) => setEmail(event.target.value)} />
               </label>
-              <label>
+              {!forgotPassword && <label>
                 Password
                 <input autoComplete={mode === "sign-in" ? "current-password" : "new-password"} minLength={8} required type="password" value={password} onChange={(event) => setPassword(event.target.value)} />
-              </label>
+              </label>}
+              {mode === "sign-in" && <button className="auth-secondary-action" type="button" onClick={() => { setForgotPassword((value) => !value); setMessage(null); }}>{forgotPassword ? "Back to sign in" : "Forgot password?"}</button>}
+              {forgotPassword && <p>Enter your account email and we will send a secure reset link if the account exists.</p>}
               {message && <p className="auth-error" role="alert">{message}</p>}
               <button className="auth-primary-action" type="submit" disabled={pending || googlePending}>
-                {pending ? "Please wait…" : mode === "sign-in" ? "Sign in with password" : "Create account"}
+                {pending ? "Please wait…" : forgotPassword ? "Send reset link" : mode === "sign-in" ? "Sign in with password" : "Create account"}
               </button>
             </form>
           </>

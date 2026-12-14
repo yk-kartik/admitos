@@ -18,11 +18,11 @@ const suggestions = [
 async function readApiResponse(response: Response) {
   const raw = await response.text();
   try {
-    if (!raw.trim()) throw new Error(`Grand Line AI returned an empty response (${response.status}). Please try again.`);
+    if (!raw.trim()) throw new Error(`Mugiwara returned an empty response (${response.status}). Please try again.`);
     return JSON.parse(raw);
   } catch (reason) {
-    if (reason instanceof Error && reason.message.startsWith("Grand Line AI returned an empty response")) throw reason;
-    throw new Error(`Grand Line AI returned an invalid server response (${response.status}). Please refresh and try again.`);
+    if (reason instanceof Error && reason.message.startsWith("Mugiwara returned an empty response")) throw reason;
+    throw new Error(`Mugiwara returned an invalid server response (${response.status}). Please refresh and try again.`);
   }
 }
 
@@ -47,7 +47,7 @@ function AdmitosAgentContent() {
     fetch("/api/mail/agent/chat")
       .then(async (response) => {
         const data = await readApiResponse(response);
-        if (!response.ok) throw new Error(data.error ?? "Unable to load Grand Line AI.");
+        if (!response.ok) throw new Error(data.error ?? "Unable to load Mugiwara.");
         if (!active) return;
         if (data.conversation) {
           setConversation(data.conversation);
@@ -121,7 +121,7 @@ function AdmitosAgentContent() {
   }
 
   async function clearHistory() {
-    if (!conversations.length || !window.confirm("Delete all Grand Line AI chat history? This cannot be undone.")) return;
+    if (!conversations.length || !window.confirm("Delete all Mugiwara chat history? This cannot be undone.")) return;
     setClearingHistory(true);
     setError("");
     try {
@@ -222,7 +222,7 @@ function AdmitosAgentContent() {
             <div className="rounded-2xl bg-indigo-600 p-3 text-white shadow-sm"><Bot size={23}/></div>
             <div>
               <p className="text-xs font-semibold uppercase tracking-[0.18em] text-indigo-600">ADMITOS AUTOMATION</p>
-              <h1 className="text-2xl font-semibold tracking-tight text-slate-950 sm:text-3xl">Grand Line AI</h1>
+              <h1 className="text-2xl font-semibold tracking-tight text-slate-950 sm:text-3xl">Mugiwara</h1>
               <p className="mt-1 text-sm text-slate-500">Tell your email assistant what you want to accomplish.</p>
             </div>
           </div>
@@ -251,7 +251,7 @@ function AdmitosAgentContent() {
           <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
             <div className="flex items-center gap-3">
               <div className="rounded-xl bg-indigo-50 p-2 text-indigo-600"><Sparkles size={18}/></div>
-              <div><h2 className="text-sm font-semibold text-slate-900">Grand Line AI</h2><p className="text-xs text-slate-500">{conversation?.title ?? "New conversation"}</p></div>
+              <div><h2 className="text-sm font-semibold text-slate-900">Mugiwara</h2><p className="text-xs text-slate-500">{conversation?.title ?? "New conversation"}</p></div>
             </div>
             <span className="text-xs text-slate-400">Private conversation</span>
           </div>
@@ -271,7 +271,7 @@ function AdmitosAgentContent() {
             ) : messages.map((item) => (
               <div key={item.id} className={`flex ${item.role === "user" ? "justify-end" : "justify-start"}`}>
                 <div className={`max-w-[92%] rounded-2xl px-4 py-3 sm:max-w-[82%] ${item.role === "user" ? "rounded-br-md bg-indigo-600 text-white" : "rounded-bl-md border border-slate-200 bg-white text-slate-800 shadow-sm"}`}>
-                  {item.role === "assistant" && <div className="mb-2 flex items-center gap-2 text-xs font-semibold text-indigo-700"><Bot size={14}/> Grand Line AI</div>}
+                  {item.role === "assistant" && <div className="mb-2 flex items-center gap-2 text-xs font-semibold text-indigo-700"><Bot size={14}/> Mugiwara</div>}
                   <p className="whitespace-pre-wrap text-sm leading-6">{item.content}</p>
                   {!!item.citations?.length && <div className="mt-3 border-t border-slate-100 pt-3"><p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-slate-400">Sources</p><div className="space-y-1">{item.citations.map((citation) => <a key={citation.url} href={citation.url} target="_blank" rel="noreferrer" className="flex items-center gap-1.5 text-xs text-indigo-600 hover:underline"><ExternalLink size={12}/><span className="truncate">{citation.title}</span></a>)}</div></div>}
                 </div>
@@ -325,7 +325,7 @@ function AdmitosAgentContent() {
 
 export default function AdmitosAgentPage() {
   return (
-    <Suspense fallback={<div className="mx-auto flex min-h-[60vh] items-center justify-center text-sm text-slate-500">Loading Grand Line AI…</div>}>
+    <Suspense fallback={<div className="mx-auto flex min-h-[60vh] items-center justify-center text-sm text-slate-500">Loading Mugiwara…</div>}>
       <AdmitosAgentContent />
     </Suspense>
   );

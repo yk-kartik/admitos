@@ -212,3 +212,25 @@ export async function POST(request: Request) {
     return Response.json({ error: "The AI Agent is temporarily unavailable. Your message has been saved; please retry." }, { status: 502 });
   }
 }
+
+export async function DELETE(request: Request) {
+  const auth = await requireIdentity(request);
+  if ("response" in auth) return auth.response;
+  const db = getDatabase();
+  if (!db) return Response.json({ error: "Database unavailable." }, { status: 503 });
+  const body = await request.json().catch(() => null) as { conversationId?: string; all?: boolean } | null;
+  try {
+    if (body?.conversationId) {
+      const [deleted] = await db.delete(mailAgentConversations).where(and(eq(mailAgentConversations.id, body.conversationId), eq(mailAgentConversations.userId, auth.user.id))).returning({ id: mailAgentConversations.id });
+      if (!deleted) return Response.json({ error: "Conversation not found." }, { status: 404 });
+      return Response.json({ deleted: true, conversationId: deleted.id });
+    }
+    if (body?.all === true) {
+      await db.delete(mailAgentConversations).where(eq(mailAgentConversations.userId, auth.user.id));
+      return Response.json({ deleted: true, all: true });
+    }
+    return Response.json({ error: "Specify a conversationId or all: true." }, { status: 400 });
+  } catch {
+    return Response.json({ error: "Unable to delete Admitos Agent chat history. Please try again." }, { status: 503 });
+  }
+}

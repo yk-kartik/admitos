@@ -7,6 +7,7 @@ import { enforceRateLimit, rateLimitResponse } from "@/lib/rate-limit";
 function proxyPolicy(pathname: string, method: string): "auth" | "otp" | "general" | null {
   // Keep an external fail-closed IP guard in front of Better Auth. Better Auth's
   // own counters remain an additional per-endpoint defence, not the only one.
+  if (pathname === "/api/auth/sign-in/email" || pathname === "/api/auth/request-password-reset" || pathname === "/api/auth/reset-password") return null;
   if (pathname.startsWith("/api/auth/")) {
     return pathname.includes("otp") || pathname.includes("verification") ? "otp" : "auth";
   }

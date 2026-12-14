@@ -2,13 +2,13 @@ import { Sparkles } from "lucide-react";
 import Link from "next/link";
 import { navigationItems } from "@/data/navigation";
 import { AccountNavigation } from "@/components/account-navigation";
-import type { AuthenticatedIdentity } from "@/lib/auth";
 
+type AuthUser = { id: string; email: string; name: string };
 type SidebarProps = {
   activePath: string;
   mobileOpen: boolean;
   onNavigate: () => void;
-  initialUser: AuthenticatedIdentity | null;
+  initialUser: AuthUser | null;
 };
 
 function isActivePath(pathname: string, href: string) {

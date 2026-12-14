@@ -22,7 +22,7 @@ export function AccountNavigation({ activePath, onNavigate, variant, initialUser
   const session = authClient.useSession();
   const router = useRouter();
   const [signedOut, setSignedOut] = useState(false);
-  const user = !signedOut ? (session.data?.user ?? (session.isPending ? initialUser : null)) : null;
+  const user = !signedOut ? (session.data?.user ?? initialUser) : null;
   const destination = encodeURIComponent(returnPath(activePath));
   const signInHref = `/sign-in?returnTo=${destination}`;
   const signUpHref = `/sign-in?mode=sign-up&returnTo=${destination}`;

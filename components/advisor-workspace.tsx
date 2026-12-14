@@ -8,7 +8,7 @@ import { PageHeading } from "@/components/ui/page-heading";
 const starterPrompts = [
   "Help me compare direct entry and a foundation year",
   "What should I prepare before shortlisting universities?",
-  "How can I plan applications across different countries?",
+  "Find scholarships, internships, research programmes, and competitions that fit my profile",
 ];
 
 export function AdvisorWorkspace() {
@@ -51,10 +51,10 @@ export function AdvisorWorkspace() {
   return (
     <div className="workspace-page advisor-workspace">
       <PageHeading
-        eyebrow="ADMISSIONS GUIDANCE"
-        title="AI Advisor"
-        description="Organize questions and explore the decisions behind your international study plan."
-        badge="AI GUIDANCE · PREVIEW"
+        eyebrow="YOUR CENTRAL STUDENT ASSISTANT"
+        title="AdmitOS Intelligence"
+        description="Your central assistant for exploring admissions, funding, study destinations and the opportunities that move your journey forward."
+        badge="ADMITOS INTELLIGENCE"
       />
 
       <div className="advisor-layout">

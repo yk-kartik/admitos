@@ -49,8 +49,8 @@ export const auth = database && secret && origin.baseURL
         ? {
             socialProviders: {
               google: {
-                clientId: googleClientId,
-                clientSecret: googleClientSecret,
+                clientId: googleClientId!,
+                clientSecret: googleClientSecret!,
                 requireEmailVerification: true,
                 prompt: "select_account" as const,
               },

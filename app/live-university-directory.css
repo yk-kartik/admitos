@@ -10,3 +10,10 @@
 .directory-load-more{display:grid;justify-items:center;gap:9px;margin:24px 0}
 .directory-load-more span{font-size:11px;color:var(--muted);text-align:center}
 .error-message{color:#c05b5b;font-size:12px;margin-top:8px}
+
+.catalogue-sync-status{display:grid;gap:8px;margin:12px 0 18px;padding:13px 15px;border:1px solid var(--line);border-radius:12px;background:var(--surface-muted)}
+.catalogue-sync-heading{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;font-size:12px}
+.catalogue-sync-heading span,.catalogue-sync-status small{font-size:11px;color:var(--muted)}
+.catalogue-sync-track{height:7px;overflow:hidden;border-radius:999px;background:var(--line)}
+.catalogue-sync-track span{display:block;height:100%;border-radius:inherit;background:var(--accent,#28744f);transition:width .2s ease}
+.catalogue-sync-status small{line-height:1.5}

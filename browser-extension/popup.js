@@ -37,13 +37,13 @@ function renderMatches() {
     wrapper.className = "field";
     const checkbox = document.createElement("input");
     checkbox.type = "checkbox";
-    checkbox.checked = true;
+    checkbox.checked = !source.reviewRequired;
     checkbox.dataset.matchId = match.matchId;
     const copy = document.createElement("span");
     const heading = document.createElement("strong");
-    heading.textContent = source.label + " → " + match.controlLabel;
+    heading.textContent = source.label + " → " + match.controlLabel + (source.reviewRequired ? " · REVIEW REQUIRED" : "");
     const detail = document.createElement("small");
-    detail.textContent = "Current portal value: " + (match.currentValue || "(empty)");
+    detail.textContent = "Current portal value: " + (match.currentValue || "(empty)") + " · " + source.source;
     const value = document.createElement("span");
     value.className = "value";
     value.textContent = "AdmitOS value: " + source.value;

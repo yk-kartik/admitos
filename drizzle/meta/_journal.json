@@ -50,6 +50,13 @@
       "when": 1797356881276,
       "tag": "0006_institution_catalogue_sync",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797357249190,
+      "tag": "0007_university_research_reports",
+      "breakpoints": true
     }
   ]
 }

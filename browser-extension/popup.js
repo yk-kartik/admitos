@@ -15,6 +15,10 @@ function setStatus(message) {
   status.textContent = message;
 }
 
+function normalize(value) {
+  return String(value || "").trim().toLocaleLowerCase().replace(/\s+/g, " ");
+}
+
 async function getActiveTab() {
   const tabs = await chrome.tabs.query({ active: true, currentWindow: true });
   const tab = tabs[0];
@@ -33,20 +37,29 @@ function renderMatches() {
   for (const match of detectedMatches) {
     const source = handoffFields.find((field) => field.id === match.fieldId);
     if (!source) continue;
+    const exactOption = match.type === "select"
+      ? (match.options || []).find((option) => normalize(option.value) === normalize(source.value) || normalize(option.label) === normalize(source.value))
+      : null;
+    const exactMatchAvailable = match.type !== "select" || Boolean(exactOption);
+
     const wrapper = document.createElement("label");
     wrapper.className = "field";
     const checkbox = document.createElement("input");
     checkbox.type = "checkbox";
-    checkbox.checked = !source.reviewRequired;
+    checkbox.checked = !source.reviewRequired && exactMatchAvailable;
+    checkbox.disabled = !exactMatchAvailable;
     checkbox.dataset.matchId = match.matchId;
     const copy = document.createElement("span");
     const heading = document.createElement("strong");
-    heading.textContent = source.label + " → " + match.controlLabel + (source.reviewRequired ? " · REVIEW REQUIRED" : "");
+    heading.textContent = source.label + " → " + match.controlLabel
+      + (source.reviewRequired ? " · REVIEW REQUIRED" : "")
+      + (!exactMatchAvailable ? " · NO EXACT OPTION" : "");
     const detail = document.createElement("small");
     detail.textContent = "Current portal value: " + (match.currentValue || "(empty)") + " · " + source.source;
     const value = document.createElement("span");
     value.className = "value";
-    value.textContent = "AdmitOS value: " + source.value;
+    value.textContent = "AdmitOS value: " + source.value
+      + (match.type === "select" && exactOption ? " · Portal option: " + exactOption.label : "");
     copy.append(heading, detail, value);
     wrapper.append(checkbox, copy);
     fieldList.append(wrapper);

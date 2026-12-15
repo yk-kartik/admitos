@@ -33,7 +33,7 @@ function fallback<TInput>(request: DecisionRequest<TInput>, decision: DecisionOu
       missingInformation: ["Current authoritative evidence and/or a reliable comparison"],
     },
     reviewReasons: [reason],
-    evidence: request.evidence,
+    evidence: request.evidencePack?.evidence ?? request.evidence,
     evidencePack: request.evidencePack,
     decisionTimestamp: new Date().toISOString(),
   };

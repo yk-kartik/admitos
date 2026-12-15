@@ -30,6 +30,7 @@ type SearchResponse = {
   hasApiKey?: boolean;
   error?: string;
   code?: string;
+  catalogue?: { initialized: boolean; completed: boolean; importedCount: number; totalCount: number; lastSyncedAt: string | null } | null;
 };
 
 const PAGE_SIZE = 50;
@@ -42,6 +43,7 @@ export function LiveUniversityDirectory() {
   const [total, setTotal] = useState<number | null>(null);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [hasApiKey, setHasApiKey] = useState(false);
+  const [catalogue, setCatalogue] = useState<SearchResponse["catalogue"]>(null);
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState("");
@@ -65,6 +67,7 @@ export function LiveUniversityDirectory() {
       setTotal(typeof payload.total === "number" ? payload.total : null);
       setNextCursor(payload.nextCursor ?? null);
       setHasApiKey(Boolean(payload.hasApiKey));
+      setCatalogue(payload.catalogue ?? null);
     } catch (caught) {
       if (caught instanceof Error && caught.name === "AbortError") return;
       setError(caught instanceof Error ? caught.message : "Could not load universities.");
@@ -150,6 +153,18 @@ export function LiveUniversityDirectory() {
         <div><strong>{total === null ? "—" : total.toLocaleString()} institutions</strong><span> · {institutions.length.toLocaleString()} loaded in this search</span></div>
         <span>Source: OpenAlex / Research Organization Registry</span>
       </div>
+      {catalogue && (
+        <section className="catalogue-sync-status" aria-label="Persistent catalogue import progress">
+          <div className="catalogue-sync-heading">
+            <strong>{catalogue.initialized ? (catalogue.completed ? "Persistent catalogue is up to date" : "Persistent catalogue is refreshing") : "Preparing the persistent global catalogue"}</strong>
+            <span>{catalogue.importedCount.toLocaleString()} / {catalogue.totalCount.toLocaleString()} records in this sync</span>
+          </div>
+          <div className="catalogue-sync-track" role="progressbar" aria-label="Catalogue import progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={catalogue.totalCount > 0 ? Math.min(100, Math.round(catalogue.importedCount / catalogue.totalCount * 100)) : 0}>
+            <span style={{ width: catalogue.totalCount > 0 ? `${Math.min(100, catalogue.importedCount / catalogue.totalCount * 100)}%` : "0%" }} />
+          </div>
+          <small>{catalogue.initialized ? "Searches use the saved PostgreSQL catalogue." : "Live OpenAlex search remains active until the first complete import finishes."}{catalogue.lastSyncedAt ? ` Last sync: ${new Date(catalogue.lastSyncedAt).toLocaleString()}.` : " Waiting for the first scheduled sync."}</small>
+        </section>
+      )}
 
       {error && <div className="empty-state" role="alert"><strong>Live catalogue needs attention</strong><span>{error}</span></div>}
       {loading && <div className="empty-state" role="status"><LoaderCircle className="spinning" size={20} /><strong>Searching global institutions…</strong></div>}

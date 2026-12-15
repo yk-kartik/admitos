@@ -2,6 +2,7 @@
 
 import {
   ArrowLeft,
+  ArrowUpRight,
   BadgeCheck,
   BookOpen,
   CircleAlert,
@@ -477,7 +478,7 @@ function ApplicationCopilotCase({
               <span>{readiness.status === "READY_FOR_SUBMISSION" ? "Ready for your final confirmation" : "Review or complete the items above"}</span>
             </div>
             {officialPortal?.sourceUrl ? (
-              <a className="secondary-button" href={officialPortal.sourceUrl} target="_blank" rel="noreferrer">Open verified university application portal <ArrowLeft size={14} aria-hidden="true" /></a>
+              <a className="secondary-button" href={officialPortal.sourceUrl} target="_blank" rel="noreferrer">Open verified university application portal <ArrowUpRight size={14} aria-hidden="true" /></a>
             ) : (
               <p>The official application portal URL has not been verified in this university record.</p>
             )}

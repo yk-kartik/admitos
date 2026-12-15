@@ -5977,3 +5977,59 @@ html[data-theme="dark"] .sidebar {
 html[data-theme="dark"] .sidebar-bottom {
   background: var(--surface);
 }
+
+
+/* Bring Mugiwara's controls into the shared AdmitOS visual system. */
+.app-frame [class~="bg-indigo-600"] {
+  background-color: var(--forest);
+  color: #fff;
+}
+.app-frame [class~="text-indigo-600"],
+.app-frame [class~="text-indigo-700"] {
+  color: var(--green);
+}
+.app-frame [class~="bg-indigo-50"],
+.app-frame [class~="bg-indigo-50/60"] {
+  background-color: var(--accent-soft);
+  color: var(--accent);
+}
+.app-frame [class~="border-indigo-100"] {
+  border-color: var(--line);
+}
+.app-frame [class~="hover:bg-indigo-700"]:hover {
+  background-color: var(--green);
+}
+
+/* Mugiwara: make every Tailwind utility surface and label theme-aware. */
+html[data-theme="dark"] .app-frame [class~="bg-white"],
+html[data-theme="dark"] .app-frame [class~="bg-slate-50"],
+html[data-theme="dark"] .app-frame [class~="bg-slate-50/60"] {
+  background-color: var(--surface);
+}
+html[data-theme="dark"] .app-frame [class~="bg-indigo-50"],
+html[data-theme="dark"] .app-frame [class~="bg-indigo-50/60"] {
+  background-color: var(--accent-soft);
+}
+html[data-theme="dark"] .app-frame [class~="text-slate-950"],
+html[data-theme="dark"] .app-frame [class~="text-slate-900"],
+html[data-theme="dark"] .app-frame [class~="text-slate-800"],
+html[data-theme="dark"] .app-frame [class~="text-slate-700"],
+html[data-theme="dark"] .app-frame [class~="text-indigo-950/75"] {
+  color: var(--ink);
+}
+html[data-theme="dark"] .app-frame [class~="text-slate-600"],
+html[data-theme="dark"] .app-frame [class~="text-slate-500"],
+html[data-theme="dark"] .app-frame [class~="text-slate-400"] {
+  color: var(--muted);
+}
+html[data-theme="dark"] .app-frame [class~="border-slate-200"],
+html[data-theme="dark"] .app-frame [class~="border-slate-100"],
+html[data-theme="dark"] .app-frame [class~="border-indigo-100"] {
+  border-color: var(--line);
+}
+html[data-theme="dark"] .app-frame [class~="bg-emerald-50"] {
+  background-color: #20372b;
+}
+html[data-theme="dark"] .app-frame [class~="text-emerald-700"] {
+  color: #a9d9b8;
+}

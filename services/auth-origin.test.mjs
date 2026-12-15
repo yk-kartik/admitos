@@ -43,7 +43,11 @@ test("production requires an explicit or Codespaces-derived HTTPS origin and doe
     NODE_ENV: "production",
   }), {
     baseURL: "https://admitos.example.test",
-    trustedOrigins: ["https://admitos.example.test"],
+    trustedOrigins: [
+      "https://admitos.example.test",
+      "https://admitos.in",
+      "https://www.admitos.in",
+    ],
   });
 });
 

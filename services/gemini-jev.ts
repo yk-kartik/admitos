@@ -55,7 +55,7 @@ export function createGeminiJevDecisionEngine(model: GenerativeModel): DecisionE
           "Gemini was not asked to infer a decision because current authoritative evidence is unavailable.",
         );
       }
-      if (evidence.some((item) => item.verificationStatus !== "verified" || item.freshnessStatus === "stale")) {
+      if (pack.evidence.some((item) => item.verificationStatus !== "verified" || item.freshnessStatus === "stale")) {
         return fallback(request, "NEEDS_REVIEW", "At least one evidence item is not verified and current.");
       }
 

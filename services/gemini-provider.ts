@@ -12,6 +12,25 @@ function generationPrompt(request: GenerationRequest): string {
   const evidence = Array.isArray(request.context.evidence)
     ? request.context.evidence
     : [];
+  if (request.task === "personal_statement" || request.task === "sop_draft") {
+    const facts = Array.isArray(request.context.allowedFacts)
+      ? request.context.allowedFacts.filter((fact): fact is string => typeof fact === "string")
+      : [];
+    return [
+      "Student writing task:",
+      request.prompt,
+      "",
+      "Facts explicitly supplied by the student (the only personal facts you may use):",
+      JSON.stringify(facts),
+      "",
+      "Write a clear, natural, editable application draft using only these facts.",
+      "Do not invent achievements, grades, dates, roles, awards, motivations, hardships, outcomes, or personal details.",
+      "Do not claim the student did anything that is not explicitly in the facts.",
+      "If the facts are insufficient, write a short draft and clearly identify what the student needs to add rather than inventing it.",
+      "Keep the student's meaning. Do not expose private profile data unrelated to the prompt.",
+    ].join("\\n");
+  }
+
   if (request.context.guidanceMode === "general_planning") {
     return [
       "User question:",

@@ -5784,3 +5784,196 @@ html[data-theme="dark"] .app-frame :is(
   color: #fff;
 }
 
+
+
+/* AdmitOS workspace navigation: keep the full menu reachable on short screens. */
+.sidebar {
+  height: 100dvh;
+  overflow: hidden;
+}
+
+.brand-row {
+  flex: 0 0 auto;
+}
+
+.primary-nav {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgb(130 151 139 / 55%) transparent;
+  padding: 0 3px 10px 0;
+}
+
+.primary-nav::-webkit-scrollbar {
+  width: 5px;
+}
+
+.primary-nav::-webkit-scrollbar-thumb {
+  border-radius: 8px;
+  background: rgb(130 151 139 / 45%);
+}
+
+.nav-group {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.nav-group + .nav-group {
+  margin-top: 15px;
+}
+
+.nav-group-title {
+  padding: 0 12px 5px;
+  color: var(--muted);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: .12em;
+}
+
+.nav-group-links {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.sidebar-bottom {
+  flex: 0 0 auto;
+  padding-top: 10px;
+  background: var(--surface);
+}
+
+@media (max-width: 1100px) {
+  .nav-group-title {
+    display: none;
+  }
+}
+
+@media (max-width: 700px) {
+  .nav-group-title {
+    display: block;
+  }
+}
+
+/* Dark mode consistency across shared workspace surfaces and controls. */
+html[data-theme="dark"] .app-frame {
+  background: var(--canvas);
+  color: var(--ink);
+}
+
+html[data-theme="dark"] .app-frame :is(
+  .page-heading h1,
+  .panel-heading h2,
+  .workspace-page h1,
+  .workspace-page h2,
+  .workspace-page h3,
+  .workspace-page h4,
+  .section-heading h2,
+  .directory-heading h1,
+  .tracker-heading h1
+) {
+  color: var(--ink);
+}
+
+html[data-theme="dark"] .app-frame :is(
+  .workspace-page,
+  .application-tracker,
+  .university-directory,
+  .profile-workspace,
+  .advisor-workspace,
+  .application-copilot,
+  .pathway-planner,
+  .scholarship-workspace
+) {
+  color: var(--ink);
+}
+
+html[data-theme="dark"] .app-frame :is(
+  .directory-toolbar,
+  .directory-filter,
+  .directory-search,
+  .tracker-filter-row,
+  .tracker-summary,
+  .tracker-task-details,
+  .detail-anchor-nav,
+  .pathway-stage,
+  .pathway-resource,
+  .mail-panel,
+  .mail-thread,
+  .mail-message,
+  .mail-agent-panel,
+  .mail-agent-composer,
+  .agent-message,
+  .agent-conversation,
+  .advisor-message,
+  .advisor-source,
+  .profile-data-grid,
+  .profile-editor-grid,
+  .copilot-document,
+  .copilot-language-panel
+) {
+  border-color: var(--line);
+  background-color: var(--surface);
+  color: var(--ink);
+}
+
+html[data-theme="dark"] .app-frame :is(
+  .page-heading p,
+  .workspace-page p,
+  .directory-toolbar label,
+  .tracker-filter-row label,
+  .profile-data-grid dt,
+  .profile-placeholder-copy,
+  .detail-location-line,
+  .mail-muted,
+  .agent-muted,
+  .advisor-muted
+) {
+  color: var(--muted);
+}
+
+html[data-theme="dark"] .app-frame :is(
+  input,
+  textarea,
+  select,
+  .directory-search input,
+  .tracker-filter-row select,
+  .mail-search input,
+  .mail-agent-composer textarea
+) {
+  border-color: var(--line);
+  background-color: var(--surface-muted);
+  color: var(--ink);
+}
+
+html[data-theme="dark"] .app-frame :is(input, textarea, select)::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+
+html[data-theme="dark"] .app-frame :is(
+  .secondary-action,
+  .secondary-button,
+  .filter-chip,
+  .directory-filter button,
+  .tracker-filter-row button,
+  .mail-toolbar button,
+  .agent-suggestion
+) {
+  border-color: var(--line);
+  background: var(--surface-muted);
+  color: var(--ink);
+}
+
+html[data-theme="dark"] .sidebar {
+  background: var(--surface);
+  border-right-color: var(--line);
+}
+
+html[data-theme="dark"] .sidebar-bottom {
+  background: var(--surface);
+}

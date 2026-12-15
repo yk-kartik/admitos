@@ -143,10 +143,31 @@ export async function POST(request: Request): Promise<Response> {
       recordsProcessed += rows.length;
       importedCount += rows.length;
       cursor = payload.meta?.next_cursor ?? "";
-      if (!cursor) {
-        completed = true;
-        break;
-      }
+      if (!cursor) completed = true;
+
+      // Persist the cursor after every successful page so a timeout or upstream
+      // failure never forces the next scheduled run to restart the import.
+      const pageState = {
+        id: "openalex-education",
+        cursor: completed ? null : cursor,
+        totalCount,
+        importedCount,
+        completed,
+        lastSyncedAt: new Date(),
+        updatedAt: new Date(),
+      };
+      await database.insert(institutionCatalogueSync).values(pageState).onConflictDoUpdate({
+        target: institutionCatalogueSync.id,
+        set: {
+          cursor: pageState.cursor,
+          totalCount: pageState.totalCount,
+          importedCount: pageState.importedCount,
+          completed: pageState.completed,
+          lastSyncedAt: pageState.lastSyncedAt,
+          updatedAt: pageState.updatedAt,
+        },
+      });
+      if (completed) break;
     }
 
     const nextState = {

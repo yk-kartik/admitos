@@ -549,6 +549,7 @@ export const institutionCatalogueSync = pgTable("institution_catalogue_sync", {
   totalCount: integer("total_count").notNull().default(0),
   importedCount: integer("imported_count").notNull().default(0),
   completed: boolean("completed").notNull().default(false),
+  initialized: boolean("initialized").notNull().default(false),
   lastSyncedAt: timestamp("last_synced_at", { withTimezone: true }),
   updatedAt: updatedAt(),
 });

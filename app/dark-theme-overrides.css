@@ -1,0 +1,119 @@
+/* Unified low-glare dark surfaces for the full authenticated application. */
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --canvas: #111820;
+  --surface: #1b2530;
+  --surface-muted: #222f3b;
+  --ink: #e6edf3;
+  --muted: #a7b4c0;
+  --line: #354452;
+  --forest: #17252f;
+  --green: #79bd95;
+  --mint: #b8e5c5;
+  --accent: #86cda0;
+  --accent-soft: #263d33;
+}
+
+html[data-theme="dark"] body,
+html[data-theme="dark"] .app-frame,
+html[data-theme="dark"] .app-column,
+html[data-theme="dark"] .page-content {
+  background-color: var(--canvas);
+  color: var(--ink);
+}
+
+/* Catch utility-class whites and legacy light surfaces that escaped earlier rules. */
+html[data-theme="dark"] .app-frame [class*="bg-white"],
+html[data-theme="dark"] .app-frame [class*="bg-gray-50"],
+html[data-theme="dark"] .app-frame [class*="bg-gray-100"],
+html[data-theme="dark"] .app-frame [class*="bg-slate-50"],
+html[data-theme="dark"] .app-frame [class*="bg-slate-100"],
+html[data-theme="dark"] .app-frame [class*="bg-zinc-50"],
+html[data-theme="dark"] .app-frame [class*="bg-neutral-50"],
+html[data-theme="dark"] .app-frame [class*="bg-[#fff"],
+html[data-theme="dark"] .app-frame [class*="bg-[#ffffff"],
+html[data-theme="dark"] .app-frame [style*="background: white"],
+html[data-theme="dark"] .app-frame [style*="background-color: white"],
+html[data-theme="dark"] .app-frame [style*="background: rgb(255"],
+html[data-theme="dark"] .app-frame [style*="background-color: rgb(255"] {
+  background-color: var(--surface) !important;
+  color: var(--ink);
+  border-color: var(--line);
+}
+
+html[data-theme="dark"] .app-frame :is(
+  .card, .panel, .surface, .modal, .popover, .dropdown-menu, .menu-panel,
+  .section-card, .surface-panel, .metric-card, .deadline-panel, .university-card,
+  .scholarship-opportunity, .pathway-detail, .pathway-tab, .profile-data-section,
+  .profile-editor, .copilot-panel, .copilot-review-panel, .advisor-main,
+  .advisor-composer, .tracker-application-card, .directory-search, .empty-state,
+  .mail-panel, .mail-thread, .mail-message, .mail-agent-panel, .mail-agent-composer,
+  .agent-message, .agent-conversation, .detail-overview-card, .detail-section,
+  .contact-card, .detail-deadline, .detail-scholarship, .tracker-task-details,
+  .directory-toolbar, .directory-filter, .tracker-filter-row, .copilot-document,
+  .copilot-language-panel
+) {
+  background-color: var(--surface);
+  color: var(--ink);
+  border-color: var(--line);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 18%);
+}
+
+html[data-theme="dark"] .app-frame :is(input, textarea, select, option) {
+  color-scheme: dark;
+  background-color: var(--surface-muted) !important;
+  color: var(--ink) !important;
+  border-color: var(--line) !important;
+}
+
+html[data-theme="dark"] .app-frame :is(input, textarea, select)::placeholder {
+  color: var(--muted) !important;
+  opacity: 1;
+}
+
+html[data-theme="dark"] .app-frame :is(
+  .text-gray-900, .text-gray-800, .text-gray-700, .text-slate-950,
+  .text-slate-900, .text-slate-800, .text-slate-700, .text-zinc-900,
+  .text-neutral-900
+) {
+  color: var(--ink) !important;
+}
+
+html[data-theme="dark"] .app-frame :is(
+  .text-gray-600, .text-gray-500, .text-slate-600, .text-slate-500,
+  .text-zinc-600, .text-zinc-500, .text-neutral-600
+) {
+  color: var(--muted) !important;
+}
+
+html[data-theme="dark"] .app-frame .sidebar,
+html[data-theme="dark"] .app-frame .sidebar-bottom {
+  background-color: #17232c !important;
+  border-color: var(--line);
+}
+
+html[data-theme="dark"] .app-frame .nav-group-title {
+  color: #9eacb8;
+}
+
+html[data-theme="dark"] .app-frame .nav-link {
+  color: #c5d0d9;
+}
+
+html[data-theme="dark"] .app-frame .nav-link-active {
+  background-color: #2b4338;
+  color: #f2f7f3;
+}
+
+html[data-theme="dark"] .app-frame :is(.account-navigation a, .account-navigation button) {
+  color: #d4dee5;
+}
+
+html[data-theme="dark"] .app-frame .cycle-card {
+  background-color: #1d2b34;
+  border-color: #354650;
+}
+
+html[data-theme="dark"] .app-frame :is(.directory-results-heading, .data-disclaimer, .record-status) {
+  color: var(--muted);
+}

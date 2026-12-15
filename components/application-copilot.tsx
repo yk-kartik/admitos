@@ -113,8 +113,8 @@ export function ApplicationCopilotWorkspace({
   if (!activeCase) {
     return (
       <div className="workspace-page">
-        <PageHeading eyebrow="APPLICATION WORKSPACE" title="Application Copilot" description="Prepare an application draft from your profile and review its evidence." badge="MOCK WORKSPACE" />
-        <div className="empty-state"><strong>No applications available</strong><span>Add an application to the tracker to begin.</span></div>
+        <PageHeading eyebrow="APPLICATION WORKSPACE" title="Application Copilot" description="Prepare an application draft from your profile and review its evidence." badge="NO LIVE APPLICATION DATA" />
+        <div className="empty-state"><strong>No applications available</strong><span>Create an application from a live university record in the tracker to begin.</span></div>
       </div>
     );
   }
@@ -459,7 +459,7 @@ function ApplicationCopilotCase({
                 </article>
               )) : <p className="copilot-panel-note">No evidence was retrieved for this application.</p>}
             </div>
-            <p className="copilot-panel-note copilot-small-note">Mock records are illustrative and are not official university information.</p>
+            <p className="copilot-panel-note copilot-small-note">Only source-backed records can support an application decision. Missing or unverified records remain unresolved.</p>
           </section>
 
           <section className="section-card copilot-review-panel">
@@ -475,12 +475,12 @@ function ApplicationCopilotCase({
               {readiness.status === "READY_FOR_SUBMISSION" ? <CircleCheck size={16} aria-hidden="true" /> : <CircleAlert size={16} aria-hidden="true" />}
               <span>{readiness.status === "READY_FOR_SUBMISSION" ? "Ready for your final confirmation" : "Review or complete the items above"}</span>
             </div>
-            <p>No application is submitted or stored here. Final submission must be made by you through the institution’s official portal with your explicit confirmation.</p>
+            <p>No application is submitted from AdmitOS yet. Portal-specific autofill and submission require a supported integration; never share your university password with an AI assistant.</p>
           </section>
         </aside>
       </div>
 
-      <p className="data-disclaimer">This is a local mock workspace. It does not connect to JEV, an LLM, an application portal, or a backend.</p>
+      <p className="data-disclaimer">This workspace prepares and reviews application materials. External portal automation is not connected for this institution.</p>
     </div>
   );
 }

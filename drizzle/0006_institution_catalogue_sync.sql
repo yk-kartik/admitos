@@ -4,6 +4,7 @@ CREATE TABLE "institution_catalogue_sync" (
   "total_count" integer NOT NULL DEFAULT 0,
   "imported_count" integer NOT NULL DEFAULT 0,
   "completed" boolean NOT NULL DEFAULT false,
+  "initialized" boolean NOT NULL DEFAULT false,
   "last_synced_at" timestamptz,
   "updated_at" timestamptz NOT NULL DEFAULT now()
 );

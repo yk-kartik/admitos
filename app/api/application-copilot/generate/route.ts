@@ -38,7 +38,7 @@ export async function POST(request: NextRequest): Promise<Response> {
     const facts = collectApplicationAnswerFacts(profile, prompt);
     const generation = await createGeminiGenerativeModel().generate({
       task: "personal_statement",
-      prompt: "Create an editable draft that answers the student's writing prompt. Use only relevant supplied facts. Do not invent missing information.",
+      prompt,
       context: { allowedFacts: facts.map((fact) => fact.value) },
     });
     const value = generation.text.trim();

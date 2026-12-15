@@ -1,5 +1,6 @@
 import type { EvidenceRepository, StudentProfileRepository, UniversityRepository } from "../repositories/contracts.ts";
-import { createAdmissionsAIOrchestrator, mockJevDecisionEngine } from "./admissions-ai.ts";
+import { createAdmissionsAIOrchestrator } from "./admissions-ai.ts";
+import { createGeminiJevDecisionEngine } from "./gemini-jev.ts";
 import { createRepositoryEvidenceRetriever, identifyEvidenceTopics } from "./evidence-retriever.ts";
 import type { AdmissionsQuestionRequest, GenerativeModel } from "../types/ai.ts";
 import { readJsonBody } from "./request-validation.ts";
@@ -124,7 +125,7 @@ export function createAdvisorApiHandlers({ authenticate, getRepositories, genera
           evidenceRetriever: createRepositoryEvidenceRetriever(repositories.universityRepository, {
             evidenceRepository: repositories.evidenceRepository,
           }),
-          decisionEngine: mockJevDecisionEngine,
+          decisionEngine: createGeminiJevDecisionEngine(generativeModel),
           generativeModel,
         });
         const result = await orchestrator.answerQuestion({

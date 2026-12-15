@@ -20,6 +20,8 @@ import type {
 import { mockUniversityRepository } from "../repositories/mock.ts";
 import type { EvidenceRepository } from "../repositories/contracts.ts";
 import { createRepositoryEvidenceRetriever, identifyEvidenceTopics } from "./evidence-retriever.ts";
+import { createGeminiGenerativeModel } from "./gemini-provider.ts";
+import { createGeminiJevDecisionEngine } from "./gemini-jev.ts";
 import {
   createMockJevDecisionResponse,
   collectApplicationAnswerFacts,
@@ -264,8 +266,8 @@ export async function assessApplication(
         }, {
           evidenceRepository,
         }),
-        decisionEngine: mockJevDecisionEngine,
-        generativeModel: mockGenerativeModel,
+        decisionEngine: createGeminiJevDecisionEngine(createGeminiGenerativeModel()),
+        generativeModel: createGeminiGenerativeModel(),
       })
     : mockOrchestrator;
   const rawDecision = await orchestrator.evaluate(request);

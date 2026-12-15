@@ -85,7 +85,7 @@ export async function POST(request: Request): Promise<Response> {
 
     let pagesProcessed = 0;
     let recordsProcessed = 0;
-    for (; pagesProcessed < 20; pagesProcessed += 1) {
+    for (; pagesProcessed < 5; pagesProcessed += 1) {
       const url = new URL(ENDPOINT);
       url.searchParams.set("filter", "type:education");
       url.searchParams.set("per_page", "100");
@@ -96,7 +96,7 @@ export async function POST(request: Request): Promise<Response> {
       const upstream = await fetch(url, {
         headers: { Accept: "application/json" },
         cache: "no-store",
-        signal: AbortSignal.timeout(12_000),
+        signal: AbortSignal.timeout(8_000),
       });
       if (!upstream.ok) {
         const retryAfter = upstream.headers.get("retry-after");

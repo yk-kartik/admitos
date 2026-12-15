@@ -73,6 +73,7 @@ export async function POST(request: Request): Promise<Response> {
     let importedCount = savedState?.importedCount ?? 0;
     let totalCount = savedState?.totalCount ?? 0;
     let completed = savedState?.completed ?? false;
+    let initialized = savedState?.initialized ?? false;
 
     // Begin another refresh pass once the previous full pass has completed.
     if (completed) {
@@ -153,6 +154,7 @@ export async function POST(request: Request): Promise<Response> {
         totalCount,
         importedCount,
         completed,
+        initialized: initialized || completed,
         lastSyncedAt: new Date(),
         updatedAt: new Date(),
       };
@@ -163,6 +165,7 @@ export async function POST(request: Request): Promise<Response> {
           totalCount: pageState.totalCount,
           importedCount: pageState.importedCount,
           completed: pageState.completed,
+          initialized: pageState.initialized,
           lastSyncedAt: pageState.lastSyncedAt,
           updatedAt: pageState.updatedAt,
         },
@@ -176,6 +179,7 @@ export async function POST(request: Request): Promise<Response> {
       totalCount,
       importedCount,
       completed,
+      initialized: initialized || completed,
       lastSyncedAt: new Date(),
       updatedAt: new Date(),
     };
@@ -186,6 +190,7 @@ export async function POST(request: Request): Promise<Response> {
         totalCount: nextState.totalCount,
         importedCount: nextState.importedCount,
         completed: nextState.completed,
+        initialized: nextState.initialized,
         lastSyncedAt: nextState.lastSyncedAt,
         updatedAt: nextState.updatedAt,
       },
@@ -199,6 +204,7 @@ export async function POST(request: Request): Promise<Response> {
         importedCount,
         totalCount,
         completed,
+        catalogueInitialized: initialized || completed,
         nextRunContinuesFromSavedCursor: !completed,
       },
     });

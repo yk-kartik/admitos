@@ -43,6 +43,13 @@
       "when": 1797262700000,
       "tag": "0005_auth_failed_login_attempts",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797356881276,
+      "tag": "0006_institution_catalogue_sync",
+      "breakpoints": true
     }
   ]
 }

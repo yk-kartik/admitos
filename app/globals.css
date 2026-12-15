@@ -6033,3 +6033,40 @@ html[data-theme="dark"] .app-frame [class~="bg-emerald-50"] {
 html[data-theme="dark"] .app-frame [class~="text-emerald-700"] {
   color: #a9d9b8;
 }
+
+
+.copilot-portal-handoff {
+  display: grid;
+  gap: 0.7rem;
+  margin-top: 1rem;
+  padding: 1rem;
+  border: 1px solid var(--border, rgba(148, 163, 184, 0.25));
+  border-radius: 0.9rem;
+  background: var(--surface-muted, rgba(148, 163, 184, 0.06));
+}
+.copilot-portal-field {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.65rem 0;
+  border-bottom: 1px solid var(--border, rgba(148, 163, 184, 0.2));
+}
+.copilot-portal-field > span {
+  display: grid;
+  min-width: 0;
+  gap: 0.2rem;
+}
+.copilot-portal-field small {
+  color: var(--muted-foreground, #8b93a4);
+  overflow-wrap: anywhere;
+}
+.copilot-portal-field button {
+  flex: 0 0 auto;
+}
+@media (max-width: 560px) {
+  .copilot-portal-field {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}

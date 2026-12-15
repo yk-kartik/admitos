@@ -305,7 +305,7 @@ function ApplicationCopilotCase({
 
       <section className="copilot-overview" aria-label="Selected application summary">
         <div>
-          <span className="panel-eyebrow">{input.application.intake} · ILLUSTRATIVE RECORD</span>
+          <span className="panel-eyebrow">{input.application.intake} · APPLICATION RECORD</span>
           <h2>{input.university.name}</h2>
           <p>{input.application.program}</p>
         </div>
@@ -403,7 +403,7 @@ function ApplicationCopilotCase({
               <div><span className="panel-eyebrow">DECISION ENGINE</span><h2>JEV decision</h2></div>
               <BadgeCheck size={17} aria-hidden="true" />
             </div>
-            <div className="copilot-decision-state"><strong>{assessment.decision.result.decision.replaceAll("_", " ")}</strong><span>DETERMINISTIC CHECK · NOT AN EXTERNAL ELIGIBILITY DECISION</span></div>
+            <div className="copilot-decision-state"><strong>{assessment.decision.result.decision.replaceAll("_", " ")}</strong><span>GEMINI EVIDENCE ASSESSMENT · NOT AN ADMISSIONS DECISION</span></div>
             <p className="copilot-panel-note">Evidence pack: <strong>{assessment.evidencePack.status.replaceAll("_", " ")}</strong>{assessment.evidencePack.authoritative ? " · VERIFIED AND CURRENT" : " · NOT AUTHORITATIVE"}</p>
             <p className="copilot-panel-note">Application schema: {assessment.schema.source.replaceAll("-", " ")}</p>
             <div className="copilot-confidence"><span>Confidence</span><strong>{Math.round(assessment.decision.result.confidence.score * 100)}% · {assessment.decision.result.confidence.level}</strong></div>

@@ -1,12 +1,11 @@
 import { eq, sql } from "drizzle-orm";
 import { getDatabase } from "@/db/client";
-import { institutionCatalogueSync, officialSources, universities } from "@/db/schema";
+import { institutionCatalogue, institutionCatalogueSync } from "@/db/schema";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
 const ENDPOINT = "https://api.openalex.org/institutions";
-const SOURCE_TITLE = "OpenAlex institution registry";
 
 type OpenAlexInstitution = {
   id?: string;
@@ -17,12 +16,9 @@ type OpenAlexInstitution = {
   geo?: { city?: string | null; country?: string | null } | null;
   type?: string | null;
   updated_date?: string | null;
+  works_count?: number | null;
 };
-
-type OpenAlexResponse = {
-  meta?: { count?: number; next_cursor?: string | null };
-  results?: OpenAlexInstitution[];
-};
+type OpenAlexResponse = { meta?: { count?: number; next_cursor?: string | null }; results?: OpenAlexInstitution[] };
 
 function response(data: unknown, status = 200) {
   return Response.json(data, {
@@ -45,49 +41,25 @@ function mapInstitution(item: OpenAlexInstitution) {
   if (!item.id || !item.display_name) return null;
   const id = item.id.split("/").pop();
   if (!id || !/^I[0-9]+$/.test(id)) return null;
-  const sourceId = `openalex-institution-${id}`;
-  const homepage = safeHomepage(item.homepage_url);
-  const source = {
-    sourceId,
-    sourceUrl: homepage ?? item.id,
-    sourceTitle: SOURCE_TITLE,
-    sourceType: "unknown" as const,
-    academicYear: null,
-    lastVerified: null,
-    evidenceReference: item.id,
-    verificationStatus: "unverified" as const,
-    notes: "Directory metadata from OpenAlex. This record does not verify admissions requirements, deadlines, tuition, scholarships, or application portals.",
-  };
-  const slug = `openalex-${id.toLowerCase()}`;
   return {
-    source,
-    university: {
-      id,
-      slug,
-      name: item.display_name.trim().slice(0, 500),
-      country: item.geo?.country ?? item.country_code ?? null,
-      city: item.geo?.city ?? null,
-      website: homepage,
-      verificationStatus: "unverified" as const,
-      sourceId,
-      profileData: {
-        destinationRegion: { value: null, source },
-        overview: { value: "Global education-institution directory record. Admissions information must be separately researched and verified.", source },
-        studentCount: { value: null, source },
-        studyAreas: { value: [], source },
-        officialSources: [source],
-        institutionType: item.type ?? "education",
-      },
-    },
+    openalex_id: id,
+    display_name: item.display_name.trim().slice(0, 500),
+    ror: item.ror ?? null,
+    homepage_url: safeHomepage(item.homepage_url),
+    country_code: item.country_code?.toUpperCase() ?? null,
+    country: item.geo?.country ?? null,
+    city: item.geo?.city ?? null,
+    institution_type: item.type ?? "education",
+    works_count: Number.isInteger(item.works_count) ? item.works_count : null,
+    openalex_updated_at: item.updated_date ?? null,
+    last_synced_at: new Date().toISOString(),
   };
 }
 
 export async function POST(request: Request): Promise<Response> {
   const secret = process.env.CRON_SECRET;
   if (!secret) return response({ error: "Catalogue sync is not configured. Set CRON_SECRET in the production environment." }, 503);
-  if (request.headers.get("authorization") !== `Bearer ${secret}`) {
-    return response({ error: "Unauthorized catalogue sync request." }, 401);
-  }
+  if (request.headers.get("authorization") !== `Bearer ${secret}`) return response({ error: "Unauthorized catalogue sync request." }, 401);
 
   const database = getDatabase();
   if (!database) return response({ error: "The persistent database is not configured." }, 503);
@@ -96,14 +68,13 @@ export async function POST(request: Request): Promise<Response> {
 
   try {
     const [savedState] = await database.select().from(institutionCatalogueSync)
-      .where(eq(institutionCatalogueSync.id, "openalex-education"))
-      .limit(1);
+      .where(eq(institutionCatalogueSync.id, "openalex-education")).limit(1);
     let cursor = savedState?.cursor ?? "*";
     let importedCount = savedState?.importedCount ?? 0;
     let totalCount = savedState?.totalCount ?? 0;
     let completed = savedState?.completed ?? false;
 
-    // Start a fresh refresh cycle after the previous full catalogue pass.
+    // Begin another refresh pass once the previous full pass has completed.
     if (completed) {
       cursor = "*";
       importedCount = 0;
@@ -118,7 +89,7 @@ export async function POST(request: Request): Promise<Response> {
       url.searchParams.set("filter", "type:education");
       url.searchParams.set("per_page", "100");
       url.searchParams.set("cursor", cursor);
-      url.searchParams.set("select", "id,display_name,ror,homepage_url,country_code,geo,type,updated_date");
+      url.searchParams.set("select", "id,display_name,ror,homepage_url,country_code,geo,type,updated_date,works_count");
       url.searchParams.set("api_key", apiKey);
 
       const upstream = await fetch(url, {
@@ -139,75 +110,36 @@ export async function POST(request: Request): Promise<Response> {
 
       const payload = await upstream.json() as OpenAlexResponse;
       totalCount = payload.meta?.count ?? totalCount;
-      const rows = (payload.results ?? []).map(mapInstitution).filter((item): item is NonNullable<typeof item> => Boolean(item));
+      const rows = (payload.results ?? []).map(mapInstitution)
+        .filter((item): item is NonNullable<typeof item> => Boolean(item));
       if (rows.length) {
-        const sourcePayload = rows.map(({ source }) => ({
-          source_id: source.sourceId,
-          source_url: source.sourceUrl,
-          source_title: source.sourceTitle,
-          source_type: source.sourceType,
-          academic_year: source.academicYear,
-          last_verified: source.lastVerified,
-          evidence_reference: source.evidenceReference,
-          verification_status: source.verificationStatus,
-          notes: source.notes,
-        }));
         await database.execute(sql`
-          INSERT INTO official_sources (
-            source_id, source_url, source_title, source_type, academic_year,
-            last_verified, evidence_reference, verification_status, notes, created_at, updated_at
+          INSERT INTO institution_catalogue (
+            openalex_id, display_name, ror, homepage_url, country_code, country, city,
+            institution_type, works_count, openalex_updated_at, last_synced_at, created_at, updated_at
           )
-          SELECT x.source_id, x.source_url, x.source_title, x.source_type::source_type,
-            x.academic_year, x.last_verified, x.evidence_reference,
-            x.verification_status::verification_status, x.notes, now(), now()
-          FROM jsonb_to_recordset(${JSON.stringify(sourcePayload)}::jsonb) AS x(
-            source_id text, source_url text, source_title text, source_type text,
-            academic_year text, last_verified timestamptz, evidence_reference text,
-            verification_status text, notes text
+          SELECT x.openalex_id, x.display_name, x.ror, x.homepage_url, x.country_code, x.country, x.city,
+            x.institution_type, x.works_count, x.openalex_updated_at, x.last_synced_at, now(), now()
+          FROM jsonb_to_recordset(${JSON.stringify(rows)}::jsonb) AS x(
+            openalex_id text, display_name text, ror text, homepage_url text, country_code text,
+            country text, city text, institution_type text, works_count integer,
+            openalex_updated_at text, last_synced_at timestamptz
           )
-          ON CONFLICT (source_id) DO UPDATE SET
-            source_url = EXCLUDED.source_url,
-            source_title = EXCLUDED.source_title,
-            source_type = EXCLUDED.source_type,
-            verification_status = EXCLUDED.verification_status,
-            notes = EXCLUDED.notes,
-            updated_at = now()
-        `);
-
-        const universityPayload = rows.map(({ university }) => ({
-          id: university.id,
-          slug: university.slug,
-          name: university.name,
-          country: university.country,
-          city: university.city,
-          website: university.website,
-          verification_status: university.verificationStatus,
-          source_id: university.sourceId,
-          profile_data: university.profileData,
-        }));
-        await database.execute(sql`
-          INSERT INTO universities (
-            id, slug, name, country, city, website, verification_status,
-            source_id, profile_data, created_at, updated_at
-          )
-          SELECT x.id, x.slug, x.name, x.country, x.city, x.website,
-            x.verification_status::verification_status, x.source_id, x.profile_data, now(), now()
-          FROM jsonb_to_recordset(${JSON.stringify(universityPayload)}::jsonb) AS x(
-            id text, slug text, name text, country text, city text, website text,
-            verification_status text, source_id text, profile_data jsonb
-          )
-          ON CONFLICT (id) DO UPDATE SET
-            slug = EXCLUDED.slug,
-            name = EXCLUDED.name,
+          ON CONFLICT (openalex_id) DO UPDATE SET
+            display_name = EXCLUDED.display_name,
+            ror = EXCLUDED.ror,
+            homepage_url = EXCLUDED.homepage_url,
+            country_code = EXCLUDED.country_code,
             country = EXCLUDED.country,
             city = EXCLUDED.city,
-            website = EXCLUDED.website,
-            verification_status = EXCLUDED.verification_status,
-            source_id = EXCLUDED.source_id,
-            profile_data = EXCLUDED.profile_data,
+            institution_type = EXCLUDED.institution_type,
+            works_count = EXCLUDED.works_count,
+            openalex_updated_at = EXCLUDED.openalex_updated_at,
+            last_synced_at = EXCLUDED.last_synced_at,
             updated_at = now()
         `);
       }
+
       recordsProcessed += rows.length;
       importedCount += rows.length;
       cursor = payload.meta?.next_cursor ?? "";

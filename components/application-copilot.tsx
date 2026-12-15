@@ -142,6 +142,7 @@ function ApplicationCopilotCase({
   dataSource: "MOCK" | "DATABASE";
 }) {
   const { input, assessment } = item;
+  const officialPortal = input.university.officialSources.find((source) => source.sourceType === "application-portal" && source.verificationStatus === "verified" && Boolean(source.sourceUrl));
   const [fields, setFields] = useState(assessment.fields);
   const [documents, setDocuments] = useState(assessment.documents);
   const [writtenAnswer, setWrittenAnswer] = useState<ApplicationWrittenAnswerDraft | null>(assessment.writtenAnswers[0] ?? null);
@@ -475,6 +476,11 @@ function ApplicationCopilotCase({
               {readiness.status === "READY_FOR_SUBMISSION" ? <CircleCheck size={16} aria-hidden="true" /> : <CircleAlert size={16} aria-hidden="true" />}
               <span>{readiness.status === "READY_FOR_SUBMISSION" ? "Ready for your final confirmation" : "Review or complete the items above"}</span>
             </div>
+            {officialPortal?.sourceUrl ? (
+              <a className="secondary-button" href={officialPortal.sourceUrl} target="_blank" rel="noreferrer">Open verified university application portal <ArrowLeft size={14} aria-hidden="true" /></a>
+            ) : (
+              <p>The official application portal URL has not been verified in this university record.</p>
+            )}
             <p>No application is submitted from AdmitOS yet. Portal-specific autofill and submission require a supported integration; never share your university password with an AI assistant.</p>
           </section>
         </aside>

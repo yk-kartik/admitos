@@ -60,8 +60,26 @@ test("source mapping preserves provenance, timestamps, and non-authoritative sta
 });
 
 test("university mapping preserves unknown location and existing sourced metadata", () => {
-  const mock = universities[0];
   const source = mockSource("university-source", "Mock university profile");
+  const mock = {
+    id: "fixture-university",
+    slug: "fixture-university",
+    name: "Fixture University",
+    country: null,
+    city: null,
+    destinationRegion: { value: null, source },
+    institutionType: "university",
+    overview: { value: "Explicit test fixture only.", source },
+    studentCount: { value: null, source },
+    studyAreas: { value: [], source },
+    programs: [],
+    requirements: [],
+    deadlines: [],
+    scholarships: [],
+    contacts: [],
+    officialSources: [source],
+    source,
+  };
   const row = {
     id: mock.id,
     slug: mock.slug,

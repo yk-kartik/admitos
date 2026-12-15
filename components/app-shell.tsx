@@ -23,23 +23,31 @@ type AppShellProps = {
 export function AppShell({ children, initialUser }: AppShellProps) {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [theme, setTheme] = useState<"light" | "dark">(() => {
-    if (typeof window === "undefined") return "light";
+  const [theme, setTheme] = useState<"light" | "dark">("light");
+  const [themeReady, setThemeReady] = useState(false);
+
+  // Read the saved preference after hydration. Reading localStorage in the
+  // state initializer can disagree with the server render and overwrite the
+  // user's saved theme during hydration.
+  useEffect(() => {
     try {
-      return window.localStorage.getItem("admitos-theme") === "dark" ? "dark" : "light";
+      setTheme(window.localStorage.getItem("admitos-theme") === "dark" ? "dark" : "light");
     } catch {
-      return "light";
+      setTheme("light");
+    } finally {
+      setThemeReady(true);
     }
-  });
+  }, []);
 
   useEffect(() => {
+    if (!themeReady) return;
     document.documentElement.dataset.theme = theme;
     try {
       window.localStorage.setItem("admitos-theme", theme);
     } catch {
       // Theme still applies for this session when storage is unavailable.
     }
-  }, [theme]);
+  }, [theme, themeReady]);
 
   if (pathname === "/") {
     return children;
@@ -92,8 +100,9 @@ export function AppShell({ children, initialUser }: AppShellProps) {
             <button
               className="icon-button theme-toggle"
               type="button"
-              aria-label="Toggle light and dark theme"
-              title="Toggle light and dark theme"
+              aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+              aria-pressed={theme === "dark"}
+              title={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
               onClick={() => setTheme((current) => current === "light" ? "dark" : "light")}
             >
               <SunMoon size={17} strokeWidth={1.8} aria-hidden="true" />

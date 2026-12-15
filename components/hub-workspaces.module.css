@@ -11,3 +11,74 @@
 
 .opportunityFilters{display:grid;grid-template-columns:minmax(0,1fr) minmax(140px,.35fr) minmax(150px,.4fr);gap:8px;margin:4px 0 12px}.opportunityFilters input,.opportunityFilters select{min-width:0;width:100%;padding:10px 11px;border:1px solid #e3e7eb;border-radius:8px;background:#fbfcfd;color:#273447;font:inherit;font-size:11px}.scholarshipList article>div>span{line-height:1.5}.scholarshipList small a{color:#637a95;font-weight:700}
 @media(max-width:700px){.opportunityFilters{grid-template-columns:1fr}.scholarshipList article{grid-template-columns:1fr}.scholarshipList b{grid-column:1}.scholarshipList small{grid-column:1}}
+
+
+:global(html[data-theme="dark"]) .page {
+  color: var(--ink);
+}
+:global(html[data-theme="dark"]) .header p,
+:global(html[data-theme="dark"]) .metric span,
+:global(html[data-theme="dark"]) .itemList small,
+:global(html[data-theme="dark"]) .muted,
+:global(html[data-theme="dark"]) .privacyNote,
+:global(html[data-theme="dark"]) .postMeta span,
+:global(html[data-theme="dark"]) .post p,
+:global(html[data-theme="dark"]) .opportunityCategories span,
+:global(html[data-theme="dark"]) .scholarshipList span,
+:global(html[data-theme="dark"]) .scholarshipList small,
+:global(html[data-theme="dark"]) .formFooter > span {
+  color: var(--muted);
+}
+:global(html[data-theme="dark"]) .metric,
+:global(html[data-theme="dark"]) .panel,
+:global(html[data-theme="dark"]) .feed,
+:global(html[data-theme="dark"]) .opportunityCategories > a {
+  border-color: var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 16%);
+}
+:global(html[data-theme="dark"]) .panelTitle h2,
+:global(html[data-theme="dark"]) .itemList strong,
+:global(html[data-theme="dark"]) .empty strong,
+:global(html[data-theme="dark"]) .postMeta strong,
+:global(html[data-theme="dark"]) .post h3,
+:global(html[data-theme="dark"]) .opportunityCategories strong,
+:global(html[data-theme="dark"]) .scholarshipList strong {
+  color: var(--ink);
+}
+:global(html[data-theme="dark"]) .inlineForm input,
+:global(html[data-theme="dark"]) .inlineForm select,
+:global(html[data-theme="dark"]) .postForm input,
+:global(html[data-theme="dark"]) .postForm textarea,
+:global(html[data-theme="dark"]) .feedSearch,
+:global(html[data-theme="dark"]) .commentForm input {
+  border-color: var(--line);
+  background: var(--surface-muted);
+  color: var(--ink);
+}
+:global(html[data-theme="dark"]) .itemList li,
+:global(html[data-theme="dark"]) .post,
+:global(html[data-theme="dark"]) .scholarshipList article,
+:global(html[data-theme="dark"]) .comment {
+  border-color: var(--line);
+}
+:global(html[data-theme="dark"]) .goalIcon,
+:global(html[data-theme="dark"]) .avatar,
+:global(html[data-theme="dark"]) .commentPanel {
+  background: var(--surface-muted);
+  color: var(--ink);
+}
+:global(html[data-theme="dark"]) .commentPanel p,
+:global(html[data-theme="dark"]) .commentPanel small {
+  color: var(--muted);
+}
+:global(html[data-theme="dark"]) .secondaryButton,
+:global(html[data-theme="dark"]) .progressActions button {
+  border: 1px solid var(--line);
+  background: var(--surface-muted);
+  color: var(--ink);
+}
+:global(html[data-theme="dark"]) .progressTrack {
+  background: #303947;
+}

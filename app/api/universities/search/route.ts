@@ -12,10 +12,7 @@ const FIELDS = "id,display_name,ror,homepage_url,country_code,geo,type,updated_d
 function json(data: unknown, status = 200, headers: HeadersInit = {}) {
   return Response.json(data, {
     status,
-    headers: {
-      "Cache-Control": "public, s-maxage=300, stale-while-revalidate=600",
-      ...headers,
-    },
+    headers: { "Cache-Control": "public, s-maxage=300, stale-while-revalidate=600", ...headers },
   });
 }
 
@@ -32,38 +29,24 @@ export async function GET(request: NextRequest): Promise<Response> {
     return json({ error: "Invalid pagination cursor." }, 400, { "Cache-Control": "no-store" });
   }
 
-  const filters = ["type:education"];
-  if (country) filters.push(`country_code:${country.toLowerCase()}`);
-
-  const url = new URL(OPENALEX_ENDPOINT);
-  url.searchParams.set("filter", filters.join(","));
-  url.searchParams.set("per_page", String(perPage));
-  url.searchParams.set("cursor", cursor);
-  url.searchParams.set("select", FIELDS);
-  url.searchParams.set("mailto", "support@admitos.in");
-  if (search) url.searchParams.set("search", search);
-
   const apiKey = process.env.OPENALEX_API_KEY;
-  if (apiKey) url.searchParams.set("api_key", apiKey);
+  let database = null;
+  try { database = getDatabase(); } catch { database = null; }
 
-  // Once the initial import is complete, serve directory searches from the persistent
-  // catalogue. During the initial import, keep the live OpenAlex API as the fallback.
-  const database = getDatabase();
+  // Once the initial import is complete, serve directory searches from PostgreSQL.
+  // During the initial import or if the DB is unavailable, use the live OpenAlex API.
   if (database) {
     try {
       const [syncState] = await database.select().from(institutionCatalogueSync)
         .where(eq(institutionCatalogueSync.id, "openalex-education")).limit(1);
       if (syncState?.completed) {
-        const filters = [];
-        if (search) filters.push(ilike(institutionCatalogue.displayName, `%${search.replace(/[\\%_]/g, "\\  const apiKey = process.env.OPENALEX_API_KEY;
-  if (apiKey) url.searchParams.set("api_key", apiKey);
-
-  try {")}%`));
-        if (country) filters.push(eq(institutionCatalogue.countryCode, country));
-        const where = filters.length ? and(...filters) : undefined;
+        const conditions = [];
+        if (search) conditions.push(ilike(institutionCatalogue.displayName, "%" + search + "%"));
+        if (country) conditions.push(eq(institutionCatalogue.countryCode, country));
+        const where = conditions.length ? and(...conditions) : undefined;
         const [countRow] = await database.select({ value: count() }).from(institutionCatalogue).where(where);
         const total = Number(countRow?.value ?? 0);
-        const offsetMatch = cursor.match(/^db:(\\d+)$/);
+        const offsetMatch = cursor.match(/^db:(\d+)$/);
         const offset = cursor === "*" ? 0 : offsetMatch ? Math.min(Number(offsetMatch[1]), total) : 0;
         const rows = await database.select().from(institutionCatalogue)
           .where(where)
@@ -71,7 +54,7 @@ export async function GET(request: NextRequest): Promise<Response> {
           .limit(perPage)
           .offset(offset);
         const data = rows.map((item) => ({
-          id: `https://openalex.org/${item.openalexId}`,
+          id: "https://openalex.org/" + item.openalexId,
           name: item.displayName,
           ror: item.ror,
           website: item.homepageUrl,
@@ -88,16 +71,31 @@ export async function GET(request: NextRequest): Promise<Response> {
         return json({
           data,
           total,
-          nextCursor: nextOffset < total ? `db:${nextOffset}` : null,
+          nextCursor: nextOffset < total ? "db:" + nextOffset : null,
           source: "Persistent OpenAlex institution registry (education category; based on ROR)",
           hasApiKey: Boolean(apiKey),
-          catalogue: { complete: true, importedCount: syncState.importedCount, lastSyncedAt: syncState.lastSyncedAt?.toISOString() ?? null },
+          catalogue: {
+            complete: true,
+            importedCount: syncState.importedCount,
+            lastSyncedAt: syncState.lastSyncedAt?.toISOString() ?? null,
+          },
         });
       }
     } catch {
-      // Keep the live source available if the persistent catalogue is not migrated yet.
+      // Keep the live source available if the persistent catalogue has not been migrated.
     }
   }
+
+  const filters = ["type:education"];
+  if (country) filters.push("country_code:" + country.toLowerCase());
+  const url = new URL(OPENALEX_ENDPOINT);
+  url.searchParams.set("filter", filters.join(","));
+  url.searchParams.set("per_page", String(perPage));
+  url.searchParams.set("cursor", cursor);
+  url.searchParams.set("select", FIELDS);
+  url.searchParams.set("mailto", "support@admitos.in");
+  if (search) url.searchParams.set("search", search);
+  if (apiKey) url.searchParams.set("api_key", apiKey);
 
   try {
     const upstream = await fetch(url, {
@@ -107,18 +105,14 @@ export async function GET(request: NextRequest): Promise<Response> {
     });
 
     if (!upstream.ok) {
-      if (upstream.status === 401) {
-        return json({
-          error: "OpenAlex rejected the API key or this page needs an activated key. Check that the key is correct, its email is verified, and OPENALEX_API_KEY is set in Vercel.",
-          code: "OPENALEX_KEY_INVALID_OR_NOT_ACTIVATED",
-        }, 503, { "Cache-Control": "no-store" });
-      }
-      if (upstream.status === 403) {
-        return json({
-          error: "OpenAlex denied this request. The key may not be activated yet, or the account may not have access to this resource.",
-          code: "OPENALEX_ACCESS_DENIED",
-        }, 503, { "Cache-Control": "no-store" });
-      }
+      if (upstream.status === 401) return json({
+        error: "OpenAlex rejected the API key or this page needs an activated key. Check the key, email verification, and Vercel variable.",
+        code: "OPENALEX_KEY_INVALID_OR_NOT_ACTIVATED",
+      }, 503, { "Cache-Control": "no-store" });
+      if (upstream.status === 403) return json({
+        error: "OpenAlex denied this request. The key may not be activated or the account may not have access.",
+        code: "OPENALEX_ACCESS_DENIED",
+      }, 503, { "Cache-Control": "no-store" });
       if (upstream.status === 429) {
         const retryAfter = upstream.headers.get("retry-after") ?? "60";
         return json({
@@ -151,9 +145,7 @@ export async function GET(request: NextRequest): Promise<Response> {
       try {
         const candidate = item.homepage_url ? new URL(item.homepage_url) : null;
         if (candidate && (candidate.protocol === "https:" || candidate.protocol === "http:")) website = candidate.toString();
-      } catch {
-        website = null;
-      }
+      } catch { website = null; }
       return [{
         id: item.id,
         name: item.display_name,

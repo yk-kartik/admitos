@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { getDatabase } from "@/db/client";
 import { institutionCatalogueSync, officialSources, universities } from "@/db/schema";
 
@@ -141,31 +141,72 @@ export async function POST(request: Request): Promise<Response> {
       totalCount = payload.meta?.count ?? totalCount;
       const rows = (payload.results ?? []).map(mapInstitution).filter((item): item is NonNullable<typeof item> => Boolean(item));
       if (rows.length) {
-        await database.insert(officialSources).values(rows.map((item) => item.source)).onConflictDoUpdate({
-          target: officialSources.sourceId,
-          set: {
-            sourceUrl: rows[0].source.sourceUrl,
-            sourceTitle: SOURCE_TITLE,
-            sourceType: "unknown",
-            verificationStatus: "unverified",
-            notes: rows[0].source.notes,
-            updatedAt: new Date(),
-          },
-        });
-        await database.insert(universities).values(rows.map((item) => item.university)).onConflictDoUpdate({
-          target: universities.id,
-          set: {
-            slug: rows[0].university.slug,
-            name: rows[0].university.name,
-            country: rows[0].university.country,
-            city: rows[0].university.city,
-            website: rows[0].university.website,
-            verificationStatus: "unverified",
-            sourceId: rows[0].university.sourceId,
-            profileData: rows[0].university.profileData,
-            updatedAt: new Date(),
-          },
-        });
+        const sourcePayload = rows.map(({ source }) => ({
+          source_id: source.sourceId,
+          source_url: source.sourceUrl,
+          source_title: source.sourceTitle,
+          source_type: source.sourceType,
+          academic_year: source.academicYear,
+          last_verified: source.lastVerified,
+          evidence_reference: source.evidenceReference,
+          verification_status: source.verificationStatus,
+          notes: source.notes,
+        }));
+        await database.execute(sql`
+          INSERT INTO official_sources (
+            source_id, source_url, source_title, source_type, academic_year,
+            last_verified, evidence_reference, verification_status, notes, created_at, updated_at
+          )
+          SELECT x.source_id, x.source_url, x.source_title, x.source_type::source_type,
+            x.academic_year, x.last_verified, x.evidence_reference,
+            x.verification_status::verification_status, x.notes, now(), now()
+          FROM jsonb_to_recordset(${JSON.stringify(sourcePayload)}::jsonb) AS x(
+            source_id text, source_url text, source_title text, source_type text,
+            academic_year text, last_verified timestamptz, evidence_reference text,
+            verification_status text, notes text
+          )
+          ON CONFLICT (source_id) DO UPDATE SET
+            source_url = EXCLUDED.source_url,
+            source_title = EXCLUDED.source_title,
+            source_type = EXCLUDED.source_type,
+            verification_status = EXCLUDED.verification_status,
+            notes = EXCLUDED.notes,
+            updated_at = now()
+        `);
+
+        const universityPayload = rows.map(({ university }) => ({
+          id: university.id,
+          slug: university.slug,
+          name: university.name,
+          country: university.country,
+          city: university.city,
+          website: university.website,
+          verification_status: university.verificationStatus,
+          source_id: university.sourceId,
+          profile_data: university.profileData,
+        }));
+        await database.execute(sql`
+          INSERT INTO universities (
+            id, slug, name, country, city, website, verification_status,
+            source_id, profile_data, created_at, updated_at
+          )
+          SELECT x.id, x.slug, x.name, x.country, x.city, x.website,
+            x.verification_status::verification_status, x.source_id, x.profile_data, now(), now()
+          FROM jsonb_to_recordset(${JSON.stringify(universityPayload)}::jsonb) AS x(
+            id text, slug text, name text, country text, city text, website text,
+            verification_status text, source_id text, profile_data jsonb
+          )
+          ON CONFLICT (id) DO UPDATE SET
+            slug = EXCLUDED.slug,
+            name = EXCLUDED.name,
+            country = EXCLUDED.country,
+            city = EXCLUDED.city,
+            website = EXCLUDED.website,
+            verification_status = EXCLUDED.verification_status,
+            source_id = EXCLUDED.source_id,
+            profile_data = EXCLUDED.profile_data,
+            updated_at = now()
+        `);
       }
       recordsProcessed += rows.length;
       importedCount += rows.length;

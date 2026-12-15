@@ -1,5 +1,5 @@
 import { NextRequest } from "next/server";
-import { and, asc, count, eq, ilike } from "drizzle-orm";
+import { and, asc, count, eq, ilike, type SQL } from "drizzle-orm";
 import { getDatabase } from "@/db/client";
 import { institutionCatalogue, institutionCatalogueSync } from "@/db/schema";
 
@@ -30,7 +30,7 @@ export async function GET(request: NextRequest): Promise<Response> {
   }
 
   const apiKey = process.env.OPENALEX_API_KEY;
-  let database = null;
+  let database: ReturnType<typeof getDatabase> = null;
   try { database = getDatabase(); } catch { database = null; }
 
   // Once the initial import is complete, serve directory searches from PostgreSQL.
@@ -40,7 +40,7 @@ export async function GET(request: NextRequest): Promise<Response> {
       const [syncState] = await database.select().from(institutionCatalogueSync)
         .where(eq(institutionCatalogueSync.id, "openalex-education")).limit(1);
       if (syncState?.completed) {
-        const conditions = [];
+        const conditions: SQL[] = [];
         if (search) conditions.push(ilike(institutionCatalogue.displayName, "%" + search + "%"));
         if (country) conditions.push(eq(institutionCatalogue.countryCode, country));
         const where = conditions.length ? and(...conditions) : undefined;

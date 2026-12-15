@@ -12,9 +12,16 @@ type SidebarProps = {
 };
 
 function isActivePath(pathname: string, href: string) {
-  return href === "/"
-    ? pathname === "/"
-    : pathname === href || pathname.startsWith(`${href}/`);
+  if (href === "/") return pathname === "/";
+  const matches = pathname === href || pathname.startsWith(`${href}/`);
+  if (!matches) return false;
+  // Prefer the most specific destination so Mail is not highlighted together
+  // with Mugiwara when the agent route is open.
+  return !navigationItems.some((item) =>
+    item.href !== href &&
+    item.href.startsWith(`${href}/`) &&
+    (pathname === item.href || pathname.startsWith(`${item.href}/`)),
+  );
 }
 
 export function Sidebar({ activePath, mobileOpen, onNavigate, initialUser }: SidebarProps) {

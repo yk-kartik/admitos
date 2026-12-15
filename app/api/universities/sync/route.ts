@@ -253,3 +253,7 @@ export async function POST(request: Request): Promise<Response> {
     return response({ error: "Catalogue sync failed before its progress could be saved." }, 503);
   }
 }
+
+export function GET(request: Request): Promise<Response> {
+  return POST(request);
+}

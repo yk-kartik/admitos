@@ -18,7 +18,7 @@ A Chrome/Edge Manifest V3 extension that performs user-approved form filling on 
 
 - The extension only runs after the student clicks its toolbar action.
 - It fetches the authenticated handoff from AdmitOS and checks that the active tab matches the verified portal host or a subdomain of it.
-- It fills visible text, email, telephone, date, URL, number, and textarea controls with clear label matches.
+- It fills visible text, email, telephone, date, URL, number, textarea, and single-select dropdown controls with clear label matches. Dropdowns are enabled only when the saved value exactly matches an available option.
 - Uncertain mappings are unchecked by default. The student must select them explicitly.
 - It never reads or fills passwords, OTPs, payment details, CAPTCHA, file uploads, hidden controls, checkboxes, or radio buttons.
 - It never clicks submit, accepts declarations, pays fees, or bypasses login or security controls.

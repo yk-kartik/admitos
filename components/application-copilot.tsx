@@ -150,6 +150,14 @@ function ApplicationCopilotCase({
   const [languagePrompt, setLanguagePrompt] = useState("");
   const [languageError, setLanguageError] = useState("");
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
+  const [portalHandoff, setPortalHandoff] = useState<{
+    portal: { url: string; host: string; title: string };
+    fields: Array<{ id: string; label: string; value: string; source: string; reviewRequired: boolean }>;
+    instructions: string[];
+  } | null>(null);
+  const [portalHandoffError, setPortalHandoffError] = useState("");
+  const [portalHandoffLoading, setPortalHandoffLoading] = useState(false);
+  const [copiedPortalField, setCopiedPortalField] = useState("");
   const validationErrors = validateApplicationFields(fields);
   const readiness = evaluateApplicationReadiness({
     fields,
@@ -182,6 +190,33 @@ function ApplicationCopilotCase({
       setSaveState(response.ok ? "saved" : "error");
     } catch {
       setSaveState("error");
+    }
+  }
+
+  async function preparePortalHandoff() {
+    setPortalHandoffError("");
+    setPortalHandoffLoading(true);
+    try {
+      const response = await fetch(`/api/applications/${encodeURIComponent(input.application.id)}/portal-handoff`, { cache: "no-store" });
+      const payload = await response.json() as {
+        data?: { portal: { url: string; host: string; title: string }; fields: Array<{ id: string; label: string; value: string; source: string; reviewRequired: boolean }>; instructions: string[] };
+        error?: string;
+      };
+      if (!response.ok || !payload.data) throw new Error(payload.error ?? "The portal handoff could not be prepared.");
+      setPortalHandoff(payload.data);
+    } catch (error) {
+      setPortalHandoffError(error instanceof Error ? error.message : "The portal handoff could not be prepared.");
+    } finally {
+      setPortalHandoffLoading(false);
+    }
+  }
+
+  async function copyPortalField(field: { id: string; value: string }) {
+    try {
+      await navigator.clipboard.writeText(field.value);
+      setCopiedPortalField(field.id);
+    } catch {
+      setPortalHandoffError("Clipboard access was blocked. Select and copy the value manually.");
     }
   }
 
@@ -486,11 +521,31 @@ function ApplicationCopilotCase({
               <span>{readiness.status === "READY_FOR_SUBMISSION" ? "Ready for your final confirmation" : "Review or complete the items above"}</span>
             </div>
             {officialPortal?.sourceUrl ? (
-              <a className="secondary-button" href={officialPortal.sourceUrl} target="_blank" rel="noreferrer">Open verified university application portal <ArrowUpRight size={14} aria-hidden="true" /></a>
+              <>
+                <button className="secondary-button" type="button" onClick={() => void preparePortalHandoff()} disabled={portalHandoffLoading || dataSource !== "DATABASE"}>
+                  {portalHandoffLoading ? "Preparing secure handoff…" : "Prepare university portal handoff"} <ArrowUpRight size={14} aria-hidden="true" />
+                </button>
+                <a className="copilot-back-link" href={officialPortal.sourceUrl} target="_blank" rel="noreferrer">Open verified university application portal</a>
+              </>
             ) : (
               <p>The official application portal URL has not been verified in this university record.</p>
             )}
-            <p>No application is submitted from AdmitOS yet. Portal-specific autofill and submission require a supported integration; never share your university password with an AI assistant.</p>
+            {portalHandoffError && <p className="copilot-panel-note" role="alert">{portalHandoffError}</p>}
+            {portalHandoff && (
+              <div className="copilot-portal-handoff">
+                <strong>Ready to transfer to {portalHandoff.portal.host}</strong>
+                <p>Review each value, copy it, then paste it into the matching field on the official portal.</p>
+                {portalHandoff.fields.map((field) => (
+                  <div className="copilot-portal-field" key={field.id}>
+                    <span><strong>{field.label}</strong><small>{field.source}{field.reviewRequired ? " · REVIEW BEFORE USE" : ""}</small></span>
+                    <button className="secondary-button" type="button" onClick={() => void copyPortalField(field)}>{copiedPortalField === field.id ? "Copied" : "Copy value"}</button>
+                  </div>
+                ))}
+                {portalHandoff.instructions.map((instruction) => <p className="copilot-panel-note" key={instruction}>{instruction}</p>)}
+                <a className="secondary-button" href={portalHandoff.portal.url} target="_blank" rel="noreferrer">Continue to official portal <ArrowUpRight size={14} aria-hidden="true" /></a>
+              </div>
+            )}
+            <p>AdmitOS prepares a secure, student-controlled handoff. It does not log in, bypass portal controls, upload documents, pay fees, or submit the application. Never share your university password or OTP with an AI assistant.</p>
           </section>
         </aside>
       </div>

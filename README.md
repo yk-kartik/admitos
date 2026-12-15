@@ -1,13 +1,21 @@
 # AdmitOS
 
-AdmitOS is an AI-powered workspace for international university admissions, scholarships, transfer pathways, and application preparation.
+AdmitOS is a student workspace for global university discovery, admissions research, scholarships, study planning, application preparation, and student life.
 
-## Current Scope
+## Live data and AI integrations
 
-- Dashboard, profile, university directory and detail pages, scholarships, pathways, applications, and an application copilot.
-- University records and the repository-backed evidence retriever are local mock data. University requirements, dates, scholarships, contacts, and source URLs are unavailable unless explicitly represented in a sourced record.
-- Only current `verified` evidence can support authoritative decisions. Mock, unverified, stale, conflicting, or missing evidence requires review.
-- The JEV and language-generation providers are mock implementations. The application copilot creates a local draft only; it does not connect to application portals or submit applications.
+- The global university directory queries the live OpenAlex institution API, filtered to the education category. It supports name/country search and cursor pagination (up to 100 records per request). The education category includes universities, colleges, and other education institutions; it is not a university-only count.
+- OpenAlex supplies institution identity and discovery metadata such as name, ROR identifier, homepage, location, and indexed research-work count. It does not provide a complete or authoritative catalogue of courses, fees, admission requirements, scholarships, deadlines, or application portals.
+- Set `OPENALEX_API_KEY` as a server-side Vercel environment variable for authenticated cursor pagination beyond the first page. The key must be activated by verifying the OpenAlex email. Never expose it to browser code or commit it to the repository. The directory API caches public catalogue responses briefly to reduce repeated upstream usage.
+- University-specific admissions research is requested on demand through Gemini with Google Search grounding. The UI displays returned sources and search suggestions. Students must verify critical dates, fees, eligibility, and portal instructions against the official university source.
+- Application Copilot uses Gemini to draft written answers from facts in the signed-in student's saved profile. Drafts are labelled for human review and do not constitute an eligibility decision or an application submission.
+
+## Data integrity and limitations
+
+- Seeded illustrative university, scholarship, application, pathway, and dashboard records have been removed from the student-facing data and empty development repositories. No fictional records should be represented as real opportunities.
+- Empty development adapters and deterministic/test fixtures remain in the codebase for development and tests. They are not verified external data and must not be presented as authoritative decisions.
+- University portal automation is not universally connected. A verified portal link is not the same as form autofill or submission. Each portal requires a supported integration and explicit student approval; login credentials and CAPTCHA/security controls must not be bypassed.
+- Only current, authoritative, verified evidence can support an admissions decision. Missing, stale, conflicting, or unverified evidence requires review.
 
 ## Development
 
@@ -27,52 +35,27 @@ npm run build
 node --experimental-strip-types --test services/application-copilot.test.mjs
 ```
 
-## Persistence Foundation
+## Persistence
 
-The persistence layer uses Drizzle ORM with PostgreSQL (`postgres` driver). The application does not require a database to start: when `DATABASE_URL` is unset, read-only catalog APIs use repository-backed mock data and return `dataSource: "MOCK"`. A configured database is reported as `DATABASE`; connection/query failures return an unavailable response instead of silently substituting mock data.
+The persistence layer uses Drizzle ORM with PostgreSQL (`postgres` driver). The application does not seed fictional records. An empty database remains empty until sourced records are explicitly imported. University, requirement, scholarship, deadline, contact, and evidence records retain source references and verification states.
 
-To generate or apply migrations, configure `DATABASE_URL` in the process environment (do not commit credentials), then run:
+Database-backed profile, application, and Copilot access requires an authenticated Better Auth session. Profile ownership comes from the server-side session identity; legacy profile rows remain unowned until explicitly associated and are never assigned to a new account automatically. The editable profile API accepts only supported profile fields and ignores client-supplied identity and ownership fields. Profile, application, and Copilot JSON writes are bounded. Connection/query failures return an unavailable response rather than silently substituting mock data.
 
-```bash
-npm run db:generate
-npm run db:migrate
-```
+Authentication requires PostgreSQL and `BETTER_AUTH_SECRET` in the process environment. For deployments outside Codespaces, configure `BETTER_AUTH_URL` to the exact public application origin, including scheme and host but no path. Never set a wildcard or arbitrary trusted origin, and do not commit `BETTER_AUTH_SECRET`, database credentials, Gemini keys, or OpenAlex keys.
 
-Migrations are stored in `drizzle/`. No seed data is provided, so an empty database remains empty until sourced records are explicitly imported. University, requirement, scholarship, deadline, contact, and evidence records retain source references and verification states.
-
-Database-backed profile, application, and copilot access requires an authenticated Better Auth session. These private boundaries are enforced even when a mock repository is selected. Profile ownership comes from the server-side session identity; legacy profile rows remain unowned until explicitly associated and are never assigned to a new account automatically. The editable profile API accepts only supported profile fields and ignores client-supplied identity and ownership fields. Profile, application, and copilot JSON writes are bounded to 256 KiB, 128 KiB, and 512 KiB respectively. Without PostgreSQL or `BETTER_AUTH_SECRET`, persistent authentication is unavailable and private routes fail closed; public catalog mock data remains explicitly non-authoritative.
-
-Authentication requires PostgreSQL and `BETTER_AUTH_SECRET` in the process environment. In GitHub Codespaces, the auth server derives its canonical origin as `https://${CODESPACE_NAME}-${PORT:-3000}.${GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN}` and trusts that exact HTTPS origin. During non-production development it also trusts only `http://localhost:${PORT:-3000}`, which supports the local forwarded app origin. No `BETTER_AUTH_URL` secret is needed in Codespaces when those standard environment variables are available.
-
-For deployments outside Codespaces, configure the non-secret `BETTER_AUTH_URL` environment variable to the exact public application origin, including scheme and host but no path, for example `https://admitos.example.com`. Production auth remains unavailable without this explicit origin. Never set a wildcard or arbitrary trusted origin, and do not commit `BETTER_AUTH_SECRET` or database credentials.
-
-Generate and apply the additive identity/profile migration with:
+Migrations are stored in `drizzle/`. To generate or apply migrations, configure `DATABASE_URL` in the process environment, then run:
 
 ```bash
 npm run db:generate
 npm run db:migrate
 ```
 
-The Better Auth route is `/api/auth/[...all]`; profile reads and updates use `/api/profile` with the authenticated session cookie. Existing mock data does not create users or substitute for private persisted profile data.
-
-Available API routes:
-
-- `/api/universities`
-- `/api/universities/[slug]`
-- `/api/scholarships`
-- `/api/profile` (authenticated GET and PUT)
-- `/api/applications`
-- `/api/applications/[id]` (authenticated PATCH)
-- `/api/applications/[id]/copilot` (authenticated GET and PUT in database mode)
-
-## Routes
+## Main routes
 
 - `/` - Dashboard
-- `/ai-advisor` - AI Advisor workspace
-- `/universities` - University directory
-- `/universities/[slug]` - University profile, provenance, and source status
+- `/universities` - Live global university/institution directory and budget calculator
 - `/scholarships` - Scholarship workspace
 - `/pathways` - Transfer pathway planner
 - `/applications` - Application tracker
-- `/application-copilot` - JEV-first application preparation and review
-- `/profile` - Student profile workspace
+- `/application-copilot` - Application preparation and Gemini writing drafts
+- `/profile` - Student profile

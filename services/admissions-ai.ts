@@ -17,13 +17,11 @@ import type {
   GenerationResponse,
   DecisionEngine,
 } from "../types/ai.ts";
-import { mockUniversityRepository } from "../repositories/mock.ts";
 import type { EvidenceRepository } from "../repositories/contracts.ts";
 import { createRepositoryEvidenceRetriever, identifyEvidenceTopics } from "./evidence-retriever.ts";
 import { createGeminiGenerativeModel } from "./gemini-provider.ts";
 import { createGeminiJevDecisionEngine } from "./gemini-jev.ts";
 import {
-  createMockJevDecisionResponse,
   collectApplicationAnswerFacts,
   createApplicationWrittenAnswerDraft,
   createApplicationSchema,
@@ -146,70 +144,6 @@ export function createAdmissionsAIOrchestrator(providers: {
   };
 }
 
-export const mockEvidenceRetriever: EvidenceRetriever = {
-  ...createRepositoryEvidenceRetriever(mockUniversityRepository),
-};
-
-export const mockJevDecisionEngine: DecisionEngine = {
-  async evaluate<TInput>(
-    request: DecisionRequest<TInput>,
-  ): Promise<DecisionResponse<DecisionOutcome>> {
-    const response = createMockJevDecisionResponse(request);
-    if (request.question.domain !== "application_readiness") return response;
-
-    const input = request.input as { fields?: ApplicationFieldDraft[] };
-    const fields = input.fields ?? [];
-    const documents = mapVerifiedEvidenceToApplicationDocuments(request.evidence);
-    const evaluation = evaluateApplicationJevDecision({
-      fields,
-      documents,
-      evidence: request.evidence,
-      evidencePack: request.evidencePack,
-    });
-    const requiresReview = evaluation.decision !== "READY";
-    return {
-      ...response,
-      status: requiresReview ? "NEEDS_HUMAN_REVIEW" : "DECIDED",
-      result: {
-        ...response.result,
-        decision: evaluation.decision,
-        confidence: {
-          score: evaluation.decision === "READY" ? 1 : 0.2,
-          level: evaluation.decision === "READY" ? "high" : "low",
-          rationale: "Local deterministic JEV adapter; no external decision service is connected.",
-        },
-        probability: null,
-        reasons: [evaluation.reason],
-        missingInformation: evaluation.missingInformation,
-      },
-      reviewReasons: requiresReview ? [evaluation.reason] : [],
-    };
-  },
-};
-
-export const mockGenerativeModel: GenerativeModel = {
-  async generate(request: GenerationRequest): Promise<GenerationResponse> {
-    const allowedFacts = request.context.allowedFacts;
-    if (Array.isArray(allowedFacts) && allowedFacts.every((fact) => typeof fact === "string")) {
-      return {
-        text: allowedFacts.map((fact) => fact.trim()).filter(Boolean).join(" "),
-        generatedAt: new Date().toISOString(),
-        modelLabel: "MOCK · FACT-BOUND DRAFT",
-      };
-    }
-    return {
-      text: "Language generation is not connected. No application text was generated; add only information you can verify and review it before use.",
-      generatedAt: new Date().toISOString(),
-      modelLabel: "MOCK · NOT CONNECTED",
-    };
-  },
-};
-
-const mockOrchestrator = createAdmissionsAIOrchestrator({
-  evidenceRetriever: mockEvidenceRetriever,
-  decisionEngine: mockJevDecisionEngine,
-  generativeModel: mockGenerativeModel,
-});
 
 function toApplicationDecision(value: DecisionOutcome): ApplicationDecision {
   switch (value) {
@@ -258,18 +192,14 @@ export async function assessApplication(
     evidence: [],
     requestedAt: new Date().toISOString(),
   };
-  const orchestrator = evidenceRepository
-    ? createAdmissionsAIOrchestrator({
-        evidenceRetriever: createRepositoryEvidenceRetriever({
-          list: async () => [input.university],
-          getBySlug: async (slug) => slug === input.university.slug ? input.university : null,
-        }, {
-          evidenceRepository,
-        }),
-        decisionEngine: createGeminiJevDecisionEngine(createGeminiGenerativeModel()),
-        generativeModel: createGeminiGenerativeModel(),
-      })
-    : mockOrchestrator;
+  const orchestrator = createAdmissionsAIOrchestrator({
+    evidenceRetriever: createRepositoryEvidenceRetriever({
+      list: async () => [input.university],
+      getBySlug: async (slug) => slug === input.university.slug ? input.university : null,
+    }, { evidenceRepository }),
+    decisionEngine: createGeminiJevDecisionEngine(createGeminiGenerativeModel()),
+    generativeModel: createGeminiGenerativeModel(),
+  });
   const rawDecision = await orchestrator.evaluate(request);
   const documents: ApplicationDocumentDraft[] = mapVerifiedEvidenceToApplicationDocuments(rawDecision.evidence);
   const evidencePack = rawDecision.evidencePack!;
@@ -319,7 +249,7 @@ export async function generateApplicationWrittenAnswer(input: {
   if (!userFact) return null;
 
   const facts = collectApplicationAnswerFacts(input.profile, userFact);
-  const generation = await mockOrchestrator.generate({
+  const generation = await createGeminiGenerativeModel().generate({
     task: "personal_statement",
     prompt: "Arrange only the supplied facts into an editable application answer. Do not add or infer facts.",
     context: { allowedFacts: facts.map((item) => item.value) },
@@ -330,5 +260,5 @@ export async function generateApplicationWrittenAnswer(input: {
 export async function generateOptionalLanguagePreview(
   request: GenerationRequest,
 ): Promise<GenerationResponse> {
-  return mockOrchestrator.generate(request);
+  return createGeminiGenerativeModel().generate(request);
 }

@@ -72,7 +72,7 @@ export function createGeminiJevDecisionEngine(model: GenerativeModel): DecisionE
           "Do not decide admission or scholarship award likelihood. This is only a preparation/readiness comparison.",
           "If any required fact or requirement is unclear, conflicting, or not directly comparable, return NEEDS_REVIEW or UNKNOWN.",
           "Return one JSON object only with keys: decision, reasons (string array), missingInformation (string array), confidenceScore (number 0..0.85), rationale (string).",
-          "Allowed decision values for application_readiness: READY, NOT_READY, NEEDS_REVIEW, UNKNOWN.",
+          "Allowed decision values: " + (request.question.domain === "application_readiness" ? "READY, NOT_READY, NEEDS_REVIEW, UNKNOWN" : request.question.domain === "requirement_classification" ? "satisfied, not_satisfied, unknown" : "NEEDS_REVIEW, UNKNOWN") + ".",
           "A READY result requires every evidenced required item to be satisfied by an explicit student fact; a reviewed draft is still not a submitted application.",
           "",
           "Question:",
@@ -96,8 +96,13 @@ export function createGeminiJevDecisionEngine(model: GenerativeModel): DecisionE
       }
 
       const decision = parsed.decision;
-      if (typeof decision !== "string" || !ALLOWED_DECISIONS.has(decision as DecisionOutcome)) {
-        return fallback(request, "NEEDS_REVIEW", "Gemini returned an unsupported decision value.");
+      const allowedForDomain = request.question.domain === "application_readiness"
+        ? new Set(["READY", "NOT_READY", "NEEDS_REVIEW", "UNKNOWN"])
+        : request.question.domain === "requirement_classification"
+          ? new Set(["satisfied", "not_satisfied", "unknown"])
+          : new Set(["NEEDS_REVIEW", "UNKNOWN"]);
+      if (typeof decision !== "string" || !ALLOWED_DECISIONS.has(decision as DecisionOutcome) || !allowedForDomain.has(decision)) {
+        return fallback(request, "NEEDS_REVIEW", "Gemini returned a decision value that is not allowed for this assessment domain.");
       }
       const reasons = safeList(parsed.reasons);
       const missingInformation = safeList(parsed.missingInformation);
@@ -106,7 +111,11 @@ export function createGeminiJevDecisionEngine(model: GenerativeModel): DecisionE
         : 0;
       const score = Math.max(0, Math.min(0.85, rawScore));
       const rationale = typeof parsed.rationale === "string" ? parsed.rationale.slice(0, 600) : "Gemini compared the submitted facts with the supplied evidence.";
-      const needsReview = decision !== "READY" && decision !== "ELIGIBLE" && decision !== "satisfied" && decision !== "present" && decision !== "match" && decision !== "strong_match";
+      const needsReview = request.question.domain === "application_readiness"
+        ? decision !== "READY"
+        : request.question.domain === "requirement_classification"
+          ? decision === "unknown"
+          : true;
       const result: DecisionResponse<DecisionOutcome> = {
         requestId: request.requestId,
         status: needsReview ? "NEEDS_HUMAN_REVIEW" : "DECIDED",

@@ -575,3 +575,23 @@ export const institutionCatalogue = pgTable("institution_catalogue", {
   index("institution_catalogue_country_idx").on(table.countryCode),
 ]);
 
+
+
+/** Google Search-grounded university research, cached with citations and generation time. */
+export const universityResearchReports = pgTable("university_research_reports", {
+  id: text("id").primaryKey(),
+  institutionKey: text("institution_key").notNull(),
+  universityName: text("university_name").notNull(),
+  country: text("country"),
+  website: text("website"),
+  report: text("report").notNull(),
+  citations: jsonb("citations").$type<{ title: string; url: string }[]>().notNull().default([]),
+  searchSuggestions: jsonb("search_suggestions").$type<string[]>().notNull().default([]),
+  model: text("model").notNull(),
+  generatedAt: timestamp("generated_at", { withTimezone: true }).notNull(),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+}, (table) => [
+  uniqueIndex("university_research_reports_institution_key_idx").on(table.institutionKey),
+  index("university_research_reports_generated_idx").on(table.generatedAt),
+]);

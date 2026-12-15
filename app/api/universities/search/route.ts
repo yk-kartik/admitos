@@ -1,15 +1,18 @@
 import { NextRequest } from "next/server";
 
 export const dynamic = "force-dynamic";
-export const revalidate = 0;
+export const revalidate = 300;
 
 const OPENALEX_ENDPOINT = "https://api.openalex.org/institutions";
 const FIELDS = "id,display_name,ror,homepage_url,country_code,geo,type,updated_date,works_count";
 
-function json(data: unknown, status = 200) {
+function json(data: unknown, status = 200, headers: HeadersInit = {}) {
   return Response.json(data, {
     status,
-    headers: { "Cache-Control": "private, no-store, max-age=0" },
+    headers: {
+      "Cache-Control": "public, s-maxage=300, stale-while-revalidate=600",
+      ...headers,
+    },
   });
 }
 
@@ -20,10 +23,10 @@ export async function GET(request: NextRequest): Promise<Response> {
   const perPage = Math.min(100, Math.max(10, Number(request.nextUrl.searchParams.get("limit") ?? 50) || 50));
 
   if (country && !/^[A-Z]{2}$/.test(country)) {
-    return json({ error: "Country must be a two-letter ISO country code." }, 400);
+    return json({ error: "Country must be a two-letter ISO country code." }, 400, { "Cache-Control": "no-store" });
   }
   if (cursor.length > 2048 || /[\u0000-\u001f]/.test(cursor)) {
-    return json({ error: "Invalid pagination cursor." }, 400);
+    return json({ error: "Invalid pagination cursor." }, 400, { "Cache-Control": "no-store" });
   }
 
   const filters = ["type:education"];
@@ -43,17 +46,32 @@ export async function GET(request: NextRequest): Promise<Response> {
   try {
     const upstream = await fetch(url, {
       headers: { Accept: "application/json" },
-      cache: "no-store",
+      next: { revalidate: 300 },
       signal: AbortSignal.timeout(12_000),
     });
+
     if (!upstream.ok) {
-      if (upstream.status === 401 || upstream.status === 403) {
+      if (upstream.status === 401) {
         return json({
-          error: "OpenAlex pagination needs an activated API key. Add OPENALEX_API_KEY to the server environment to unlock the full paginated education-institution catalogue.",
-          code: "OPENALEX_KEY_REQUIRED",
-        }, 503);
+          error: "OpenAlex rejected the API key or this page needs an activated key. Check that the key is correct, its email is verified, and OPENALEX_API_KEY is set in Vercel.",
+          code: "OPENALEX_KEY_INVALID_OR_NOT_ACTIVATED",
+        }, 503, { "Cache-Control": "no-store" });
       }
-      return json({ error: "The university catalogue is temporarily unavailable.", code: "CATALOGUE_UPSTREAM_ERROR" }, 502);
+      if (upstream.status === 403) {
+        return json({
+          error: "OpenAlex denied this request. The key may not be activated yet, or the account may not have access to this resource.",
+          code: "OPENALEX_ACCESS_DENIED",
+        }, 503, { "Cache-Control": "no-store" });
+      }
+      if (upstream.status === 429) {
+        const retryAfter = upstream.headers.get("retry-after") ?? "60";
+        return json({
+          error: "OpenAlex rate limit or daily API budget reached. Please wait and try again.",
+          code: "OPENALEX_RATE_LIMITED",
+          retryAfterSeconds: Number(retryAfter) || 60,
+        }, 429, { "Cache-Control": "no-store", "Retry-After": retryAfter });
+      }
+      return json({ error: "The university catalogue is temporarily unavailable.", code: "CATALOGUE_UPSTREAM_ERROR" }, 502, { "Cache-Control": "no-store" });
     }
 
     const payload = await upstream.json() as {
@@ -104,6 +122,6 @@ export async function GET(request: NextRequest): Promise<Response> {
       hasApiKey: Boolean(apiKey),
     });
   } catch {
-    return json({ error: "Could not reach the live university catalogue. Please try again.", code: "CATALOGUE_UNAVAILABLE" }, 503);
+    return json({ error: "Could not reach the live university catalogue. Please try again.", code: "CATALOGUE_UNAVAILABLE" }, 503, { "Cache-Control": "no-store" });
   }
 }

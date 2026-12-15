@@ -16,7 +16,6 @@ import { useState } from "react";
 import { useEffect } from "react";
 import { PageHeading } from "@/components/ui/page-heading";
 import { evaluateApplicationReadiness, validateApplicationFieldDrafts, validateApplicationFields } from "@/services/application-copilot";
-import { generateApplicationWrittenAnswer } from "@/services/admissions-ai";
 import type {
   ApplicationCopilotAssessment,
   ApplicationCopilotInput,
@@ -149,6 +148,7 @@ function ApplicationCopilotCase({
   const [writtenAnswer, setWrittenAnswer] = useState<ApplicationWrittenAnswerDraft | null>(assessment.writtenAnswers[0] ?? null);
   const [humanReviewed, setHumanReviewed] = useState(assessment.readiness.state === "READY_FOR_SUBMISSION");
   const [languagePrompt, setLanguagePrompt] = useState("");
+  const [languageError, setLanguageError] = useState("");
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const validationErrors = validateApplicationFields(fields);
   const readiness = evaluateApplicationReadiness({
@@ -237,14 +237,21 @@ function ApplicationCopilotCase({
   }
 
   async function prepareLanguagePreview() {
-    const draft = await generateApplicationWrittenAnswer({
-      profile: input.profile,
-      prompt: languagePrompt,
-      evidence: assessment.decision.evidence,
-    });
-    setWrittenAnswer(draft);
-    setHumanReviewed(false);
-    setSaveState("idle");
+    setLanguageError("");
+    try {
+      const response = await fetch("/api/application-copilot/generate", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ prompt: languagePrompt }),
+      });
+      const payload = await response.json() as { data?: { draft?: ApplicationWrittenAnswerDraft }; error?: string };
+      if (!response.ok || !payload.data?.draft) throw new Error(payload.error ?? "Google Gemini could not prepare this draft.");
+      setWrittenAnswer(payload.data.draft);
+      setHumanReviewed(false);
+      setSaveState("idle");
+    } catch (error) {
+      setLanguageError(error instanceof Error ? error.message : "Google Gemini is temporarily unavailable.");
+    }
   }
 
   function updateWrittenAnswer(value: string) {
@@ -274,8 +281,8 @@ function ApplicationCopilotCase({
       <PageHeading
         eyebrow="JEV-FIRST APPLICATION WORKSPACE"
         title="Application Copilot"
-        description="Prepare a local draft from profile information, inspect evidence, and review every field before taking action."
-        badge={dataSource === "DATABASE" ? "DATABASE DRAFT · MOCK PROVIDERS" : "MOCK PROVIDERS · NO SUBMISSION"}
+        description="Prepare a source-aware draft from your profile, use Google Gemini for writing assistance, and review every field before taking action."
+        badge={dataSource === "DATABASE" ? "DATABASE DRAFT · GEMINI WRITING" : "NO LIVE DATA · NO SUBMISSION"}
         action={dataSource === "DATABASE" ? <div><button className="secondary-button" type="button" onClick={() => void saveDraft()} disabled={saveState === "saving"}>{saveState === "saving" ? "Saving…" : "Save draft"}</button>{saveState === "saved" && <span role="status">Saved</span>}{saveState === "error" && <span role="alert">Save failed</span>}</div> : undefined}
       />
 
@@ -350,7 +357,7 @@ function ApplicationCopilotCase({
                 ))}
               </div>
             ) : <p className="copilot-not-established"><strong>NOT ESTABLISHED</strong><span>No document requirement was found in current authoritative evidence.</span></p>}
-            <p className="copilot-panel-note copilot-small-note">Checklist confirmations are not document uploads.{dataSource === "DATABASE" ? " Save the draft to persist them." : " They remain local in mock mode."}</p>
+            <p className="copilot-panel-note copilot-small-note">Checklist confirmations are not document uploads.{dataSource === "DATABASE" ? " Save the draft to persist them." : " They remain local until a database is connected."}</p>
           </section>
 
           <section className="section-card copilot-panel copilot-language-panel">
@@ -366,9 +373,10 @@ function ApplicationCopilotCase({
               placeholder="Enter only details you can verify. The draft uses only these notes and known profile facts."
               rows={3}
             />
-            <button className="secondary-button" type="button" onClick={prepareLanguagePreview} disabled={!languagePrompt.trim()}>
-              Build fact-bound draft <Sparkles size={14} aria-hidden="true" />
+            <button className="secondary-button" type="button" onClick={() => void prepareLanguagePreview()} disabled={!languagePrompt.trim()}>
+              Draft with Google Gemini <Sparkles size={14} aria-hidden="true" />
             </button>
+            {languageError && <p className="copilot-panel-note" role="alert">{languageError}</p> }
             {writtenAnswer && (
               <div className="copilot-language-result">
                 <span>{writtenAnswer.reviewLabel}</span>
@@ -395,7 +403,7 @@ function ApplicationCopilotCase({
               <div><span className="panel-eyebrow">DECISION ENGINE</span><h2>JEV decision</h2></div>
               <BadgeCheck size={17} aria-hidden="true" />
             </div>
-            <div className="copilot-decision-state"><strong>{assessment.decision.result.decision.replaceAll("_", " ")}</strong><span>MOCK JEV ADAPTER · NOT CONNECTED</span></div>
+            <div className="copilot-decision-state"><strong>{assessment.decision.result.decision.replaceAll("_", " ")}</strong><span>DETERMINISTIC CHECK · NOT AN EXTERNAL ELIGIBILITY DECISION</span></div>
             <p className="copilot-panel-note">Evidence pack: <strong>{assessment.evidencePack.status.replaceAll("_", " ")}</strong>{assessment.evidencePack.authoritative ? " · VERIFIED AND CURRENT" : " · NOT AUTHORITATIVE"}</p>
             <p className="copilot-panel-note">Application schema: {assessment.schema.source.replaceAll("-", " ")}</p>
             <div className="copilot-confidence"><span>Confidence</span><strong>{Math.round(assessment.decision.result.confidence.score * 100)}% · {assessment.decision.result.confidence.level}</strong></div>

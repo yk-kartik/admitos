@@ -54,12 +54,12 @@ export function Sidebar({ activePath, mobileOpen, onNavigate, initialUser }: Sid
                       key={item.href}
                       className={`nav-link${active ? " nav-link-active" : ""}`}
                       href={item.href}
-                      title={item.label}
+                      title={item.href === "/mail/agent" ? "AdmitOS Workforce" : item.label}
                       aria-current={active ? "page" : undefined}
                       onClick={onNavigate}
                     >
                       <Icon size={17} strokeWidth={1.8} aria-hidden="true" />
-                      <span className="nav-label">{item.label}</span>
+                      <span className="nav-label">{item.href === "/mail/agent" ? "AdmitOS Workforce" : item.label}</span>
                     </Link>
                   );
                 })}

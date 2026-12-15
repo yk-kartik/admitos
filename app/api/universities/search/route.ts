@@ -39,7 +39,7 @@ export async function GET(request: NextRequest): Promise<Response> {
     try {
       const [syncState] = await database.select().from(institutionCatalogueSync)
         .where(eq(institutionCatalogueSync.id, "openalex-education")).limit(1);
-      if (syncState?.completed) {
+      if (syncState?.initialized) {
         const conditions: SQL[] = [];
         if (search) conditions.push(ilike(institutionCatalogue.displayName, "%" + search + "%"));
         if (country) conditions.push(eq(institutionCatalogue.countryCode, country));
@@ -76,6 +76,7 @@ export async function GET(request: NextRequest): Promise<Response> {
           hasApiKey: Boolean(apiKey),
           catalogue: {
             complete: true,
+            refreshInProgress: !syncState.completed,
             importedCount: syncState.importedCount,
             lastSyncedAt: syncState.lastSyncedAt?.toISOString() ?? null,
           },

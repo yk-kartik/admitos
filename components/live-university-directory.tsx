@@ -1,3 +1,4 @@
+import "@/app/live-university-directory.css";
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";

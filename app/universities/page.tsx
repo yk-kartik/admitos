@@ -1,3 +1,4 @@
+import "@/app/live-university-directory.css";
 import { LiveUniversityDirectory } from "@/components/live-university-directory";
 import { publicPageMetadata } from "@/lib/site-metadata";
 

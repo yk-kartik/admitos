@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AdmitOS Portal Bridge</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <main>
+    <header>
+      <div class="mark">A</div>
+      <div><strong>AdmitOS Portal Bridge</strong><small>Student-controlled form helper</small></div>
+    </header>
+    <p class="notice">Use only on the verified university portal for your application. Review every value before filling. This extension never submits forms or handles passwords, OTPs, CAPTCHA, files, or payments.</p>
+    <form id="load-form">
+      <label for="application-id">AdmitOS application ID</label>
+      <input id="application-id" name="applicationId" required maxlength="128" autocomplete="off" placeholder="Paste application ID">
+      <button id="load-button" type="submit">Find matching fields</button>
+    </form>
+    <p id="status" role="status">Open the university application page, then enter your AdmitOS application ID.</p>
+    <section id="matches" hidden>
+      <div class="section-heading"><strong>Review detected fields</strong><span id="match-count"></span></div>
+      <div id="field-list"></div>
+      <button id="fill-button" type="button" disabled>Fill selected fields</button>
+      <p class="footnote">Only selected visible text fields are filled. The university page remains open for your review and final submission.</p>
+    </section>
+    <footer>AdmitOS does not receive portal login credentials or submit your application.</footer>
+  </main>
+  <script src="popup.js"></script>
+</body>
+</html>

@@ -158,6 +158,8 @@ function ApplicationCopilotCase({
   const [portalHandoffError, setPortalHandoffError] = useState("");
   const [portalHandoffLoading, setPortalHandoffLoading] = useState(false);
   const [copiedPortalField, setCopiedPortalField] = useState("");
+  const [applicationIdCopied, setApplicationIdCopied] = useState(false);
+  const [submissionState, setSubmissionState] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const validationErrors = validateApplicationFields(fields);
   const readiness = evaluateApplicationReadiness({
     fields,
@@ -208,6 +210,32 @@ function ApplicationCopilotCase({
       setPortalHandoffError(error instanceof Error ? error.message : "The portal handoff could not be prepared.");
     } finally {
       setPortalHandoffLoading(false);
+    }
+  }
+
+  async function copyApplicationId() {
+    try {
+      await navigator.clipboard.writeText(input.application.id);
+      setApplicationIdCopied(true);
+    } catch {
+      setPortalHandoffError("Clipboard access was blocked. Copy the application ID manually: " + input.application.id);
+    }
+  }
+
+  async function markAsSubmitted() {
+    const confirmed = window.confirm("Have you personally completed and submitted this application on the university website? AdmitOS cannot independently verify the submission.");
+    if (!confirmed) return;
+    setSubmissionState("saving");
+    try {
+      const response = await fetch(`/api/applications/${encodeURIComponent(input.application.id)}`, {
+        method: "PATCH",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ status: "Submitted" }),
+      });
+      if (!response.ok) throw new Error("The application status could not be updated.");
+      setSubmissionState("saved");
+    } catch {
+      setSubmissionState("error");
     }
   }
 
@@ -520,6 +548,11 @@ function ApplicationCopilotCase({
               {readiness.status === "READY_FOR_SUBMISSION" ? <CircleCheck size={16} aria-hidden="true" /> : <CircleAlert size={16} aria-hidden="true" />}
               <span>{readiness.status === "READY_FOR_SUBMISSION" ? "Ready for your final confirmation" : "Review or complete the items above"}</span>
             </div>
+            {dataSource === "DATABASE" && (
+              <button className="copilot-back-link" type="button" onClick={() => void copyApplicationId()}>
+                {applicationIdCopied ? "Application ID copied" : "Copy application ID for Portal Bridge"}
+              </button>
+            )}
             {officialPortal?.sourceUrl ? (
               <>
                 <button className="secondary-button" type="button" onClick={() => void preparePortalHandoff()} disabled={portalHandoffLoading || dataSource !== "DATABASE"}>
@@ -543,6 +576,15 @@ function ApplicationCopilotCase({
                 ))}
                 {portalHandoff.instructions.map((instruction) => <p className="copilot-panel-note" key={instruction}>{instruction}</p>)}
                 <a className="secondary-button" href={portalHandoff.portal.url} target="_blank" rel="noreferrer">Continue to official portal <ArrowUpRight size={14} aria-hidden="true" /></a>
+              </div>
+            )}
+            {readiness.status === "READY_FOR_SUBMISSION" && dataSource === "DATABASE" && (
+              <div className="copilot-submission-confirmation">
+                <button className="secondary-button" type="button" onClick={() => void markAsSubmitted()} disabled={submissionState === "saving" || submissionState === "saved"}>
+                  {submissionState === "saving" ? "Updating status…" : submissionState === "saved" ? "Marked as submitted" : "I submitted on the university website"}
+                </button>
+                {submissionState === "error" && <p role="alert">Could not update the application status. Please try again.</p>}
+                {submissionState === "saved" && <p role="status">Marked as Submitted based on your confirmation. This is a student-reported status, not an independently verified receipt.</p>}
               </div>
             )}
             <p>AdmitOS prepares a secure, student-controlled handoff. It does not log in, bypass portal controls, upload documents, pay fees, or submit the application. Never share your university password or OTP with an AI assistant.</p>

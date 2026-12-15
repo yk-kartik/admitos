@@ -11,13 +11,13 @@ AdmitOS is a student workspace for global university discovery, admissions resea
 - University-specific admissions research is requested on demand through Gemini with Google Search grounding. The UI displays returned sources and search suggestions. Students must verify critical dates, fees, eligibility, and portal instructions against the official university source.
 - Application Copilot uses Gemini to draft written answers from facts in the signed-in student's saved profile. Drafts are labelled for human review and do not constitute an eligibility decision or an application submission.
 - The JEV assessment path uses Gemini only to compare explicit student fields with current authoritative evidence. It returns `NEEDS_REVIEW` or `UNKNOWN` when evidence is not authoritative; it does not predict admission outcomes.
-- For a university with a verified HTTPS application portal, Copilot can prepare an authenticated student-controlled handoff. It shows mapped values for review and lets the student copy them into the official portal. AdmitOS does not collect portal passwords/OTPs, bypass CAPTCHA, pay fees, or submit forms.
+- For a university with a verified HTTPS application portal, Copilot can prepare an authenticated student-controlled handoff. The optional Chrome/Edge Portal Bridge extension can fill clearly matched visible text fields after the student reviews and selects each mapping. It never fills credentials, OTPs, CAPTCHA, file uploads, or payment fields, and never submits forms. See `browser-extension/README.md` for installation.
 
 ## Data integrity and limitations
 
 - Seeded illustrative university, scholarship, application, pathway, and dashboard records have been removed from the student-facing data and empty development repositories. No fictional records should be represented as real opportunities.
 - Empty development adapters and deterministic/test fixtures remain in the codebase for development and tests. They are not verified external data and must not be presented as authoritative decisions.
-- University portal automation is not universally connected. The current handoff is a secure, user-controlled copy-and-open workflow, not automatic form filling or submission. Each portal requires its own supported integration and explicit student approval; login credentials and CAPTCHA/security controls must not be bypassed.
+- University portal automation is not universally connected. The current browser bridge provides heuristic field matching for common visible form controls; complex portals, embedded frames, custom widgets, document uploads, and portal-specific declarations still require manual handling. The student must review all values and complete final submission on the official site.
 - Only current, authoritative, verified evidence can support an admissions decision. Missing, stale, conflicting, or unverified evidence requires review.
 
 ## Development
@@ -60,5 +60,5 @@ npm run db:migrate
 - `/scholarships` - Scholarship workspace
 - `/pathways` - Transfer pathway planner
 - `/applications` - Application tracker
-- `/application-copilot` - Application preparation, Gemini writing drafts, and verified-portal handoff
+- `/application-copilot` - Application preparation, Gemini writing drafts, verified-portal handoff, and student-reported submission status
 - `/profile` - Student profile

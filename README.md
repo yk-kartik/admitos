@@ -5,7 +5,7 @@ AdmitOS is a student workspace for global university discovery, admissions resea
 ## Live data and AI integrations
 
 - The global university directory queries the live OpenAlex institution API, filtered to the education category. It supports name/country search and cursor pagination (up to 100 records per request). The education category includes universities, colleges, and other education institutions; it is not a university-only count.
-- A scheduled, resumable catalogue importer stores OpenAlex education-institution records in PostgreSQL. It imports 20 cursor pages per daily run, upserts institution identity and homepage metadata, and retains cursor/count state so imports continue across invocations. Imported records remain `unverified` and do not create admissions facts.
+- A scheduled, resumable catalogue importer stores OpenAlex education-institution records in PostgreSQL. It imports 5 cursor pages per daily run, upserts institution identity and homepage metadata, and retains cursor/count state so imports continue across invocations. Imported records remain `unverified` and do not create admissions facts.
 - OpenAlex supplies institution identity and discovery metadata such as name, ROR identifier, homepage, location, and indexed research-work count. It does not provide a complete or authoritative catalogue of courses, fees, admission requirements, scholarships, deadlines, or application portals.
 - Set `OPENALEX_API_KEY` as a server-side Vercel environment variable for authenticated cursor pagination beyond the first page. The key must be activated by verifying the OpenAlex email. Never expose it to browser code or commit it to the repository. The directory API caches public catalogue responses briefly to reduce repeated upstream usage.
 - University-specific admissions research is requested on demand through Gemini with Google Search grounding. Reports, grounding citations, model, and generation time are cached in PostgreSQL for seven days to avoid repeated searches; students must verify critical dates, fees, eligibility, and portal instructions against the official university source.
@@ -62,3 +62,8 @@ npm run db:migrate
 - `/applications` - Application tracker
 - `/application-copilot` - Application preparation, Gemini writing drafts, verified-portal handoff, and student-reported submission status
 - `/profile` - Student profile
+
+
+### OpenAlex catalogue import schedule
+
+The Vercel Hobby plan runs the catalogue sync once daily. Each run is bounded to five OpenAlex pages (up to 500 records) and persists its cursor after each page, so it resumes on the next scheduled run. The first full import can take multiple days; the directory continues to use live OpenAlex search until the initial import has completed. After initialization, searches use PostgreSQL while the daily refresh continues in the background.

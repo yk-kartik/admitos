@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useState } from "react";
 import type { University } from "@/types/domain";
 import { PageHeading } from "@/components/ui/page-heading";
+import { BudgetCalculator } from "@/components/budget-calculator";
 
 type UniversityDirectoryProps = {
   universities: University[];
@@ -99,6 +100,8 @@ export function UniversityDirectory({ universities }: UniversityDirectoryProps) 
           </select>
         </label>
       </div>
+
+      <BudgetCalculator compact />
 
       <div className="directory-results-heading">
         <div>

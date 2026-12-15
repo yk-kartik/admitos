@@ -1,4 +1,7 @@
 import { NextRequest } from "next/server";
+import { and, asc, count, eq, ilike } from "drizzle-orm";
+import { getDatabase } from "@/db/client";
+import { institutionCatalogue, institutionCatalogueSync } from "@/db/schema";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 300;
@@ -42,6 +45,59 @@ export async function GET(request: NextRequest): Promise<Response> {
 
   const apiKey = process.env.OPENALEX_API_KEY;
   if (apiKey) url.searchParams.set("api_key", apiKey);
+
+  // Once the initial import is complete, serve directory searches from the persistent
+  // catalogue. During the initial import, keep the live OpenAlex API as the fallback.
+  const database = getDatabase();
+  if (database) {
+    try {
+      const [syncState] = await database.select().from(institutionCatalogueSync)
+        .where(eq(institutionCatalogueSync.id, "openalex-education")).limit(1);
+      if (syncState?.completed) {
+        const filters = [];
+        if (search) filters.push(ilike(institutionCatalogue.displayName, `%${search.replace(/[\\%_]/g, "\\  const apiKey = process.env.OPENALEX_API_KEY;
+  if (apiKey) url.searchParams.set("api_key", apiKey);
+
+  try {")}%`));
+        if (country) filters.push(eq(institutionCatalogue.countryCode, country));
+        const where = filters.length ? and(...filters) : undefined;
+        const [countRow] = await database.select({ value: count() }).from(institutionCatalogue).where(where);
+        const total = Number(countRow?.value ?? 0);
+        const offsetMatch = cursor.match(/^db:(\\d+)$/);
+        const offset = cursor === "*" ? 0 : offsetMatch ? Math.min(Number(offsetMatch[1]), total) : 0;
+        const rows = await database.select().from(institutionCatalogue)
+          .where(where)
+          .orderBy(asc(institutionCatalogue.displayName))
+          .limit(perPage)
+          .offset(offset);
+        const data = rows.map((item) => ({
+          id: `https://openalex.org/${item.openalexId}`,
+          name: item.displayName,
+          ror: item.ror,
+          website: item.homepageUrl,
+          countryCode: item.countryCode,
+          city: item.city,
+          region: null,
+          country: item.country,
+          type: item.institutionType,
+          worksCount: item.worksCount,
+          updatedAt: item.openalexUpdatedAt,
+          source: "Persistent OpenAlex institution catalogue",
+        }));
+        const nextOffset = offset + rows.length;
+        return json({
+          data,
+          total,
+          nextCursor: nextOffset < total ? `db:${nextOffset}` : null,
+          source: "Persistent OpenAlex institution registry (education category; based on ROR)",
+          hasApiKey: Boolean(apiKey),
+          catalogue: { complete: true, importedCount: syncState.importedCount, lastSyncedAt: syncState.lastSyncedAt?.toISOString() ?? null },
+        });
+      }
+    } catch {
+      // Keep the live source available if the persistent catalogue is not migrated yet.
+    }
+  }
 
   try {
     const upstream = await fetch(url, {

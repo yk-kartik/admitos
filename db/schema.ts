@@ -540,3 +540,15 @@ export const communitySubmissions = pgTable("community_submissions", {
   index("community_submissions_created_idx").on(table.createdAt),
 ]);
 
+
+
+/** Persistent progress for the resumable OpenAlex education-institution import. */
+export const institutionCatalogueSync = pgTable("institution_catalogue_sync", {
+  id: text("id").primaryKey(),
+  cursor: text("cursor"),
+  totalCount: integer("total_count").notNull().default(0),
+  importedCount: integer("imported_count").notNull().default(0),
+  completed: boolean("completed").notNull().default(false),
+  lastSyncedAt: timestamp("last_synced_at", { withTimezone: true }),
+  updatedAt: updatedAt(),
+});

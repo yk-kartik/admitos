@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { and, eq } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { NextRequest } from "next/server";
 import { GoogleGenAI } from "@google/genai";
 import { getAuthenticatedIdentity } from "@/lib/auth";

@@ -800,8 +800,8 @@ test("an unknown university produces no invented source or evidence", async () =
   assert.deepEqual(await retriever.retrieve(evidenceRequest("unknown-university")), []);
 });
 
-test("university seeds expose mock profiles without fabricated admissions facts", () => {
-  assert.equal(universities.length, 3);
+test("university catalogue ships no mock profiles or fabricated admissions facts", () => {
+  assert.deepEqual(universities, []);
   for (const university of universities) {
     assert.equal(university.source.verificationStatus, "mock");
     assert.equal(university.source.sourceUrl, null);

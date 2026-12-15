@@ -35,7 +35,7 @@ export function Sidebar({ activePath, mobileOpen, onNavigate, initialUser }: Sid
       <nav className="primary-nav" aria-label="Workspace navigation">
         {[
           { title: "OVERVIEW", hrefs: ["/dashboard", "/ai-advisor"] },
-          { title: "ADMISSIONS", hrefs: ["/universities", "/scholarships", "/pathways", "/applications", "/application-copilot"] },
+          { title: "ADMISSIONS", hrefs: ["/universities", "/budget", "/scholarships", "/pathways", "/applications", "/application-copilot"] },
           { title: "OPPORTUNITIES & LIFE", hrefs: ["/opportunities", "/life", "/community"] },
           { title: "ADMITOS TOOLS", hrefs: ["/mail", "/mail/agent"] },
           { title: "ACCOUNT", hrefs: ["/profile"] },

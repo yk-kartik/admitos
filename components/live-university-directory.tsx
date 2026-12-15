@@ -1,4 +1,3 @@
-import "@/app/live-university-directory.css";
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -21,7 +20,9 @@ type Institution = {
   source: string;
 };
 
-type ResearchResult = { report: string; citations: { title: string; url: string }[]; searchSuggestions: string[]; model: string; generatedAt: string };\n\ntype SearchResponse = {
+type ResearchResult = { report: string; citations: { title: string; url: string }[]; searchSuggestions: string[]; model: string; generatedAt: string };
+
+type SearchResponse = {
   data?: Institution[];
   total?: number | null;
   nextCursor?: string | null;
@@ -43,7 +44,10 @@ export function LiveUniversityDirectory() {
   const [hasApiKey, setHasApiKey] = useState(false);
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
-  const [error, setError] = useState("");\n  const [researchingId, setResearchingId] = useState("");\n  const [researchResults, setResearchResults] = useState<Record<string, ResearchResult>>({});\n  const [researchErrors, setResearchErrors] = useState<Record<string, string>>({});
+  const [error, setError] = useState("");
+  const [researchingId, setResearchingId] = useState("");
+  const [researchResults, setResearchResults] = useState<Record<string, ResearchResult>>({});
+  const [researchErrors, setResearchErrors] = useState<Record<string, string>>({});
 
   const load = useCallback(async (cursor: string, append: boolean, signal?: AbortSignal) => {
     if (append) setLoadingMore(true);
@@ -129,7 +133,7 @@ export function LiveUniversityDirectory() {
       <form className="directory-toolbar" onSubmit={submitSearch}>
         <label className="directory-search">
           <Search size={16} aria-hidden="true" />
-          <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search 25,000+ universities and colleges" aria-label="Search universities" />
+          <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search universities and colleges worldwide" aria-label="Search universities" />
         </label>
         <label className="select-control">
           <span>Country</span>
@@ -199,7 +203,7 @@ export function LiveUniversityDirectory() {
           <button className="secondary-button" type="button" disabled={loadingMore} onClick={() => void load(nextCursor, true)}>
             {loadingMore ? "Loading more…" : "Load more institutions"}
           </button>
-          {!hasApiKey && <span>To page beyond OpenAlex's first 10,000 records, configure a free OPENALEX_API_KEY.</span>}
+          {!hasApiKey && <span>To load additional pages from OpenAlex, configure a free OPENALEX_API_KEY.</span>}
         </div>
       )}
 

@@ -5,6 +5,7 @@ import { headers } from "next/headers";
 import { getAuthenticatedIdentity } from "@/lib/auth";
 import { siteMetadata } from "@/lib/site-metadata";
 import "./globals.css";
+import "./dark-theme-overrides.css";
 
 export const metadata = siteMetadata;
 

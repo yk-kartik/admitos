@@ -22,7 +22,7 @@ export async function GET(request: NextRequest): Promise<Response> {
   if (country && !/^[A-Z]{2}$/.test(country)) {
     return json({ error: "Country must be a two-letter ISO country code." }, 400);
   }
-  if (cursor.length > 2048 || !/^(\*|https?:\/\/|[A-Za-z0-9_+\/=.-])/.test(cursor)) {
+  if (cursor.length > 2048 || /[\u0000-\u001f]/.test(cursor)) {
     return json({ error: "Invalid pagination cursor." }, 400);
   }
 
@@ -49,7 +49,7 @@ export async function GET(request: NextRequest): Promise<Response> {
     if (!upstream.ok) {
       if (upstream.status === 401 || upstream.status === 403) {
         return json({
-          error: "OpenAlex pagination needs an activated API key. Add OPENALEX_API_KEY to the server environment to unlock the full 25,000+ catalogue.",
+          error: "OpenAlex pagination needs an activated API key. Add OPENALEX_API_KEY to the server environment to unlock the full paginated education-institution catalogue.",
           code: "OPENALEX_KEY_REQUIRED",
         }, 503);
       }

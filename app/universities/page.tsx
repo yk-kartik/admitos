@@ -1,14 +1,12 @@
-import { UniversityDirectory } from "@/components/university-directory";
-
-import { universities } from "@/data/universities";
+import { LiveUniversityDirectory } from "@/components/live-university-directory";
 import { publicPageMetadata } from "@/lib/site-metadata";
 
 export const metadata = publicPageMetadata(
   "/universities",
   "Universities",
-  "Explore university programs, admissions requirements, and source-backed details in AdmitOS.",
+  "Search a live global directory of universities and education institutions in AdmitOS.",
 );
 
 export default function UniversitiesPage() {
-  return <UniversityDirectory universities={universities} />;
+  return <LiveUniversityDirectory />;
 }

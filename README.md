@@ -5,16 +5,19 @@ AdmitOS is a student workspace for global university discovery, admissions resea
 ## Live data and AI integrations
 
 - The global university directory queries the live OpenAlex institution API, filtered to the education category. It supports name/country search and cursor pagination (up to 100 records per request). The education category includes universities, colleges, and other education institutions; it is not a university-only count.
+- A scheduled, resumable catalogue importer stores OpenAlex education-institution records in PostgreSQL. It imports 20 cursor pages per hourly run, upserts institution identity and homepage metadata, and retains cursor/count state so imports continue across invocations. Imported records remain `unverified` and do not create admissions facts.
 - OpenAlex supplies institution identity and discovery metadata such as name, ROR identifier, homepage, location, and indexed research-work count. It does not provide a complete or authoritative catalogue of courses, fees, admission requirements, scholarships, deadlines, or application portals.
 - Set `OPENALEX_API_KEY` as a server-side Vercel environment variable for authenticated cursor pagination beyond the first page. The key must be activated by verifying the OpenAlex email. Never expose it to browser code or commit it to the repository. The directory API caches public catalogue responses briefly to reduce repeated upstream usage.
 - University-specific admissions research is requested on demand through Gemini with Google Search grounding. The UI displays returned sources and search suggestions. Students must verify critical dates, fees, eligibility, and portal instructions against the official university source.
 - Application Copilot uses Gemini to draft written answers from facts in the signed-in student's saved profile. Drafts are labelled for human review and do not constitute an eligibility decision or an application submission.
+- The JEV assessment path uses Gemini only to compare explicit student fields with current authoritative evidence. It returns `NEEDS_REVIEW` or `UNKNOWN` when evidence is not authoritative; it does not predict admission outcomes.
+- For a university with a verified HTTPS application portal, Copilot can prepare an authenticated student-controlled handoff. It shows mapped values for review and lets the student copy them into the official portal. AdmitOS does not collect portal passwords/OTPs, bypass CAPTCHA, pay fees, or submit forms.
 
 ## Data integrity and limitations
 
 - Seeded illustrative university, scholarship, application, pathway, and dashboard records have been removed from the student-facing data and empty development repositories. No fictional records should be represented as real opportunities.
 - Empty development adapters and deterministic/test fixtures remain in the codebase for development and tests. They are not verified external data and must not be presented as authoritative decisions.
-- University portal automation is not universally connected. A verified portal link is not the same as form autofill or submission. Each portal requires a supported integration and explicit student approval; login credentials and CAPTCHA/security controls must not be bypassed.
+- University portal automation is not universally connected. The current handoff is a secure, user-controlled copy-and-open workflow, not automatic form filling or submission. Each portal requires its own supported integration and explicit student approval; login credentials and CAPTCHA/security controls must not be bypassed.
 - Only current, authoritative, verified evidence can support an admissions decision. Missing, stale, conflicting, or unverified evidence requires review.
 
 ## Development
@@ -41,9 +44,9 @@ The persistence layer uses Drizzle ORM with PostgreSQL (`postgres` driver). The 
 
 Database-backed profile, application, and Copilot access requires an authenticated Better Auth session. Profile ownership comes from the server-side session identity; legacy profile rows remain unowned until explicitly associated and are never assigned to a new account automatically. The editable profile API accepts only supported profile fields and ignores client-supplied identity and ownership fields. Profile, application, and Copilot JSON writes are bounded. Connection/query failures return an unavailable response rather than silently substituting mock data.
 
-Authentication requires PostgreSQL and `BETTER_AUTH_SECRET` in the process environment. For deployments outside Codespaces, configure `BETTER_AUTH_URL` to the exact public application origin, including scheme and host but no path. Never set a wildcard or arbitrary trusted origin, and do not commit `BETTER_AUTH_SECRET`, database credentials, Gemini keys, or OpenAlex keys.
+Authentication requires PostgreSQL and `BETTER_AUTH_SECRET` in the process environment. For deployments outside Codespaces, configure `BETTER_AUTH_URL` to the exact public application origin, including scheme and host but no path. Never set a wildcard or arbitrary trusted origin, and do not commit `BETTER_AUTH_SECRET`, database credentials, Gemini keys, OpenAlex keys, or `CRON_SECRET`. Production catalogue sync requires encrypted `CRON_SECRET` and `OPENALEX_API_KEY` environment variables. Vercel Cron invokes `/api/universities/sync` hourly using the `Authorization: Bearer <CRON_SECRET>` header.
 
-Migrations are stored in `drizzle/`. To generate or apply migrations, configure `DATABASE_URL` in the process environment, then run:
+Migrations are stored in `drizzle/`. The OpenAlex catalogue sync adds `drizzle/0006_institution_catalogue_sync.sql`. Configure `DATABASE_URL` in the process environment, then run:
 
 ```bash
 npm run db:generate
@@ -57,5 +60,5 @@ npm run db:migrate
 - `/scholarships` - Scholarship workspace
 - `/pathways` - Transfer pathway planner
 - `/applications` - Application tracker
-- `/application-copilot` - Application preparation and Gemini writing drafts
+- `/application-copilot` - Application preparation, Gemini writing drafts, and verified-portal handoff
 - `/profile` - Student profile

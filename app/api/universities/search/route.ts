@@ -33,12 +33,29 @@ export async function GET(request: NextRequest): Promise<Response> {
   let database: ReturnType<typeof getDatabase> = null;
   try { database = getDatabase(); } catch { database = null; }
 
+  let catalogue: {
+    initialized: boolean;
+    completed: boolean;
+    importedCount: number;
+    totalCount: number;
+    lastSyncedAt: string | null;
+  } | null = null;
+
   // Once the initial import is complete, serve directory searches from PostgreSQL.
   // During the initial import or if the DB is unavailable, use the live OpenAlex API.
   if (database) {
     try {
       const [syncState] = await database.select().from(institutionCatalogueSync)
         .where(eq(institutionCatalogueSync.id, "openalex-education")).limit(1);
+      if (syncState) {
+        catalogue = {
+          initialized: syncState.initialized,
+          completed: syncState.completed,
+          importedCount: syncState.importedCount,
+          totalCount: syncState.totalCount,
+          lastSyncedAt: syncState.lastSyncedAt?.toISOString() ?? null,
+        };
+      }
       if (syncState?.initialized) {
         const conditions: SQL[] = [];
         if (search) conditions.push(ilike(institutionCatalogue.displayName, "%" + search + "%"));
@@ -74,12 +91,7 @@ export async function GET(request: NextRequest): Promise<Response> {
           nextCursor: nextOffset < total ? "db:" + nextOffset : null,
           source: "Persistent OpenAlex institution registry (education category; based on ROR)",
           hasApiKey: Boolean(apiKey),
-          catalogue: {
-            complete: true,
-            refreshInProgress: !syncState.completed,
-            importedCount: syncState.importedCount,
-            lastSyncedAt: syncState.lastSyncedAt?.toISOString() ?? null,
-          },
+          catalogue,
         });
       }
     } catch {
@@ -169,6 +181,7 @@ export async function GET(request: NextRequest): Promise<Response> {
       nextCursor: payload.meta?.next_cursor ?? null,
       source: "OpenAlex institution registry (education category; based on ROR)",
       hasApiKey: Boolean(apiKey),
+      catalogue,
     });
   } catch {
     return json({ error: "Could not reach the live university catalogue. Please try again.", code: "CATALOGUE_UNAVAILABLE" }, 503, { "Cache-Control": "no-store" });

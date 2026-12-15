@@ -552,3 +552,25 @@ export const institutionCatalogueSync = pgTable("institution_catalogue_sync", {
   lastSyncedAt: timestamp("last_synced_at", { withTimezone: true }),
   updatedAt: updatedAt(),
 });
+
+
+/** Normalized OpenAlex institution catalogue, kept separate from curated admissions records. */
+export const institutionCatalogue = pgTable("institution_catalogue", {
+  openalexId: text("openalex_id").primaryKey(),
+  displayName: text("display_name").notNull(),
+  ror: text("ror"),
+  homepageUrl: text("homepage_url"),
+  countryCode: text("country_code"),
+  country: text("country"),
+  city: text("city"),
+  institutionType: text("institution_type").notNull().default("education"),
+  worksCount: integer("works_count"),
+  openalexUpdatedAt: text("openalex_updated_at"),
+  lastSyncedAt: timestamp("last_synced_at", { withTimezone: true }).notNull().defaultNow(),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+}, (table) => [
+  index("institution_catalogue_name_idx").on(table.displayName),
+  index("institution_catalogue_country_idx").on(table.countryCode),
+]);
+

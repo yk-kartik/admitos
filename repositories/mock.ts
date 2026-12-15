@@ -8,7 +8,7 @@ import type {
   UniversityRepository,
 } from "./contracts.ts";
 import { emptyStudentProfile } from "../data/profile.ts";
-import { calculateProfileCompletion } from "./utils/profile.ts";
+import { calculateProfileCompletion } from "../utils/profile.ts";
 
 /**
  * Empty development adapters only. Never seed fictional universities, awards,

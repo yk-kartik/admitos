@@ -28,7 +28,7 @@ function generationPrompt(request: GenerationRequest): string {
       "Do not claim the student did anything that is not explicitly in the facts.",
       "If the facts are insufficient, write a short draft and clearly identify what the student needs to add rather than inventing it.",
       "Keep the student's meaning. Do not expose private profile data unrelated to the prompt.",
-    ].join("\\n");
+    ].join("\n");
   }
 
   if (request.context.guidanceMode === "general_planning") {

@@ -87,6 +87,12 @@ export function BudgetCalculator({ compact = false }: Props) {
     : null;
   const durationYears = parseDurationYears(program?.duration);
 
+  useEffect(() => {
+    if (!verifiedTuition) return;
+    setCosts((current) => ({ ...current, tuition: String(verifiedTuition.amount) }));
+    setCurrency(verifiedTuition.currency);
+  }, [verifiedTuition?.amount, verifiedTuition?.currency]);
+
   const refreshRates = useCallback(async () => {
     setLoading(true);
     setRateError("");

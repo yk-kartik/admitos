@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ArrowUpRight, Building2, Globe2, LoaderCircle, Search } from "lucide-react";
+import { ArrowUpRight, Building2, Globe2, LoaderCircle, Search, Sparkles } from "lucide-react";
 import { PageHeading } from "@/components/ui/page-heading";
 import { BudgetCalculator } from "@/components/budget-calculator";
 
@@ -20,7 +20,7 @@ type Institution = {
   source: string;
 };
 
-type SearchResponse = {
+type ResearchResult = { report: string; citations: { title: string; url: string }[]; searchSuggestions: string[]; model: string; generatedAt: string };\n\ntype SearchResponse = {
   data?: Institution[];
   total?: number | null;
   nextCursor?: string | null;
@@ -42,7 +42,7 @@ export function LiveUniversityDirectory() {
   const [hasApiKey, setHasApiKey] = useState(false);
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useState("");\n  const [researchingId, setResearchingId] = useState("");\n  const [researchResults, setResearchResults] = useState<Record<string, ResearchResult>>({});\n  const [researchErrors, setResearchErrors] = useState<Record<string, string>>({});
 
   const load = useCallback(async (cursor: string, append: boolean, signal?: AbortSignal) => {
     if (append) setLoadingMore(true);
@@ -91,6 +91,25 @@ export function LiveUniversityDirectory() {
     ["NZ", "New Zealand"],
     ["SG", "Singapore"],
   ], []);
+
+  async function researchInstitution(institution: Institution) {
+    setResearchingId(institution.id);
+    setResearchErrors((current) => ({ ...current, [institution.id]: "" }));
+    try {
+      const response = await fetch("/api/universities/research", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ name: institution.name, country: institution.country, website: institution.website }),
+      });
+      const payload = await response.json() as { data?: ResearchResult; error?: string };
+      if (!response.ok || !payload.data) throw new Error(payload.error ?? "Research could not be completed.");
+      setResearchResults((current) => ({ ...current, [institution.id]: payload.data! }));
+    } catch (caught) {
+      setResearchErrors((current) => ({ ...current, [institution.id]: caught instanceof Error ? caught.message : "Research failed." }));
+    } finally {
+      setResearchingId("");
+    }
+  }
 
   function submitSearch(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -150,7 +169,23 @@ export function LiveUniversityDirectory() {
                   <span>Updated {institution.updatedAt ?? "date unavailable"}</span>
                 </div>
               </div>
-              {institution.website ? <a className="university-card-link" href={institution.website} target="_blank" rel="noreferrer" aria-label={`Open official website for ${institution.name}`}><ArrowUpRight size={17} aria-hidden="true" /></a> : <span className="university-card-link" aria-label="Official website unavailable"><ArrowUpRight size={17} aria-hidden="true" /></span>}
+              <div className="live-university-actions">
+                {institution.website ? <a href={institution.website} target="_blank" rel="noreferrer" className="secondary-button">Official website <ArrowUpRight size={14} /></a> : null}
+                <button type="button" className="secondary-button" disabled={researchingId === institution.id} onClick={() => void researchInstitution(institution)}>
+                  {researchingId === institution.id ? <LoaderCircle size={14} className="spinning" /> : <Sparkles size={14} />}
+                  {researchingId === institution.id ? "Researching…" : "Google AI research"}
+                </button>
+              </div>
+              {researchErrors[institution.id] && <p className="error-message" role="alert">{researchErrors[institution.id]}</p>}
+              {researchResults[institution.id] && (
+                <section className="live-research-result" aria-label={`Google-grounded research for ${institution.name}`}>
+                  <div className="live-research-heading"><strong>Google-grounded admissions research</strong><span>{researchResults[institution.id].model}</span></div>
+                  <p>{researchResults[institution.id].report}</p>
+                  {researchResults[institution.id].citations.length > 0 && <div className="live-research-sources"><strong>Sources</strong>{researchResults[institution.id].citations.map((citation) => <a key={citation.url} href={citation.url} target="_blank" rel="noreferrer">{citation.title}</a>)}</div>}
+                  {researchResults[institution.id].searchSuggestions.length > 0 && <div className="live-research-suggestions"><strong>Google Search suggestions</strong>{researchResults[institution.id].searchSuggestions.map((suggestion) => <a key={suggestion} href={`https://www.google.com/search?q=${encodeURIComponent(suggestion)}`} target="_blank" rel="noreferrer">{suggestion}</a>)}</div>}
+                  <small>Generated {new Date(researchResults[institution.id].generatedAt).toLocaleString()}. Confirm critical facts on official sources before applying.</small>
+                </section>
+              )}
             </article>
           ))}
         </div>

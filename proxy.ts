@@ -33,7 +33,7 @@ async function verifyTurnstile(request: NextRequest): Promise<boolean> {
   const secret = process.env.TURNSTILE_SECRET_KEY?.trim();
   // Keep local/dev and not-yet-configured environments usable. When a secret
   // is configured, every password sign-in and email sign-up must pass review.
-  if (!secret) return true;
+  if (!secret) return process.env.NODE_ENV !== "production";
 
   let token = "";
   try {

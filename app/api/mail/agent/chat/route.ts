@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, sql } from "drizzle-orm";
 import { getAuthenticatedIdentity } from "@/lib/auth";
 import { getDatabase } from "@/db/client";
 import { mailAgentConversations, mailAgentMessages, studentProfiles } from "@/db/schema";

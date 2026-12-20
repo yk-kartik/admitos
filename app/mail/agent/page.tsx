@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, KeyboardEvent, Suspense, useEffect, useRef, useState } from "react";
+import { FormEvent, KeyboardEvent, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams, useRouter } from "next/navigation";
 import { ArrowLeft, ArrowUp, Bot, CheckCircle2, ExternalLink, LoaderCircle, Search, ShieldCheck, Sparkles, Trash2 } from "lucide-react";
@@ -111,15 +111,15 @@ function AdmitosAgentContent() {
     }).catch(() => {});
   }, []);
 
-  async function refreshUsage() {
+  const refreshUsage = useCallback(async () => {
     try {
       const response = await fetch("/api/mail/agent/chat?usage=1", { credentials: "same-origin", cache: "no-store" });
       const data = await readApiResponse(response);
       if (response.ok && data.usage) setUsage(data.usage);
     } catch {}
-  }
+  }, []);
 
-  useEffect(() => { void refreshUsage(); }, []);
+  useEffect(() => { void refreshUsage(); }, [refreshUsage]);
 
   useEffect(() => {
     fetch("/api/mail/agent/preferences", { credentials: "same-origin", cache: "no-store" })

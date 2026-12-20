@@ -22,10 +22,15 @@ export async function POST(request: Request) {
   if (!record) return Response.json({ error: "Set up your authenticator first." }, { status: 409 });
   if (record.lockedUntil && record.lockedUntil.getTime() > Date.now()) return Response.json({ error: "Too many incorrect codes. Try again after the temporary lock expires." }, { status: 429 });
   if (!verifyTotp(record.secret, code)) {
-    const next = record.failed + 1;
-    const lockedUntil = next >= 5 ? new Date(Date.now() + 10 * 60 * 1000) : null;
-    await database.execute(sql`UPDATE admin_totp SET failed_verification_count = ${next >= 5 ? 0 : next}, locked_until = ${lockedUntil} WHERE user_id = ${gate.user.id}`);
-    return Response.json({ error: next >= 5 ? "Too many incorrect codes. Try again in 10 minutes." : "That code is incorrect. Check Google Authenticator and try again." }, { status: next >= 5 ? 429 : 401 });
+    const rows = await database.execute(sql`
+      UPDATE admin_totp
+      SET failed_verification_count = CASE WHEN failed_verification_count + 1 >= 5 THEN 0 ELSE failed_verification_count + 1 END,
+          locked_until = CASE WHEN failed_verification_count + 1 >= 5 THEN now() + interval '10 minutes' ELSE locked_until END
+      WHERE user_id = ${gate.user.id}
+      RETURNING locked_until
+    `);
+    const locked = Boolean((rows as unknown as Array<{ locked_until: Date | null }>)[0]?.locked_until);
+    return Response.json({ error: locked ? "Too many incorrect codes. Try again in 10 minutes." : "That code is incorrect. Check Google Authenticator and try again." }, { status: locked ? 429 : 401 });
   }
   await database.execute(sql`UPDATE admin_totp SET enabled = true, failed_verification_count = 0, locked_until = NULL WHERE user_id = ${gate.user.id}`);
   const secure = new URL(request.url).protocol === "https:" || process.env.NODE_ENV === "production";

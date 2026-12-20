@@ -113,7 +113,7 @@ export async function POST(request: Request): Promise<Response> {
       RETURNING id, body, author_name AS "authorName", created_at AS "createdAt"
     `);
     const created = (inserted as unknown as CommentRow[])[0];
-    return Response.json({ data: created }, { status: 201 });
+    return Response.json({ data: { ...created, body: created.body.startsWith("enc:v1:") ? decryptMailSecret(created.body.slice(7)) : created.body } }, { status: 201 });
   } catch (error) {
     console.error("Community interaction write failed", error);
     return Response.json({ error: { message: "Could not save this interaction." } }, { status: 500 });

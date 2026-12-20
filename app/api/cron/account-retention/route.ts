@@ -52,7 +52,7 @@ export async function GET(request: Request) {
         COALESCE((SELECT max(s.updated_at) FROM auth_session s WHERE s.user_id = u.id), u.created_at),
         COALESCE((SELECT max(p.updated_at) FROM student_profiles p WHERE p.user_id = u.id), u.created_at),
         COALESCE((SELECT max(c.updated_at) FROM mail_agent_conversations c WHERE c.user_id = u.id), u.created_at)
-      ) < now() - (\${deleteDays - 30} * interval '1 day') AND GREATEST(u.created_at, u.updated_at,
+      ) < now() - (${deleteDays - 30} * interval '1 day') AND GREATEST(u.created_at, u.updated_at,
         COALESCE((SELECT max(s.updated_at) FROM auth_session s WHERE s.user_id = u.id), u.created_at),
         COALESCE((SELECT max(p.updated_at) FROM student_profiles p WHERE p.user_id = u.id), u.created_at),
         COALESCE((SELECT max(c.updated_at) FROM mail_agent_conversations c WHERE c.user_id = u.id), u.created_at)

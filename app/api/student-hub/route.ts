@@ -81,7 +81,7 @@ export async function GET(request: Request): Promise<Response> {
       ? await database.execute(sql`
           SELECT p.id, p.kind, p.title, p.body, p.metadata, p.created_at AS "createdAt", p.author_name AS "authorName",
             (SELECT count(*)::int FROM student_hub_reactions r WHERE r.post_id = p.id) AS "reactionCount",
-            (SELECT count(*)::int FROM student_hub_comments c WHERE c.post_id = p.id) AS "commentCount",
+            (SELECT count(*)::int FROM student_hub_comments c WHERE c.post_id = p.id AND c.moderation_status = 'approved') AS "commentCount",
             EXISTS(SELECT 1 FROM student_hub_reactions r WHERE r.post_id = p.id AND r.user_id = ${access.user.id}) AS "reactedByMe"
           FROM student_hub_items p WHERE p.kind = 'community_post' AND p.moderation_status = 'approved'
           ORDER BY p.created_at DESC LIMIT 100

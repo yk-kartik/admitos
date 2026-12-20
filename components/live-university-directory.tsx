@@ -79,6 +79,14 @@ export function LiveUniversityDirectory() {
   }, [submittedQuery, country]);
 
   useEffect(() => {
+    const initialQuery = new URLSearchParams(window.location.search).get("q")?.trim() ?? "";
+    if (initialQuery) {
+      setQuery(initialQuery);
+      setSubmittedQuery(initialQuery);
+    }
+  }, []);
+
+  useEffect(() => {
     const controller = new AbortController();
     void load("*", false, controller.signal);
     return () => controller.abort();

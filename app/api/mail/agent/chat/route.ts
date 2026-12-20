@@ -12,6 +12,7 @@ type GeminiInteraction = {
   error?: { message?: string };
   output_text?: string;
   steps?: { type?: string; content?: GeminiPart[] }[];
+  usage?: { total_input_tokens?: number; total_output_tokens?: number; total_tokens?: number; input_tokens?: number; output_tokens?: number };
 };
 
 function citationsFrom(data: GeminiInteraction) {
@@ -115,6 +116,30 @@ export async function POST(request: Request) {
   if (!limit.allowed) return rateLimitResponse(limit);
   const db = getDatabase();
   if (!db) return Response.json({ error: "Database unavailable." }, { status: 503 });
+  await db.execute(sql`
+    CREATE TABLE IF NOT EXISTS mail_agent_token_usage (
+      user_id text NOT NULL REFERENCES auth_user(id) ON DELETE CASCADE,
+      month_start date NOT NULL,
+      input_tokens integer NOT NULL DEFAULT 0,
+      output_tokens integer NOT NULL DEFAULT 0,
+      request_count integer NOT NULL DEFAULT 0,
+      estimated_requests integer NOT NULL DEFAULT 0,
+      updated_at timestamptz NOT NULL DEFAULT now(),
+      PRIMARY KEY (user_id, month_start)
+    )
+  `);
+  const configuredLimit = Number(process.env.ADMITOS_AI_MONTHLY_TOKEN_LIMIT || 1000000);
+  const monthlyLimit = Number.isSafeInteger(configuredLimit) && configuredLimit > 0 ? configuredLimit : 1000000;
+  const usageRows = await db.execute(sql`
+    SELECT COALESCE(input_tokens + output_tokens, 0)::int AS "usedTokens"
+    FROM mail_agent_token_usage
+    WHERE user_id = ${auth.user.id} AND month_start = date_trunc('month', now())::date
+    LIMIT 1
+  `);
+  const usedTokens = Number((usageRows as unknown as Array<{ usedTokens: number }>)[0]?.usedTokens || 0);
+  if (usedTokens >= monthlyLimit) {
+    return Response.json({ error: "Your monthly AdmitOS AI token allowance has been used. It resets at the start of next month.", usage: { usedTokens, monthlyLimit, remainingTokens: 0 } }, { status: 429 });
+  }
 
   const body = await request.json().catch(() => null) as { message?: string; conversationId?: string; createNewChat?: boolean } | null;
   if (body?.createNewChat === true) {
@@ -215,6 +240,20 @@ export async function POST(request: Request) {
     const reply = textFrom(data);
     if (!reply) return Response.json({ error: "The AI Agent returned an empty response. Please try again." }, { status: 502 });
     const citations = citationsFrom(data);
+    const inputTokens = Math.max(0, Number(data.usage?.total_input_tokens ?? data.usage?.input_tokens ?? Math.ceil(prompt.length / 4)) || 0);
+    const outputTokens = Math.max(0, Number(data.usage?.total_output_tokens ?? data.usage?.output_tokens ?? Math.ceil(reply.length / 4)) || 0);
+    const estimated = data.usage?.total_input_tokens === undefined && data.usage?.input_tokens === undefined;
+    await db.execute(sql`
+      INSERT INTO mail_agent_token_usage (user_id, month_start, input_tokens, output_tokens, request_count, estimated_requests, updated_at)
+      VALUES (${auth.user.id}, date_trunc('month', now())::date, ${inputTokens}, ${outputTokens}, 1, ${estimated ? 1 : 0}, now())
+      ON CONFLICT (user_id, month_start) DO UPDATE SET
+        input_tokens = mail_agent_token_usage.input_tokens + EXCLUDED.input_tokens,
+        output_tokens = mail_agent_token_usage.output_tokens + EXCLUDED.output_tokens,
+        request_count = mail_agent_token_usage.request_count + 1,
+        estimated_requests = mail_agent_token_usage.estimated_requests + EXCLUDED.estimated_requests,
+        updated_at = now()
+    `);
+    const totalUsed = usedTokens + inputTokens + outputTokens;
     const [saved] = await db.insert(mailAgentMessages).values({
       id: randomUUID(),
       conversationId: conversation.id,
@@ -226,6 +265,7 @@ export async function POST(request: Request) {
     return Response.json({
       conversation: { id: conversation.id, title: conversation.title },
       message: { id: saved.id, role: saved.role, content: reply, citations, createdAt: saved.createdAt },
+      usage: { usedTokens: totalUsed, monthlyLimit, remainingTokens: Math.max(0, monthlyLimit - totalUsed), estimated },
     });
   } catch {
     return Response.json({ error: "The AI Agent is temporarily unavailable. Your message has been saved; please retry." }, { status: 502 });

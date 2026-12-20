@@ -229,8 +229,9 @@ export function CommunityWorkspace() {
     if (!title.trim() || body.trim().length < 10 || saving) return;
     setSaving(true); setMessage("");
     try {
-      const created = await createItem({ kind: "community_post", title: title.trim(), body: body.trim() });
-      setItems((current) => [created, ...current]); setTitle(""); setBody("");
+      await createItem({ kind: "community_post", title: title.trim(), body: body.trim() });
+      setTitle(""); setBody("");
+      setMessage("Your post was submitted for admin review. It will appear in the community after approval.");
     } catch (reason) { setMessage(reason instanceof Error ? reason.message : "Could not publish your post."); }
     finally { setSaving(false); }
   }
@@ -243,7 +244,7 @@ export function CommunityWorkspace() {
           <input value={title} onChange={(event) => setTitle(event.target.value)} placeholder="Give your post a title" maxLength={120} required />
           <textarea value={body} onChange={(event) => setBody(event.target.value)} placeholder="Ask a question, share a useful resource, or tell students what you have learned…" rows={4} maxLength={2500} required />
           {message && <p className={styles.notice} role="alert">{message}</p>}
-          <div className={styles.formFooter}><span>{body.length}/2500 characters · Be respectful and don't share private information.</span><button className={styles.primaryButton} disabled={saving || !title.trim() || body.trim().length < 10}>{saving ? "Posting…" : "Publish post"} <Send size={15}/></button></div>
+          <div className={styles.formFooter}><span>{body.length}/2500 characters · Be respectful and don't share private information.</span><button className={styles.primaryButton} disabled={saving || !title.trim() || body.trim().length < 10}>{saving ? "Submitting…" : "Submit for review"} <Send size={15}/></button></div>
         </form>
       </section>
       <section className={styles.feed}>

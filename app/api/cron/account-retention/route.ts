@@ -61,7 +61,7 @@ export async function GET(request: Request) {
     `);
     for (const user of warningRows as unknown as InactiveUser[]) {
       const inactiveDays = Math.floor((Date.now() - new Date(user.lastActivity).getTime()) / 86400000);
-      const warning = warnings.find((item) => inactiveDays >= item.days && inactiveDays < item.days + 1);
+      const warning = warnings.filter((item) => inactiveDays >= item.days).pop();
       if (!warning) continue;
       const claim = await database.execute(sql`INSERT INTO account_retention_notices (user_id, notice_type, last_activity_at) VALUES (${user.id}, ${warning.type}, ${user.lastActivity}) ON CONFLICT (user_id, notice_type, last_activity_at) DO NOTHING RETURNING id`);
       if (!(claim as unknown[]).length) continue;

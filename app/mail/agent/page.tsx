@@ -39,6 +39,8 @@ function AdmitosAgentContent() {
   const [sending, setSending] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [clearingHistory, setClearingHistory] = useState(false);
+  const [retentionDays, setRetentionDays] = useState(90);
+  const [retentionSaving, setRetentionSaving] = useState(false);
   const [error, setError] = useState("");
   const endRef = useRef<HTMLDivElement>(null);
 
@@ -105,6 +107,26 @@ function AdmitosAgentContent() {
       setConversations(data.conversations ?? []);
     }).catch(() => {});
   }, []);
+
+  useEffect(() => {
+    fetch("/api/mail/agent/preferences", { credentials: "same-origin", cache: "no-store" })
+      .then(readApiResponse)
+      .then((data) => { if ([7, 30, 90, 180, 365].includes(Number(data.retentionDays))) setRetentionDays(Number(data.retentionDays)); })
+      .catch(() => {});
+  }, []);
+
+  async function saveRetention(days: number) {
+    setRetentionDays(days);
+    setRetentionSaving(true);
+    setError("");
+    try {
+      const response = await fetch("/api/mail/agent/preferences", { method: "PUT", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ retentionDays: days }) });
+      const data = await readApiResponse(response);
+      if (!response.ok) throw new Error(data.error ?? "Could not save chat retention.");
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Could not save chat retention.");
+    } finally { setRetentionSaving(false); }
+  }
 
   async function deleteConversation(item: Conversation) {
     if (!window.confirm("Delete this conversation and its messages?")) return;
@@ -233,7 +255,8 @@ function AdmitosAgentContent() {
       <section className="rounded-2xl border border-slate-200 bg-white p-3 shadow-sm">
         <div className="mb-2 flex items-center justify-between">
           <div><h2 className="text-sm font-semibold text-slate-800">Chat history</h2><p className="mt-1 text-[11px] text-slate-500">{conversations.length}/10 saved chats · delete one to make room</p></div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <label className="flex items-center gap-2 rounded-lg border border-slate-200 px-2 py-2 text-xs text-slate-600"><span>Keep chats</span><select aria-label="Chat retention period" value={retentionDays} disabled={retentionSaving} onChange={(event) => void saveRetention(Number(event.target.value))} className="max-w-28 bg-transparent font-semibold text-slate-800 outline-none"><option value={7}>7 days</option><option value={30}>1 month</option><option value={90}>3 months</option><option value={180}>6 months</option><option value={365}>1 year</option></select></label>
             <button type="button" onClick={() => void clearHistory()} disabled={!conversations.length || clearingHistory} className="rounded-lg border border-rose-200 px-3 py-2 text-xs font-semibold text-rose-600 disabled:opacity-40">{clearingHistory ? "Clearing…" : "Clear history"}</button>
             <button type="button" onClick={createNewChat} disabled={conversations.length >= 10 || loading} title={conversations.length >= 10 ? "Delete a conversation before creating another" : "Create a new chat"} className="rounded-lg bg-indigo-600 px-3 py-2 text-xs font-semibold text-white disabled:cursor-not-allowed disabled:opacity-40">+ New chat</button>
           </div>

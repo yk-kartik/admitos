@@ -40,8 +40,38 @@ export async function GET(request: Request) {
       ) < now() - (${deleteDays} * interval '1 day')
       ORDER BY u.created_at ASC LIMIT 500
     `);
-    const users = rows as unknown as InactiveUser[];
-    for (const user of users) { await database.execute(sql`DELETE FROM auth_user WHERE id = ${user.id}`); accountsDeleted += 1; }
+    for (const user of rows as unknown as InactiveUser[]) {
+      const finalNoticeRows = await database.execute(sql`
+        SELECT sent_at AS "sentAt" FROM account_retention_notices
+        WHERE user_id = ${user.id} AND notice_type = '3_day' AND last_activity_at = ${user.lastActivity}
+        LIMIT 1
+      `);
+      const finalNotice = (finalNoticeRows as unknown as Array<{ sentAt: string }>)[0];
+      if (!finalNotice) {
+        const claim = await database.execute(sql`
+          INSERT INTO account_retention_notices (user_id, notice_type, last_activity_at)
+          VALUES (${user.id}, '3_day', ${user.lastActivity})
+          ON CONFLICT (user_id, notice_type, last_activity_at) DO NOTHING RETURNING id
+        `);
+        if (!(claim as unknown[]).length) continue;
+        const finalEmail = await fetch("https://api.resend.com/emails", {
+          method: "POST",
+          headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
+          body: JSON.stringify({ from, to: [user.email], subject: "Final reminder: keep your AdmitOS account", text: "Hello " + (user.name || "there") + ",\n\nYour AdmitOS account has been inactive for at least " + deleteDays + " days. Your account and its saved data are scheduled for deletion in 3 days. Sign in at " + origin + "/sign-in to keep your account.\n\nThis is your final automated reminder." }),
+          cache: "no-store", signal: AbortSignal.timeout(10000),
+        });
+        if (!finalEmail.ok) {
+          await database.execute(sql`DELETE FROM account_retention_notices WHERE user_id = ${user.id} AND notice_type = '3_day' AND last_activity_at = ${user.lastActivity}`);
+          console.error("Final account-retention warning failed", { userId: user.id, status: finalEmail.status });
+          continue;
+        }
+        warningsSent += 1;
+        continue;
+      }
+      if (Date.now() - new Date(finalNotice.sentAt).getTime() < 3 * 86400000) continue;
+      await database.execute(sql`DELETE FROM auth_user WHERE id = ${user.id}`);
+      accountsDeleted += 1;
+    }
     const warningRows = await database.execute(sql`
       SELECT u.id, u.email, u.name, GREATEST(u.created_at, u.updated_at,
         COALESCE((SELECT max(s.updated_at) FROM auth_session s WHERE s.user_id = u.id), u.created_at),

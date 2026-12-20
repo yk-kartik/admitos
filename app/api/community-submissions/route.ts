@@ -3,8 +3,7 @@ import { desc, eq, sql } from "drizzle-orm";
 import { headers } from "next/headers";
 import { getDatabase } from "@/db/client";
 import { communitySubmissions } from "@/db/schema";
-import { getAuthenticatedIdentity } from "@/lib/auth";
-import { isAdminEmail } from "@/lib/admin";
+import { getAdminGate } from "@/lib/admin-2fa";
 
 type SubmissionType = "university_request" | "feedback";
 type SubmissionStatus = "new" | "reviewing" | "approved" | "rejected";
@@ -30,14 +29,14 @@ async function ensureSubmissionTable(database: NonNullable<ReturnType<typeof get
 }
 
 async function requireAdmin() {
-  const identity = await getAuthenticatedIdentity(await headers());
-  if (identity.status !== "authenticated") {
-    return { response: Response.json({ error: { message: "Sign in to continue." } }, { status: 401 }) };
+  const gate = await getAdminGate(await headers());
+  if (gate.status !== "authenticated") {
+    return { response: Response.json({ error: { message: "Admin sign-in required." } }, { status: gate.status === "unavailable" ? 503 : gate.status === "unauthenticated" ? 401 : 403 }) };
   }
-  if (!isAdminEmail(identity.user.email)) {
-    return { response: Response.json({ error: { message: "You do not have access to the admin inbox." } }, { status: 403 }) };
+  if (!gate.verified) {
+    return { response: Response.json({ error: { message: "Authenticator verification required." } }, { status: 403 }) };
   }
-  return { user: identity.user };
+  return { user: gate.user };
 }
 
 export async function POST(request: Request): Promise<Response> {

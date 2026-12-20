@@ -37,6 +37,7 @@ async function access(request: Request) {
       created_at timestamptz NOT NULL DEFAULT now()
     )
   `);
+  await database.execute(sql`ALTER TABLE student_hub_comments ADD COLUMN IF NOT EXISTS moderation_status text NOT NULL DEFAULT 'approved' CHECK (moderation_status IN ('pending', 'approved', 'hidden'))`);
   await database.execute(sql`CREATE INDEX IF NOT EXISTS student_hub_comments_post_idx ON student_hub_comments (post_id, created_at ASC)`);
   await database.execute(sql`
     CREATE TABLE IF NOT EXISTS student_hub_reactions (
@@ -59,7 +60,7 @@ export async function GET(request: Request): Promise<Response> {
       SELECT c.id, c.body, c.author_name AS "authorName", c.created_at AS "createdAt"
       FROM student_hub_comments c
       INNER JOIN student_hub_items p ON p.id = c.post_id
-      WHERE c.post_id = ${postId} AND p.kind = 'community_post'
+      WHERE c.post_id = ${postId} AND p.kind = 'community_post' AND p.moderation_status = 'approved' AND c.moderation_status = 'approved'
       ORDER BY c.created_at ASC LIMIT 100
     `);
     const data = (rows as unknown as CommentRow[]).map((comment) => ({
@@ -85,7 +86,7 @@ export async function POST(request: Request): Promise<Response> {
     if (!postId || (action !== "comment" && action !== "reaction")) {
       return Response.json({ error: { message: "Choose a valid community action." } }, { status: 400 });
     }
-    const post = await state.database.execute(sql`SELECT id FROM student_hub_items WHERE id = ${postId} AND kind = 'community_post' LIMIT 1`);
+    const post = await state.database.execute(sql`SELECT id FROM student_hub_items WHERE id = ${postId} AND kind = 'community_post' AND moderation_status = 'approved' LIMIT 1`);
     if (!(post as unknown as Array<{ id: string }>).length) return Response.json({ error: { message: "This post is no longer available." } }, { status: 404 });
 
     if (action === "reaction") {
@@ -108,8 +109,8 @@ export async function POST(request: Request): Promise<Response> {
     }
     const encryptedBody = "enc:v1:" + encryptMailSecret(body);
     const inserted = await state.database.execute(sql`
-      INSERT INTO student_hub_comments (id, post_id, user_id, author_name, body)
-      VALUES (${randomUUID()}, ${postId}, ${state.user.id}, ${state.user.name}, ${encryptedBody})
+      INSERT INTO student_hub_comments (id, post_id, user_id, author_name, body, moderation_status)
+      VALUES (${randomUUID()}, ${postId}, ${state.user.id}, ${state.user.name}, ${encryptedBody}, 'pending')
       RETURNING id, body, author_name AS "authorName", created_at AS "createdAt"
     `);
     const created = (inserted as unknown as CommentRow[])[0];

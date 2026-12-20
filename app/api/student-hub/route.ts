@@ -32,6 +32,7 @@ async function ensureHubTable(database: NonNullable<ReturnType<typeof getDatabas
   `);
   await database.execute(sql`CREATE INDEX IF NOT EXISTS student_hub_items_user_kind_idx ON student_hub_items (user_id, kind, created_at DESC)`);
   await database.execute(sql`CREATE INDEX IF NOT EXISTS student_hub_items_community_idx ON student_hub_items (kind, created_at DESC)`);
+  await database.execute(sql`ALTER TABLE student_hub_items ADD COLUMN IF NOT EXISTS moderation_status text NOT NULL DEFAULT 'approved' CHECK (moderation_status IN ('pending', 'approved', 'hidden'))`);
   await database.execute(sql`
     CREATE TABLE IF NOT EXISTS student_hub_comments (
       id text PRIMARY KEY,
@@ -82,7 +83,7 @@ export async function GET(request: Request): Promise<Response> {
             (SELECT count(*)::int FROM student_hub_reactions r WHERE r.post_id = p.id) AS "reactionCount",
             (SELECT count(*)::int FROM student_hub_comments c WHERE c.post_id = p.id) AS "commentCount",
             EXISTS(SELECT 1 FROM student_hub_reactions r WHERE r.post_id = p.id AND r.user_id = ${access.user.id}) AS "reactedByMe"
-          FROM student_hub_items p WHERE p.kind = 'community_post'
+          FROM student_hub_items p WHERE p.kind = 'community_post' AND p.moderation_status = 'approved'
           ORDER BY p.created_at DESC LIMIT 100
         `)
       : await database.execute(sql`
@@ -141,8 +142,8 @@ export async function POST(request: Request): Promise<Response> {
     const storedTitle = kind === "community_post" ? "enc:v1:" + encryptMailSecret(title) : title;
     const storedBody = kind === "community_post" && description ? "enc:v1:" + encryptMailSecret(description) : description || null;
     const inserted = await database.execute(sql`
-      INSERT INTO student_hub_items (id, user_id, author_name, kind, title, body, metadata)
-      VALUES (${id}, ${access.user.id}, ${access.user.name}, ${kind}, ${storedTitle}, ${storedBody}, ${JSON.stringify(metadata)}::jsonb)
+      INSERT INTO student_hub_items (id, user_id, author_name, kind, title, body, metadata, moderation_status)
+      VALUES (${id}, ${access.user.id}, ${access.user.name}, ${kind}, ${storedTitle}, ${storedBody}, ${JSON.stringify(metadata)}::jsonb, ${kind === "community_post" ? "pending" : "approved"})
       RETURNING id, kind, title, body, metadata, created_at AS "createdAt", author_name AS "authorName"
     `);
     const created = (inserted as unknown as HubRow[])[0];

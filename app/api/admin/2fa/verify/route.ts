@@ -25,7 +25,7 @@ export async function POST(request: Request) {
     const rows = await database.execute(sql`
       UPDATE admin_totp
       SET failed_verification_count = CASE WHEN failed_verification_count + 1 >= 5 THEN 0 ELSE failed_verification_count + 1 END,
-          locked_until = CASE WHEN failed_verification_count + 1 >= 5 THEN now() + interval '10 minutes' ELSE locked_until END
+          locked_until = CASE WHEN failed_verification_count + 1 >= 5 THEN now() + interval '10 minutes' ELSE NULL END
       WHERE user_id = ${gate.user.id}
       RETURNING locked_until
     `);

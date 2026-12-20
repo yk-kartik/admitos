@@ -4,6 +4,8 @@ import {
   Bell,
   ChevronRight,
   Menu,
+  PanelLeft,
+  PanelLeftClose,
   Search,
   SunMoon,
   X,
@@ -23,6 +25,7 @@ type AppShellProps = {
 export function AppShell({ children, initialUser }: AppShellProps) {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [theme, setTheme] = useState<"light" | "dark">("light");
   const [themeReady, setThemeReady] = useState(false);
 
@@ -61,7 +64,7 @@ export function AppShell({ children, initialUser }: AppShellProps) {
     )?.label ?? "Dashboard";
 
   return (
-    <div className="app-frame">
+    <div className={`app-frame${sidebarCollapsed ? " sidebar-collapsed" : ""}`}>
       <Sidebar
         activePath={pathname}
         initialUser={initialUser}
@@ -80,6 +83,16 @@ export function AppShell({ children, initialUser }: AppShellProps) {
       <div className="app-column">
         <header className="topbar">
           <div className="topbar-left">
+            <button
+              className="icon-button desktop-sidebar-toggle"
+              type="button"
+              aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+              aria-pressed={sidebarCollapsed}
+              title={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+              onClick={() => setSidebarCollapsed((collapsed) => !collapsed)}
+            >
+              {sidebarCollapsed ? <PanelLeft size={18} /> : <PanelLeftClose size={18} />}
+            </button>
             <button
               className="icon-button mobile-nav-toggle"
               type="button"

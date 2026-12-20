@@ -7,6 +7,10 @@
     {
       "path": "/api/cron/agent-retention",
       "schedule": "0 5 * * *"
+    },
+    {
+      "path": "/api/cron/community-cleanup",
+      "schedule": "0 5 * * *"
     }
   ]
 }

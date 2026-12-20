@@ -267,6 +267,69 @@ function labelFor(field: string): string {
   return field.replace(/([A-Z])/g, " $1").replace(/^./, (first) => first.toUpperCase());
 }
 
+type ProfileDocument = { id: string; filename: string; mimeType: string; sizeBytes: number; createdAt: string };
+
+function ProfileDocuments({ disabled }: { disabled: boolean }) {
+  const [documents, setDocuments] = useState<ProfileDocument[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+
+  async function refresh() {
+    try {
+      const response = await fetch("/api/profile/documents", { credentials: "same-origin", cache: "no-store" });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Could not load documents.");
+      setDocuments(data.data || []);
+    } catch (reason) {
+      setMessage(reason instanceof Error ? reason.message : "Could not load documents.");
+    }
+  }
+
+  useEffect(() => { if (!disabled) void refresh(); }, [disabled]);
+
+  async function upload(file: File | undefined) {
+    if (!file || disabled) return;
+    setBusy(true);
+    setMessage("");
+    try {
+      const form = new FormData();
+      form.set("file", file);
+      const response = await fetch("/api/profile/documents", { method: "POST", credentials: "same-origin", body: form });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Upload failed.");
+      await refresh();
+      setMessage("Document uploaded securely.");
+    } catch (reason) {
+      setMessage(reason instanceof Error ? reason.message : "Upload failed.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function remove(id: string) {
+    if (!window.confirm("Delete this private document?")) return;
+    setBusy(true);
+    try {
+      const response = await fetch("/api/profile/documents", { method: "DELETE", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id }) });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Delete failed.");
+      setDocuments((current) => current.filter((item) => item.id !== id));
+    } catch (reason) {
+      setMessage(reason instanceof Error ? reason.message : "Delete failed.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return <section className="section-card profile-data-section">
+    <div className="profile-section-heading"><div><span className="panel-eyebrow">PRIVATE FILES</span><h2>Profile documents</h2></div></div>
+    <p>Store your own PDFs, images and DOCX files in your private account. Files are encrypted at rest and limited to 10 MB each.</p>
+    <label className="profile-document-upload"> <span>{busy ? "Working…" : "Upload a document"}</span><input type="file" accept=".pdf,.jpg,.jpeg,.png,.docx,application/pdf,image/jpeg,image/png,application/vnd.openxmlformats-officedocument.wordprocessingml.document" disabled={disabled || busy} onChange={(event) => { void upload(event.target.files?.[0]); event.currentTarget.value = ""; }} /></label>
+    {message && <p role="status" className="profile-state-message">{message}</p>}
+    {documents.length ? <ul className="profile-document-list">{documents.map((file) => <li key={file.id}><span><strong>{file.filename}</strong><small>{(file.sizeBytes / 1024).toFixed(0)} KB · {new Date(file.createdAt).toLocaleDateString()}</small></span><span><a href={"/api/profile/documents?download=" + encodeURIComponent(file.id)}>Download</a><button type="button" disabled={busy} onClick={() => void remove(file.id)}>Delete</button></span></li>)}</ul> : <p className="profile-state-message">No documents uploaded yet.</p>}
+  </section>;
+}
+
 function ProfileSummary({ profile, isEmpty, isMock, onEdit }: { profile: StudentProfile; isEmpty: boolean; isMock: boolean; onEdit: () => void }) {
   const completion = calculateProfileCompletion(profile);
   const incompleteSections = getIncompleteProfileSections(profile);
@@ -280,6 +343,7 @@ function ProfileSummary({ profile, isEmpty, isMock, onEdit }: { profile: Student
         description="Keep academic context and study preferences together as your plans develop."
         badge={isMock ? "MOCK PROFILE · NON-AUTHORITATIVE" : isEmpty ? "PRIVATE PROFILE · EMPTY" : "PRIVATE PROFILE"}
       />
+      <ProfileDocuments disabled={isMock} />
 
       <div className="profile-layout">
         <aside className="profile-summary-card">

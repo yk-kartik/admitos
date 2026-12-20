@@ -3,6 +3,7 @@ import { sql } from "drizzle-orm";
 import { getDatabase } from "@/db/client";
 import { getAuthenticatedIdentity } from "@/lib/auth";
 import { enforceRateLimit, rateLimitResponse } from "@/lib/rate-limit";
+import { decryptMailSecret, encryptMailSecret } from "@/lib/mail-crypto";
 
 type CommentRow = { id: string; body: string; authorName: string | null; createdAt: string };
 
@@ -61,7 +62,11 @@ export async function GET(request: Request): Promise<Response> {
       WHERE c.post_id = ${postId} AND p.kind = 'community_post'
       ORDER BY c.created_at ASC LIMIT 100
     `);
-    return Response.json({ data: rows as unknown as CommentRow[] });
+    const data = (rows as unknown as CommentRow[]).map((comment) => ({
+      ...comment,
+      body: comment.body.startsWith("enc:v1:") ? decryptMailSecret(comment.body.slice(7)) : comment.body,
+    }));
+    return Response.json({ data });
   } catch (error) {
     console.error("Community comments read failed", error);
     return Response.json({ error: { message: "Could not load comments." } }, { status: 500 });
@@ -98,9 +103,13 @@ export async function POST(request: Request): Promise<Response> {
 
     const body = typeof payload.body === "string" ? payload.body.trim() : "";
     if (!body || body.length > 1000) return Response.json({ error: { message: "Comments must be between 1 and 1,000 characters." } }, { status: 400 });
+    if (!process.env.MAIL_TOKEN_ENCRYPTION_KEY) {
+      return Response.json({ error: { message: "Encrypted community storage is not configured yet." } }, { status: 503 });
+    }
+    const encryptedBody = "enc:v1:" + encryptMailSecret(body);
     const inserted = await state.database.execute(sql`
       INSERT INTO student_hub_comments (id, post_id, user_id, author_name, body)
-      VALUES (${randomUUID()}, ${postId}, ${state.user.id}, ${state.user.name}, ${body})
+      VALUES (${randomUUID()}, ${postId}, ${state.user.id}, ${state.user.name}, ${encryptedBody})
       RETURNING id, body, author_name AS "authorName", created_at AS "createdAt"
     `);
     const created = (inserted as unknown as CommentRow[])[0];

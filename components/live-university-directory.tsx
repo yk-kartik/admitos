@@ -173,7 +173,7 @@ export function LiveUniversityDirectory() {
               <div className="university-card-mark" aria-hidden="true"><Building2 size={20} /></div>
               <div className="university-card-main">
                 <div className="university-card-heading">
-                  <div><span className="university-kind">{institution.type === "education" ? "Education institution" : institution.type}</span><h2>{institution.name}</h2></div>
+                  <div><span className="university-kind">{institution.type === "education" ? "Education institution" : institution.type}</span><h2>{institution.website ? <a className="live-university-title-link" href={institution.website} target="_blank" rel="noreferrer">{institution.name}</a> : institution.name}</h2></div>
                   <span className="record-status">DIRECTORY RECORD</span>
                 </div>
                 <div className="university-card-meta">

@@ -73,6 +73,30 @@ export async function GET(request: Request) {
   if (!db) return Response.json({ error: "Database unavailable." }, { status: 503 });
   try {
     const url = new URL(request.url);
+    if (url.searchParams.get("usage") === "1") {
+      await db.execute(sql`
+        CREATE TABLE IF NOT EXISTS mail_agent_token_usage (
+          user_id text NOT NULL REFERENCES auth_user(id) ON DELETE CASCADE,
+          month_start date NOT NULL, input_tokens integer NOT NULL DEFAULT 0,
+          output_tokens integer NOT NULL DEFAULT 0, request_count integer NOT NULL DEFAULT 0,
+          estimated_requests integer NOT NULL DEFAULT 0, updated_at timestamptz NOT NULL DEFAULT now(),
+          PRIMARY KEY (user_id, month_start)
+        )
+      `);
+      const configuredLimit = Number(process.env.ADMITOS_AI_MONTHLY_TOKEN_LIMIT || 1000000);
+      const monthlyLimit = Number.isSafeInteger(configuredLimit) && configuredLimit > 0 ? configuredLimit : 1000000;
+      const rows = await db.execute(sql`
+        SELECT input_tokens AS "inputTokens", output_tokens AS "outputTokens",
+          request_count AS "requestCount", estimated_requests AS "estimatedRequests"
+        FROM mail_agent_token_usage
+        WHERE user_id = ${auth.user.id} AND month_start = date_trunc('month', now())::date LIMIT 1
+      `);
+      const row = (rows as unknown as Array<{ inputTokens: number; outputTokens: number; requestCount: number; estimatedRequests: number }>)[0];
+      const inputTokens = Number(row?.inputTokens || 0);
+      const outputTokens = Number(row?.outputTokens || 0);
+      const usedTokens = inputTokens + outputTokens;
+      return Response.json({ usage: { inputTokens, outputTokens, usedTokens, monthlyLimit, remainingTokens: Math.max(0, monthlyLimit - usedTokens), requestCount: Number(row?.requestCount || 0), estimatedRequests: Number(row?.estimatedRequests || 0), resetAt: new Date(new Date().getFullYear(), new Date().getMonth() + 1, 1).toISOString() } });
+    }
     if (url.searchParams.get("list") === "1") {
       const conversations = await db.select({
         id: mailAgentConversations.id,
@@ -242,7 +266,7 @@ export async function POST(request: Request) {
     const citations = citationsFrom(data);
     const inputTokens = Math.max(0, Number(data.usage?.total_input_tokens ?? data.usage?.input_tokens ?? Math.ceil(prompt.length / 4)) || 0);
     const outputTokens = Math.max(0, Number(data.usage?.total_output_tokens ?? data.usage?.output_tokens ?? Math.ceil(reply.length / 4)) || 0);
-    const estimated = data.usage?.total_input_tokens === undefined && data.usage?.input_tokens === undefined;
+    const estimated = (data.usage?.total_input_tokens === undefined && data.usage?.input_tokens === undefined) || (data.usage?.total_output_tokens === undefined && data.usage?.output_tokens === undefined);
     await db.execute(sql`
       INSERT INTO mail_agent_token_usage (user_id, month_start, input_tokens, output_tokens, request_count, estimated_requests, updated_at)
       VALUES (${auth.user.id}, date_trunc('month', now())::date, ${inputTokens}, ${outputTokens}, 1, ${estimated ? 1 : 0}, now())

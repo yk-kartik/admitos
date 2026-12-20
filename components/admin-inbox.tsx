@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 type Submission = {
@@ -92,6 +93,7 @@ export function AdminInbox({ adminEmail }: { adminEmail: string }) {
           <p style={{ opacity: .68, marginTop: 6 }}>Signed in as {adminEmail}. Review university requests and student feedback.</p>
         </div>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+          <Link href="/admin/community" style={{ ...buttonStyle, textDecoration: "none" }}>Community moderation</Link>
           <button type="button" onClick={() => void refresh()} style={buttonStyle}>Refresh</button>
           <button type="button" onClick={exportCsv} disabled={!visible.length} style={buttonStyle}>Export CSV</button>
         </div>

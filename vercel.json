@@ -3,6 +3,10 @@
     {
       "path": "/api/universities/sync",
       "schedule": "0 4 * * *"
+    },
+    {
+      "path": "/api/cron/agent-retention",
+      "schedule": "0 5 * * *"
     }
   ]
 }

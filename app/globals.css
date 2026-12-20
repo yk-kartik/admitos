@@ -6100,3 +6100,24 @@ html[data-theme="dark"] .app-frame [class~="text-emerald-700"] {
 }
 .desktop-sidebar-toggle { display: grid; }
 @media (max-width: 700px) { .desktop-sidebar-toggle { display: none; } }
+
+
+/* Intelligence: more generous spacing and readable body text. */
+.advisor-layout { gap: 22px; }
+.advisor-main { padding: clamp(22px, 3vw, 32px); }
+.advisor-intro h2, .advisor-context h2 { font-size: clamp(19px, 1.6vw, 22px); line-height: 1.3; }
+.advisor-intro p, .advisor-context > p { font-size: 13px; line-height: 1.75; }
+.advisor-preview-state { gap: 10px; margin-top: 24px; padding: 17px 18px; }
+.advisor-preview-state strong { font-size: 13px; line-height: 1.5; }
+.advisor-preview-state p { font-size: 13px; line-height: 1.8; white-space: pre-wrap; }
+.advisor-composer { margin-top: 24px; padding: 18px; }
+.advisor-composer label { font-size: 12px; }
+.advisor-composer textarea { font-size: 14px; line-height: 1.75; }
+.composer-footer > span { font-size: 11px; line-height: 1.55; }
+html[data-theme="dark"] .advisor-composer { background: #1b222d; border-color: #303947; }
+html[data-theme="dark"] .advisor-composer label, html[data-theme="dark"] .advisor-composer textarea { color: #edf1f6; }
+html[data-theme="dark"] .advisor-preview-state { background: #202b29; border-left-color: #79a88b; }
+html[data-theme="dark"] .advisor-preview-state strong, html[data-theme="dark"] .advisor-preview-state p { color: #e4eee8; }
+html[data-theme="dark"] .advisor-intro h2, html[data-theme="dark"] .advisor-context h2 { color: #edf1f6; }
+html[data-theme="dark"] .advisor-intro p, html[data-theme="dark"] .advisor-context > p { color: #a1adbd; }
+@media (max-width: 760px) { .advisor-main { padding: 18px; } .advisor-layout { gap: 16px; } }

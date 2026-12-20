@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { ArrowUpRight, Building2, Globe2, LoaderCircle, Search, Sparkles } from "lucide-react";
 import { PageHeading } from "@/components/ui/page-heading";
-import { BudgetCalculator } from "@/components/budget-calculator";
 
 type Institution = {
   id: string;
@@ -146,8 +145,6 @@ export function LiveUniversityDirectory() {
         </label>
         <button className="primary-button" type="submit">Search</button>
       </form>
-
-      <BudgetCalculator compact />
 
       <div className="directory-results-heading">
         <div><strong>{total === null ? "—" : total.toLocaleString()} institutions</strong><span> · {institutions.length.toLocaleString()} loaded in this search</span></div>

@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useState } from "react";
 import type { University } from "@/types/domain";
 import { PageHeading } from "@/components/ui/page-heading";
-import { BudgetCalculator } from "@/components/budget-calculator";
 
 type UniversityDirectoryProps = {
   universities: University[];
@@ -101,8 +100,6 @@ export function UniversityDirectory({ universities }: UniversityDirectoryProps) 
         </label>
       </div>
 
-      <BudgetCalculator compact />
-
       <div className="directory-results-heading">
         <div>
           <strong>{filteredUniversities.length} institutions</strong>
@@ -126,7 +123,7 @@ export function UniversityDirectory({ universities }: UniversityDirectoryProps) 
                   FIELD_TERMS[field].some((term) => area.toLocaleLowerCase().includes(term)),
                 );
             return (
-              <article className="university-card" key={university.slug}>
+              <Link className="university-card" key={university.slug} href={`/universities/${university.slug}`} aria-label={`View ${university.name} profile`}>
                 <div className="university-card-mark" aria-hidden="true">
                   {university.name
                     .split(" ")
@@ -152,14 +149,8 @@ export function UniversityDirectory({ universities }: UniversityDirectoryProps) 
                     {(matchingAreas.length ? matchingAreas : matchingPrograms.map((program) => program.name)).map((area) => <span key={area}>{area}</span>)}
                   </div>
                 </div>
-                <Link
-                  className="university-card-link"
-                  href={`/universities/${university.slug}`}
-                  aria-label={`View ${university.name} profile`}
-                >
-                  <ArrowUpRight size={17} aria-hidden="true" />
-                </Link>
-              </article>
+                <span className="university-card-link" aria-hidden="true"><ArrowUpRight size={17} /></span>
+              </Link>
             );
           })}
         </div>

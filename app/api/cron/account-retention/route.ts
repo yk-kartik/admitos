@@ -20,7 +20,7 @@ export async function GET(request: Request) {
   if (!apiKey) return json({ error: "Account-retention email is not configured." }, 503);
   const deleteDays = Number(process.env.ACCOUNT_INACTIVITY_DELETE_DAYS || 180);
   if (!Number.isInteger(deleteDays) || deleteDays < 180 || deleteDays > 730) return json({ error: "ACCOUNT_INACTIVITY_DELETE_DAYS must be between 180 and 730." }, 503);
-  const warnings: Array<{ days: number; type: NoticeType }> = [{ days: 150, type: "30_day" }, { days: 166, type: "14_day" }, { days: 177, type: "3_day" }];
+  const warnings: Array<{ days: number; type: NoticeType }> = [{ days: deleteDays - 30, type: "30_day" }, { days: deleteDays - 14, type: "14_day" }, { days: deleteDays - 3, type: "3_day" }];
   const origin = (process.env.BETTER_AUTH_URL || process.env.NEXT_PUBLIC_APP_URL || "https://admitos.in").replace(/\/$/, "");
   const from = process.env.RESEND_FROM_EMAIL?.trim() || "AdmitOS <noreply@admitos.in>";
   let warningsSent = 0;
@@ -52,7 +52,7 @@ export async function GET(request: Request) {
         COALESCE((SELECT max(s.updated_at) FROM auth_session s WHERE s.user_id = u.id), u.created_at),
         COALESCE((SELECT max(p.updated_at) FROM student_profiles p WHERE p.user_id = u.id), u.created_at),
         COALESCE((SELECT max(c.updated_at) FROM mail_agent_conversations c WHERE c.user_id = u.id), u.created_at)
-      ) < now() - interval '150 days' AND GREATEST(u.created_at, u.updated_at,
+      ) < now() - (\${deleteDays - 30} * interval '1 day') AND GREATEST(u.created_at, u.updated_at,
         COALESCE((SELECT max(s.updated_at) FROM auth_session s WHERE s.user_id = u.id), u.created_at),
         COALESCE((SELECT max(p.updated_at) FROM student_profiles p WHERE p.user_id = u.id), u.created_at),
         COALESCE((SELECT max(c.updated_at) FROM mail_agent_conversations c WHERE c.user_id = u.id), u.created_at)

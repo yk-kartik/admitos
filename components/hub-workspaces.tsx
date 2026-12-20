@@ -219,9 +219,8 @@ export function CommunityWorkspace() {
       const response = await fetch("/api/student-hub/interactions", { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "comment", postId, body }) });
       if (!response.ok) throw new Error(await readError(response));
       const result = await response.json() as { data: { id: string; body: string; authorName: string | null; createdAt: string } };
-      setComments((current) => ({ ...current, [postId]: [...(current[postId] || []), result.data] }));
       setCommentDrafts((current) => ({ ...current, [postId]: "" }));
-      setItems((current) => current.map((entry) => entry.id === postId ? { ...entry, commentCount: Number(entry.commentCount || 0) + 1 } : entry));
+      setInteractionError("Your comment was submitted for admin review and will appear after approval.");
     } catch (reason) { setInteractionError(reason instanceof Error ? reason.message : "Could not add comment."); }
   }
   async function submit(event: FormEvent<HTMLFormElement>) {

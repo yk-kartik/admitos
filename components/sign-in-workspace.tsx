@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { PageHeading } from "@/components/ui/page-heading";
 import { authClient } from "@/lib/auth-client";
+import { TurnstileWidget } from "@/components/turnstile-widget";
 
 type AuthMode = "sign-in" | "sign-up";
 
@@ -52,6 +53,9 @@ export function SignInWorkspace({
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [turnstileToken, setTurnstileToken] = useState("");
+  const [turnstileAttempt, setTurnstileAttempt] = useState(0);
+  const turnstileSiteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? "";
   const [forgotPassword, setForgotPassword] = useState(false);
   const [pending, setPending] = useState(false);
   const [googlePending, setGooglePending] = useState(false);
@@ -87,6 +91,10 @@ export function SignInWorkspace({
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!forgotPassword && turnstileSiteKey && !turnstileToken) {
+      setMessage("Complete the security check before continuing.");
+      return;
+    }
     setPending(true);
     setMessage(null);
     try {
@@ -97,7 +105,8 @@ export function SignInWorkspace({
         return;
       }
       if (mode === "sign-in") {
-        const result = await authClient.signIn.email({ email: email.trim(), password, callbackURL });
+        const authPayload = { email: email.trim(), password, callbackURL, turnstileToken } as Parameters<typeof authClient.signIn.email>[0];
+        const result = await authClient.signIn.email(authPayload);
         if (result.error) {
           setMessage(responseMessage(result.error));
           return;
@@ -107,7 +116,8 @@ export function SignInWorkspace({
         router.refresh();
         return;
       }
-      const result = await authClient.signUp.email({ name: name.trim(), email, password, callbackURL });
+      const authPayload = { name: name.trim(), email, password, callbackURL, turnstileToken } as Parameters<typeof authClient.signUp.email>[0];
+      const result = await authClient.signUp.email(authPayload);
       if (result.error) {
         setMessage(responseMessage(result.error));
         return;
@@ -119,6 +129,10 @@ export function SignInWorkspace({
       setMessage(error instanceof Error ? error.message : "Authentication is unavailable. Check your connection and try again.");
     } finally {
       setPending(false);
+      if (!forgotPassword && turnstileSiteKey) {
+        setTurnstileToken("");
+        setTurnstileAttempt((value) => value + 1);
+      }
     }
   }
 
@@ -265,6 +279,9 @@ export function SignInWorkspace({
               </label>}
               {mode === "sign-in" && <button className="auth-secondary-action" type="button" onClick={() => { setForgotPassword((value) => !value); setMessage(null); }}>{forgotPassword ? "Back to sign in" : "Forgot password?"}</button>}
               {forgotPassword && <p>Enter your account email and we will send a secure reset link if the account exists.</p>}
+              {!forgotPassword && turnstileSiteKey && (
+                <TurnstileWidget key={turnstileAttempt} siteKey={turnstileSiteKey} onVerify={setTurnstileToken} />
+              )}
               {message && <p className="auth-error" role="alert">{message}</p>}
               <button className="auth-primary-action" type="submit" disabled={pending || googlePending}>
                 {pending ? "Please wait…" : forgotPassword ? "Send reset link" : mode === "sign-in" ? "Sign in with password" : "Create account"}

@@ -187,6 +187,13 @@ export function LandingPage() {
               <Link className="landing-btn landing-btn-main" href="/sign-in">Get started, no cap</Link>
               <a className="landing-btn" href="#universities">Browse universities</a>
             </div>
+            <form className="landing-university-search" action="/universities" method="get">
+              <label htmlFor="landing-university-search">Search university information without signing in</label>
+              <div>
+                <input id="landing-university-search" name="q" type="search" placeholder="University, country or programme" />
+                <button className="landing-btn landing-btn-main" type="submit">Search</button>
+              </div>
+            </form>
             <p className="landing-note">You decide everything. We just do the boring organising.</p>
           </div>
           <div className="landing-board" aria-hidden="true" data-reveal="hero-board">

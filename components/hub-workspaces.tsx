@@ -260,47 +260,18 @@ export function CommunityWorkspace() {
 
 function UsersIcon() { return <MessageCircle aria-hidden="true" />; }
 
-export function OpportunityWorkspace({ opportunities }: { opportunities: ScholarshipOpportunity[] }) {
-  const scholarships = opportunities.filter((item) => !item.isMock);
-  const [search, setSearch] = useState("");
-  const [region, setRegion] = useState("all");
-  const [deadlineFilter, setDeadlineFilter] = useState("upcoming");
-  const regions = useMemo(() => Array.from(new Set(scholarships.flatMap((item) => item.eligibleRegions))).sort(), [scholarships]);
-  const filteredScholarships = useMemo(() => scholarships.filter((item) => {
-    const haystack = [item.name, item.provider, item.summary, item.award, ...item.focusAreas, ...item.degreeLevels].join(" ").toLowerCase();
-    const matchesSearch = haystack.includes(search.trim().toLowerCase());
-    const matchesRegion = region === "all" || item.eligibleRegions.includes(region);
-    const deadline = item.deadline ? new Date(item.deadline).getTime() : Number.NaN;
-    const matchesDeadline = deadlineFilter === "all" || (Number.isFinite(deadline) && deadline >= Date.now());
-    return matchesSearch && matchesRegion && matchesDeadline;
-  }).sort((a, b) => {
-    const aDate = a.deadline ? new Date(a.deadline).getTime() : Number.POSITIVE_INFINITY;
-    const bDate = b.deadline ? new Date(b.deadline).getTime() : Number.POSITIVE_INFINITY;
-    return aDate - bDate;
-  }), [scholarships, search, region, deadlineFilter]);
-  const upcoming = filteredScholarships.slice(0, 12);
+export function OpportunityWorkspace({ opportunities: _opportunities }: { opportunities: ScholarshipOpportunity[] }) {
   return <div className={styles.page}>
-    <HubHeader eyebrow="YOUR NEXT POSSIBILITY" title="Opportunities, within reach." description="Discover funding and find your next step through scholarships, internships, research and competitions." />
+    <HubHeader eyebrow="YOUR NEXT POSSIBILITY" title="Opportunities, within reach." description="Discover internships, research programmes, fellowships and competitions that can move your journey forward." />
     <div className={styles.opportunityHero}>
       <div><span className={styles.panelEyebrow}>ADMITOS INTELLIGENCE</span><h2>Find opportunities that fit your journey.</h2><p>Use your academic profile, interests and target destinations to explore relevant opportunities. Always verify eligibility and deadlines with the official provider.</p><Link className={styles.primaryButton} href="/ai-advisor">Explore with Intelligence <ArrowRight size={15}/></Link></div>
       <Sparkles/>
     </div>
     <div className={styles.opportunityCategories}>
-      <Link href="/scholarships"><AwardIcon/><strong>Scholarships</strong><span>Funding and financial support</span><small>Explore listed opportunities <ArrowRight size={13}/></small></Link>
       <Link href="/ai-advisor"><Trophy/><strong>Internships & competitions</strong><span>Find experience and challenges</span><small>Ask AdmitOS Intelligence <ArrowRight size={13}/></small></Link>
       <Link href="/ai-advisor"><Target/><strong>Research & fellowships</strong><span>Explore academic opportunities</span><small>Ask AdmitOS Intelligence <ArrowRight size={13}/></small></Link>
     </div>
-    <section className={styles.panel}>
-      <div className={styles.panelTitle}><div><span className={styles.panelEyebrow}>FUNDING DISCOVERY</span><h2>Scholarships with upcoming deadlines</h2></div><Link href="/scholarships">View all <ArrowRight size={14}/></Link></div>
-      <div className={styles.opportunityFilters}>
-        <input aria-label="Search scholarships" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search by scholarship, provider, subject or award…" />
-        <select aria-label="Filter by eligible region" value={region} onChange={(event) => setRegion(event.target.value)}><option value="all">All regions</option>{regions.map((item) => <option key={item} value={item}>{item}</option>)}</select>
-        <select aria-label="Filter by deadline" value={deadlineFilter} onChange={(event) => setDeadlineFilter(event.target.value)}><option value="upcoming">Upcoming deadlines</option><option value="all">All deadlines</option></select>
-      </div>
-      {upcoming.length === 0 ? <div className={styles.empty}><Trophy/><strong>No matching verified scholarships.</strong><span>Try another search or broaden the region and deadline filters.</span><Link href="/scholarships" className={styles.secondaryButton}>Open scholarships <ArrowRight size={14}/></Link></div> :
-        <div className={styles.scholarshipList}>{upcoming.map((item) => <article key={item.id}><div><strong>{item.name}</strong><span>{item.provider} · {item.eligibleRegions.join(", ") || "Eligibility varies"}</span><span>{item.degreeLevels.join(" · ") || "Degree level varies"}{item.focusAreas.length ? ` · ${item.focusAreas.slice(0, 3).join(", ")}` : ""}</span></div><b>{item.award}</b><small>Deadline {item.deadline || "Not specified"}{item.lastVerifiedAt ? ` · Verified ${item.lastVerifiedAt}` : ""}{item.sourceUrl ? <> · <a href={item.sourceUrl} target="_blank" rel="noreferrer">Official source</a></> : ""}</small></article>)}</div>}
-    </section>
-    <p className={styles.privacyNote}>Opportunity recommendations are guidance, not guarantees. Confirm every detail with the official provider before applying.</p>
+    <p className={styles.privacyNote}>Scholarships and financial aid are available in the separate Scholarships workspace. Opportunity recommendations are guidance, not guarantees. Confirm every detail with the official provider before applying.</p>
   </div>;
 }
 

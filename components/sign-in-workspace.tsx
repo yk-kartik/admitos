@@ -53,6 +53,9 @@ export function SignInWorkspace({
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [turnstileToken, setTurnstileToken] = useState("");
   const [turnstileAttempt, setTurnstileAttempt] = useState(0);
   const turnstileSiteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? "";
@@ -93,6 +96,10 @@ export function SignInWorkspace({
     event.preventDefault();
     if (!forgotPassword && turnstileSiteKey && !turnstileToken) {
       setMessage("Complete the security check before continuing.");
+      return;
+    }
+    if (!forgotPassword && mode === "sign-up" && password !== confirmPassword) {
+      setMessage("Passwords do not match. Please check both fields.");
       return;
     }
     setPending(true);
@@ -273,10 +280,26 @@ export function SignInWorkspace({
                 Email
                 <input autoComplete="email" type="email" required value={email} onChange={(event) => setEmail(event.target.value)} />
               </label>
-              {!forgotPassword && <label>
-                Password
-                <input autoComplete={mode === "sign-in" ? "current-password" : "new-password"} minLength={8} required type="password" value={password} onChange={(event) => setPassword(event.target.value)} />
-              </label>}
+              {!forgotPassword && (
+                <>
+                  <label>
+                    Password
+                    <span className="auth-password-control">
+                      <input autoComplete={mode === "sign-in" ? "current-password" : "new-password"} minLength={8} required type={showPassword ? "text" : "password"} value={password} onChange={(event) => setPassword(event.target.value)} />
+                      <button className="auth-password-toggle" type="button" onClick={() => setShowPassword((visible) => !visible)} aria-label={showPassword ? "Hide password" : "Show password"} aria-pressed={showPassword}>{showPassword ? "Hide" : "Show"}</button>
+                    </span>
+                  </label>
+                  {mode === "sign-up" && (
+                    <label>
+                      Confirm password
+                      <span className="auth-password-control">
+                        <input autoComplete="new-password" minLength={8} required type={showConfirmPassword ? "text" : "password"} value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} />
+                        <button className="auth-password-toggle" type="button" onClick={() => setShowConfirmPassword((visible) => !visible)} aria-label={showConfirmPassword ? "Hide confirm password" : "Show confirm password"} aria-pressed={showConfirmPassword}>{showConfirmPassword ? "Hide" : "Show"}</button>
+                      </span>
+                    </label>
+                  )}
+                </>
+              )}
               {mode === "sign-in" && <button className="auth-secondary-action" type="button" onClick={() => { setForgotPassword((value) => !value); setMessage(null); }}>{forgotPassword ? "Back to sign in" : "Forgot password?"}</button>}
               {forgotPassword && <p>Enter your account email and we will send a secure reset link if the account exists.</p>}
               {!forgotPassword && turnstileSiteKey && (

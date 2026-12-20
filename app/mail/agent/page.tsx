@@ -232,10 +232,10 @@ function AdmitosAgentContent() {
 
       <section className="rounded-2xl border border-slate-200 bg-white p-3 shadow-sm">
         <div className="mb-2 flex items-center justify-between">
-          <h2 className="text-sm font-semibold text-slate-800">Chat history</h2>
+          <div><h2 className="text-sm font-semibold text-slate-800">Chat history</h2><p className="mt-1 text-[11px] text-slate-500">{conversations.length}/10 saved chats · delete one to make room</p></div>
           <div className="flex items-center gap-2">
             <button type="button" onClick={() => void clearHistory()} disabled={!conversations.length || clearingHistory} className="rounded-lg border border-rose-200 px-3 py-2 text-xs font-semibold text-rose-600 disabled:opacity-40">{clearingHistory ? "Clearing…" : "Clear history"}</button>
-            <button type="button" onClick={createNewChat} className="rounded-lg bg-indigo-600 px-3 py-2 text-xs font-semibold text-white">+ New chat</button>
+            <button type="button" onClick={createNewChat} disabled={conversations.length >= 10 || loading} title={conversations.length >= 10 ? "Delete a conversation before creating another" : "Create a new chat"} className="rounded-lg bg-indigo-600 px-3 py-2 text-xs font-semibold text-white disabled:cursor-not-allowed disabled:opacity-40">+ New chat</button>
           </div>
         </div>
         <div className="flex gap-2 overflow-x-auto pb-1">

@@ -80,7 +80,7 @@ export async function GET(request: Request) {
       }).from(mailAgentConversations)
         .where(eq(mailAgentConversations.userId, auth.user.id))
         .orderBy(desc(mailAgentConversations.updatedAt))
-        .limit(100);
+        .limit(10);
       return Response.json({ conversations });
     }
     const requestedId = url.searchParams.get("conversationId");
@@ -118,6 +118,11 @@ export async function POST(request: Request) {
 
   const body = await request.json().catch(() => null) as { message?: string; conversationId?: string; createNewChat?: boolean } | null;
   if (body?.createNewChat === true) {
+    const existingChats = await db.select({ id: mailAgentConversations.id }).from(mailAgentConversations)
+      .where(eq(mailAgentConversations.userId, auth.user.id)).limit(10);
+    if (existingChats.length >= 10) {
+      return Response.json({ error: "You can keep up to 10 AI chats. Delete an older conversation before creating another." }, { status: 409 });
+    }
     const [created] = await db.insert(mailAgentConversations).values({ id: randomUUID(), userId: auth.user.id, title: "New chat" }).returning();
     const greeting = "Moshi mosh! Ore wa Monkey D. Luffy! Kaizoku oni, ore wa naru! How may I help youu??";
     const [welcome] = await db.insert(mailAgentMessages).values({ id: randomUUID(), conversationId: created.id, role: "assistant", contentCiphertext: encryptMailSecret(greeting), citations: [] }).returning();
@@ -136,6 +141,11 @@ export async function POST(request: Request) {
     )).limit(1);
     if (!conversation) return Response.json({ error: "Conversation not found." }, { status: 404 });
   } else {
+    const existingChats = await db.select({ id: mailAgentConversations.id }).from(mailAgentConversations)
+      .where(eq(mailAgentConversations.userId, auth.user.id)).limit(10);
+    if (existingChats.length >= 10) {
+      return Response.json({ error: "You can keep up to 10 AI chats. Delete an older conversation before starting another." }, { status: 409 });
+    }
     [conversation] = await db.insert(mailAgentConversations).values({
       id: randomUUID(),
       userId: auth.user.id,

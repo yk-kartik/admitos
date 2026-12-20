@@ -1,25 +1,22 @@
 import { sql } from "drizzle-orm";
 import { getDatabase } from "@/db/client";
-import { getAuthenticatedIdentity } from "@/lib/auth";
-import { isAdminEmail } from "@/lib/admin";
+import { getAdminGate } from "@/lib/admin-2fa";
 import { decryptMailSecret } from "@/lib/mail-crypto";
 import { enforceRateLimit, rateLimitResponse } from "@/lib/rate-limit";
 
 async function adminAccess(request: Request) {
-  const identity = await getAuthenticatedIdentity(request.headers);
-  if (identity.status !== "authenticated") {
-    return { response: Response.json({ error: "Sign in to continue." }, { status: identity.status === "unavailable" ? 503 : 401 }) } as const;
+  const gate = await getAdminGate(request.headers);
+  if (gate.status !== "authenticated") {
+    return { response: Response.json({ error: "Admin sign-in required." }, { status: gate.status === "unavailable" ? 503 : gate.status === "unauthenticated" ? 401 : 403 }) } as const;
   }
-  if (!isAdminEmail(identity.user.email)) {
-    return { response: Response.json({ error: "Admin access required." }, { status: 403 }) } as const;
-  }
+  if (!gate.verified) return { response: Response.json({ error: "Authenticator verification required." }, { status: 403 }) } as const;
   const database = getDatabase();
   if (!database) return { response: Response.json({ error: "Database unavailable." }, { status: 503 }) } as const;
   await database.execute(sql`CREATE TABLE IF NOT EXISTS student_hub_items (id text PRIMARY KEY, user_id text NOT NULL, author_name text, kind text NOT NULL, title text NOT NULL, body text, metadata jsonb NOT NULL DEFAULT '{}'::jsonb, created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now())`);
   await database.execute(sql`ALTER TABLE student_hub_items ADD COLUMN IF NOT EXISTS moderation_status text NOT NULL DEFAULT 'approved' CHECK (moderation_status IN ('pending', 'approved', 'hidden'))`);
   await database.execute(sql`CREATE TABLE IF NOT EXISTS student_hub_comments (id text PRIMARY KEY, post_id text NOT NULL REFERENCES student_hub_items(id) ON DELETE CASCADE, user_id text NOT NULL, author_name text, body text NOT NULL, created_at timestamptz NOT NULL DEFAULT now())`);
   await database.execute(sql`ALTER TABLE student_hub_comments ADD COLUMN IF NOT EXISTS moderation_status text NOT NULL DEFAULT 'approved' CHECK (moderation_status IN ('pending', 'approved', 'hidden'))`);
-  return { user: identity.user, database } as const;
+  return { user: gate.user, database } as const;
 }
 
 export async function GET(request: Request) {

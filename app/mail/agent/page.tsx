@@ -8,6 +8,7 @@ import { ArrowLeft, ArrowUp, Bot, CheckCircle2, ExternalLink, LoaderCircle, Sear
 type Citation = { title: string; url: string };
 type AgentMessage = { id: string; role: "user" | "assistant"; content: string; citations?: Citation[]; createdAt?: string };
 type Conversation = { id: string; title: string };
+type AgentUsage = { inputTokens: number; outputTokens: number; usedTokens: number; monthlyLimit: number; remainingTokens: number; requestCount: number; estimatedRequests: number; resetAt: string };
 
 const suggestions = [
   "Find universities in Europe offering fully funded undergraduate scholarships.",
@@ -41,6 +42,7 @@ function AdmitosAgentContent() {
   const [clearingHistory, setClearingHistory] = useState(false);
   const [retentionDays, setRetentionDays] = useState(90);
   const [retentionSaving, setRetentionSaving] = useState(false);
+  const [usage, setUsage] = useState<AgentUsage | null>(null);
   const [error, setError] = useState("");
   const endRef = useRef<HTMLDivElement>(null);
 
@@ -91,6 +93,7 @@ function AdmitosAgentContent() {
         setConversation(data.conversation);
         setConversations((items) => [data.conversation, ...items.filter((item) => item.id !== data.conversation.id)]);
         setMessages([optimistic, data.message]);
+        void refreshUsage();
         router.replace("/mail/agent");
       } catch (reason) {
         setError(reason instanceof Error ? reason.message : "Unable to start the task.");
@@ -107,6 +110,16 @@ function AdmitosAgentContent() {
       setConversations(data.conversations ?? []);
     }).catch(() => {});
   }, []);
+
+  async function refreshUsage() {
+    try {
+      const response = await fetch("/api/mail/agent/chat?usage=1", { credentials: "same-origin", cache: "no-store" });
+      const data = await readApiResponse(response);
+      if (response.ok && data.usage) setUsage(data.usage);
+    } catch {}
+  }
+
+  useEffect(() => { void refreshUsage(); }, []);
 
   useEffect(() => {
     fetch("/api/mail/agent/preferences", { credentials: "same-origin", cache: "no-store" })
@@ -219,6 +232,7 @@ function AdmitosAgentContent() {
       setConversation(data.conversation);
       setConversations((items) => [data.conversation, ...items.filter((item) => item.id !== data.conversation.id)]);
       setMessages((current) => [...current.filter((item) => item.id !== optimistic.id), { ...optimistic }, data.message]);
+      void refreshUsage();
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "The agent couldn't process that message.");
       setMessages((current) => current.filter((item) => item.id !== optimistic.id));
@@ -269,6 +283,11 @@ function AdmitosAgentContent() {
           {conversations.length === 0 && <p className="px-2 py-2 text-xs text-slate-400">Your saved conversations will appear here.</p>}
         </div>
       </section>
+      {usage && <section className="rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-2"><div><h2 className="text-sm font-semibold text-slate-800">Monthly AI usage</h2><p className="mt-1 text-xs text-slate-500">{usage.usedTokens.toLocaleString()} / {usage.monthlyLimit.toLocaleString()} tokens · {usage.requestCount} requests</p></div><span className="text-xs font-semibold text-indigo-600">{Math.round((usage.usedTokens / Math.max(usage.monthlyLimit, 1)) * 100)}% used</span></div>
+        <div className="mt-2 h-2 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-indigo-500" style={{ width: Math.min(100, (usage.usedTokens / Math.max(usage.monthlyLimit, 1)) * 100) + "%" }}/></div>
+        <p className="mt-2 text-[11px] text-slate-500">{usage.remainingTokens.toLocaleString()} tokens remaining · Resets {new Date(usage.resetAt).toLocaleDateString()}{usage.estimatedRequests ? " · Some usage is estimated where provider token details were unavailable." : ""}</p>
+      </section>}
       <div className="grid min-h-[680px] gap-5 xl:grid-cols-[minmax(0,1fr)_320px]">
         <section className="flex min-h-[680px] flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
           <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">

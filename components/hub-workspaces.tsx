@@ -275,4 +275,3 @@ export function OpportunityWorkspace({ opportunities: _opportunities }: { opport
   </div>;
 }
 
-function AwardIcon() { return <Trophy aria-hidden="true" />; }

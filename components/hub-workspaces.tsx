@@ -261,6 +261,7 @@ export function CommunityWorkspace() {
 function UsersIcon() { return <MessageCircle aria-hidden="true" />; }
 
 export function OpportunityWorkspace({ opportunities: _opportunities }: { opportunities: ScholarshipOpportunity[] }) {
+  void _opportunities;
   return <div className={styles.page}>
     <HubHeader eyebrow="YOUR NEXT POSSIBILITY" title="Opportunities, within reach." description="Discover internships, research programmes, fellowships and competitions that can move your journey forward." />
     <div className={styles.opportunityHero}>

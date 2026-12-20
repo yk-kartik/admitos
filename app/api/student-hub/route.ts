@@ -43,6 +43,7 @@ async function ensureHubTable(database: NonNullable<ReturnType<typeof getDatabas
       created_at timestamptz NOT NULL DEFAULT now()
     )
   `);
+  await database.execute(sql`ALTER TABLE student_hub_comments ADD COLUMN IF NOT EXISTS moderation_status text NOT NULL DEFAULT 'approved' CHECK (moderation_status IN ('pending', 'approved', 'hidden'))`);
   await database.execute(sql`CREATE INDEX IF NOT EXISTS student_hub_comments_post_idx ON student_hub_comments (post_id, created_at ASC)`);
   await database.execute(sql`
     CREATE TABLE IF NOT EXISTS student_hub_reactions (

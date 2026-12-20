@@ -6077,3 +6077,26 @@ html[data-theme="dark"] .app-frame [class~="text-emerald-700"] {
 .auth-password-control input{flex:1;min-width:0}
 .auth-password-toggle{flex:0 0 auto;border:1px solid var(--line,#d8dde3);border-radius:8px;background:transparent;color:inherit;padding:7px 10px;font:inherit;font-size:.82rem;cursor:pointer}
 .auth-password-toggle:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+
+
+/* User-controlled desktop sidebar collapse; mobile navigation keeps its drawer behavior. */
+@media (min-width: 701px) {
+  .app-frame.sidebar-collapsed .sidebar { width: 78px; align-items: center; padding-right: 10px; padding-left: 10px; }
+  .app-frame.sidebar-collapsed .brand-row { justify-content: center; margin-right: 0; }
+  .app-frame.sidebar-collapsed .brand-wordmark,
+  .app-frame.sidebar-collapsed .sidebar-section-title,
+  .app-frame.sidebar-collapsed .nav-label,
+  .app-frame.sidebar-collapsed .nav-count,
+  .app-frame.sidebar-collapsed .cycle-copy,
+  .app-frame.sidebar-collapsed .sidebar-profile-copy,
+  .app-frame.sidebar-collapsed .profile-more { display: none; }
+  .app-frame.sidebar-collapsed .primary-nav,
+  .app-frame.sidebar-collapsed .sidebar-bottom { width: 100%; }
+  .app-frame.sidebar-collapsed .nav-link { justify-content: center; padding: 0; }
+  .app-frame.sidebar-collapsed .nav-link-active::before { inset-inline-start: -10px; }
+  .app-frame.sidebar-collapsed .cycle-card,
+  .app-frame.sidebar-collapsed .sidebar-profile-link { justify-content: center; padding-right: 0; padding-left: 0; }
+  .app-frame.sidebar-collapsed .app-column { margin-left: 78px; }
+}
+.desktop-sidebar-toggle { display: grid; }
+@media (max-width: 700px) { .desktop-sidebar-toggle { display: none; } }

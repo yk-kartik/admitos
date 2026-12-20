@@ -6147,3 +6147,56 @@ html[data-theme="dark"] .advisor-intro p, html[data-theme="dark"] .advisor-conte
 @media (max-width: 560px) { .profile-document-list li { align-items: flex-start; flex-direction: column; } .profile-document-upload { align-items: flex-start; flex-direction: column; gap: 8px; } .profile-document-upload input { margin-left: 0; max-width: 100%; } }
 html[data-theme="dark"] .profile-document-list li, html[data-theme="dark"] .profile-document-upload { border-color: #354050; background: #1b222d; color: #e8edf5; }
 html[data-theme="dark"] .profile-document-list small { color: #a1adbd; }
+
+/* Dark-theme compatibility for utility-class workspaces and admin tools. */
+html[data-theme="dark"] .bg-white,
+html[data-theme="dark"] .bg-white\/90 {
+  background-color: #171e29 !important;
+}
+html[data-theme="dark"] .bg-slate-50,
+html[data-theme="dark"] .bg-slate-50\/60,
+html[data-theme="dark"] .bg-slate-100 {
+  background-color: #111821 !important;
+}
+html[data-theme="dark"] .text-slate-950,
+html[data-theme="dark"] .text-slate-900,
+html[data-theme="dark"] .text-slate-800 {
+  color: #edf2f8 !important;
+}
+html[data-theme="dark"] .text-slate-700,
+html[data-theme="dark"] .text-slate-600 {
+  color: #c0cad8 !important;
+}
+html[data-theme="dark"] .text-slate-500,
+html[data-theme="dark"] .text-slate-400 {
+  color: #98a6b8 !important;
+}
+html[data-theme="dark"] .border-slate-200,
+html[data-theme="dark"] .border-slate-100 {
+  border-color: #344152 !important;
+}
+html[data-theme="dark"] .bg-indigo-50 {
+  background-color: #202b43 !important;
+}
+html[data-theme="dark"] .text-indigo-600,
+html[data-theme="dark"] .text-indigo-700 {
+  color: #a8baff !important;
+}
+html[data-theme="dark"] .bg-rose-50 {
+  background-color: #3a2029 !important;
+}
+html[data-theme="dark"] .text-rose-700,
+html[data-theme="dark"] .text-rose-600 {
+  color: #ffb4c0 !important;
+}
+html[data-theme="dark"] .bg-emerald-50 {
+  background-color: #17352c !important;
+}
+html[data-theme="dark"] .text-emerald-700 {
+  color: #a2e8c9 !important;
+}
+html[data-theme="dark"] input,
+html[data-theme="dark"] textarea,
+html[data-theme="dark"] select {
+  color-scheme: dark;
+}

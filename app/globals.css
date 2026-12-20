@@ -6070,3 +6070,10 @@ html[data-theme="dark"] .app-frame [class~="text-emerald-700"] {
     flex-direction: column;
   }
 }
+
+
+/* Accessible show/hide controls for account passwords. */
+.auth-password-control{display:flex;align-items:center;gap:8px;width:100%}
+.auth-password-control input{flex:1;min-width:0}
+.auth-password-toggle{flex:0 0 auto;border:1px solid var(--line,#d8dde3);border-radius:8px;background:transparent;color:inherit;padding:7px 10px;font:inherit;font-size:.82rem;cursor:pointer}
+.auth-password-toggle:focus-visible{outline:2px solid currentColor;outline-offset:2px}

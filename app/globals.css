@@ -6121,3 +6121,13 @@ html[data-theme="dark"] .advisor-preview-state strong, html[data-theme="dark"] .
 html[data-theme="dark"] .advisor-intro h2, html[data-theme="dark"] .advisor-context h2 { color: #edf1f6; }
 html[data-theme="dark"] .advisor-intro p, html[data-theme="dark"] .advisor-context > p { color: #a1adbd; }
 @media (max-width: 760px) { .advisor-main { padding: 18px; } .advisor-layout { gap: 16px; } }
+
+
+.landing-university-search { width: min(100%, 520px); margin-top: 22px; }
+.landing-university-search > label { display: block; margin-bottom: 8px; color: var(--landing-ink, #1e2a2d); font-size: 12px; font-weight: 650; }
+.landing-university-search > div { display: flex; gap: 8px; align-items: center; }
+.landing-university-search input { flex: 1; min-width: 0; min-height: 44px; padding: 0 13px; border: 1px solid var(--landing-line, #d5dad5); border-radius: 10px; background: #fff; color: #1e2a2d; font: inherit; }
+.landing-university-search button { min-height: 44px; border: 0; cursor: pointer; }
+@media (max-width: 520px) { .landing-university-search > div { align-items: stretch; flex-direction: column; } .landing-university-search button { width: 100%; } }
+.live-university-title-link { color: inherit; text-decoration: none; }
+.live-university-title-link:hover { text-decoration: underline; text-underline-offset: 3px; }

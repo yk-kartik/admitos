@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowRight, CircleHelp, Compass, Info } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { StudyPathway } from "@/types";
 import { PageHeading } from "@/components/ui/page-heading";
 
@@ -11,9 +11,15 @@ type PathwayPlannerProps = {
 
 export function PathwayPlanner({ pathways }: PathwayPlannerProps) {
   const [activePathwayId, setActivePathwayId] = useState(pathways[0]?.id ?? "");
+  useEffect(() => {
+    if (!pathways.some((pathway) => pathway.id === activePathwayId) && pathways.length > 0) {
+      setActivePathwayId(pathways[0].id);
+    }
+  }, [activePathwayId, pathways]);
   const activePathway = pathways.find((pathway) => pathway.id === activePathwayId);
 
-  if (!activePathway) return null;
+  if (!pathways.length) return <div className="workspace-page pathway-planner"><PageHeading eyebrow="ROUTE PLANNING" title="Pathway Planner" description="Compare common routes into international study and identify what needs confirmation." /><section className="section-card" role="status"><h2>Pathways are temporarily unavailable</h2><p>We could not load the pathway options. Please refresh the page and try again.</p></section></div>;
+  if (!activePathway) return <div className="workspace-page pathway-planner" role="status"><p>Preparing your pathway options…</p></div>;
 
   return (
     <div className="workspace-page pathway-planner">

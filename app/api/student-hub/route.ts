@@ -3,6 +3,7 @@ import { sql } from "drizzle-orm";
 import { getDatabase } from "@/db/client";
 import { getAuthenticatedIdentity } from "@/lib/auth";
 import { enforceRateLimit, rateLimitResponse } from "@/lib/rate-limit";
+import { decryptMailSecret, encryptMailSecret } from "@/lib/mail-crypto";
 
 type HubKind = "life_task" | "life_goal" | "life_expense" | "community_post";
 type HubRow = {
@@ -90,7 +91,14 @@ export async function GET(request: Request): Promise<Response> {
             AND kind IN ('life_task', 'life_goal', 'life_expense')
           ORDER BY created_at DESC LIMIT 300
         `);
-    return Response.json({ data: rows as unknown as HubRow[] });
+    const data = (rows as unknown as HubRow[]).map((row) => {
+      if (row.kind !== "community_post") return row;
+      const decrypt = (value: string | null) => value?.startsWith("enc:v1:")
+        ? decryptMailSecret(value.slice(7))
+        : value;
+      return { ...row, title: decrypt(row.title) ?? row.title, body: decrypt(row.body) };
+    });
+    return Response.json({ data });
   } catch (error) {
     console.error("Student workspace read failed", error);
     return Response.json({ error: { message: "Could not load this workspace. Please retry." } }, { status: 500 });
@@ -127,9 +135,14 @@ export async function POST(request: Request): Promise<Response> {
     }
     await ensureHubTable(database);
     const id = randomUUID();
+    if (kind === "community_post" && !process.env.MAIL_TOKEN_ENCRYPTION_KEY) {
+      return Response.json({ error: { message: "Encrypted community storage is not configured yet." } }, { status: 503 });
+    }
+    const storedTitle = kind === "community_post" ? "enc:v1:" + encryptMailSecret(title) : title;
+    const storedBody = kind === "community_post" && description ? "enc:v1:" + encryptMailSecret(description) : description || null;
     const inserted = await database.execute(sql`
       INSERT INTO student_hub_items (id, user_id, author_name, kind, title, body, metadata)
-      VALUES (${id}, ${access.user.id}, ${access.user.name}, ${kind}, ${title}, ${description || null}, ${JSON.stringify(metadata)}::jsonb)
+      VALUES (${id}, ${access.user.id}, ${access.user.name}, ${kind}, ${storedTitle}, ${storedBody}, ${JSON.stringify(metadata)}::jsonb)
       RETURNING id, kind, title, body, metadata, created_at AS "createdAt", author_name AS "authorName"
     `);
     const created = (inserted as unknown as HubRow[])[0];

@@ -45,6 +45,118 @@
     },
     "items": [
       {
+        "name": "Computer Science BSc",
+        "officialUrl": {
+          "value": "https://warwick.ac.uk/study/undergraduate/courses/bsc-computer-science/",
+          "sourceUrl": "https://warwick.ac.uk/study/undergraduate/courses/bsc-computer-science/",
+          "verifiedAt": "2026-12-23",
+          "verificationStatus": "verified"
+        },
+        "facts": [
+          {
+            "label": "UCAS code",
+            "data": {
+              "value": "G400",
+              "sourceUrl": "https://warwick.ac.uk/study/undergraduate/courses/bsc-computer-science/",
+              "verifiedAt": "2026-12-23",
+              "verificationStatus": "verified"
+            }
+          },
+          {
+            "label": "Entry year",
+            "data": {
+              "value": "September 2027",
+              "sourceUrl": "https://warwick.ac.uk/study/undergraduate/courses/bsc-computer-science/",
+              "verifiedAt": "2026-12-23",
+              "verificationStatus": "verified"
+            }
+          },
+          {
+            "label": "Duration",
+            "data": {
+              "value": "3 years, full-time",
+              "sourceUrl": "https://warwick.ac.uk/study/undergraduate/courses/bsc-computer-science/",
+              "verifiedAt": "2026-12-23",
+              "verificationStatus": "verified"
+            }
+          },
+          {
+            "label": "Qualification",
+            "data": {
+              "value": "BSc",
+              "sourceUrl": "https://warwick.ac.uk/study/undergraduate/courses/bsc-computer-science/",
+              "verifiedAt": "2026-12-23",
+              "verificationStatus": "verified"
+            }
+          },
+          {
+            "label": "Department",
+            "data": {
+              "value": "Department of Computer Science",
+              "sourceUrl": "https://warwick.ac.uk/study/undergraduate/courses/bsc-computer-science/",
+              "verifiedAt": "2026-12-23",
+              "verificationStatus": "verified"
+            }
+          }
+        ]
+      },
+      {
+        "name": "Mathematics BSc",
+        "officialUrl": {
+          "value": "https://warwick.ac.uk/study/undergraduate/courses/bsc-mathematics/",
+          "sourceUrl": "https://warwick.ac.uk/study/undergraduate/courses/bsc-mathematics/",
+          "verifiedAt": "2026-12-23",
+          "verificationStatus": "verified"
+        },
+        "facts": [
+          {
+            "label": "UCAS code",
+            "data": {
+              "value": "G100",
+              "sourceUrl": "https://warwick.ac.uk/study/undergraduate/courses/bsc-mathematics/",
+              "verifiedAt": "2026-12-23",
+              "verificationStatus": "verified"
+            }
+          },
+          {
+            "label": "Entry year",
+            "data": {
+              "value": "September 2027",
+              "sourceUrl": "https://warwick.ac.uk/study/undergraduate/courses/bsc-mathematics/",
+              "verifiedAt": "2026-12-23",
+              "verificationStatus": "verified"
+            }
+          },
+          {
+            "label": "Duration",
+            "data": {
+              "value": "3 years, full-time",
+              "sourceUrl": "https://warwick.ac.uk/study/undergraduate/courses/bsc-mathematics/",
+              "verifiedAt": "2026-12-23",
+              "verificationStatus": "verified"
+            }
+          },
+          {
+            "label": "Qualification",
+            "data": {
+              "value": "BSc",
+              "sourceUrl": "https://warwick.ac.uk/study/undergraduate/courses/bsc-mathematics/",
+              "verifiedAt": "2026-12-23",
+              "verificationStatus": "verified"
+            }
+          },
+          {
+            "label": "Department",
+            "data": {
+              "value": "Mathematics Institute",
+              "sourceUrl": "https://warwick.ac.uk/study/undergraduate/courses/bsc-mathematics/",
+              "verifiedAt": "2026-12-23",
+              "verificationStatus": "verified"
+            }
+          }
+        ]
+      },
+      {
         "name": "Browse official undergraduate course catalogue",
         "officialUrl": {
           "value": "https://warwick.ac.uk/study/undergraduate/courses/",

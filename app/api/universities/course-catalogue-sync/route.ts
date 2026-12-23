@@ -30,9 +30,12 @@ const clean=(s:string)=>s.replace(/<script[\s\S]*?<\/script>/gi," ").replace(/<s
 function safeUrl(raw:string,base:string):string|null{try{const u=new URL(raw,base),host=new URL(base).hostname.replace(/^www\./,""),target=u.hostname.replace(/^www\./,"");if(u.protocol!=="https:"||!(target===host||target.endsWith("."+host))||/\.(pdf|png|jpe?g|gif|svg|zip|docx?)(\?|$)/i.test(u.pathname))return null;u.hash="";for(const key of [...u.searchParams.keys()])if(!["action","code","courseType","keywords"].includes(key))u.searchParams.delete(key);return u.toString().replace(/\/$/,"");}catch{return null;}}
 function isCourseDetailUrl(raw:string):boolean {
   try {
-    const parsed=new URL(raw);\n    if(parsed.searchParams.get("action")==="view"&&parsed.searchParams.has("code"))return true;\n    const path=parsed.pathname.toLowerCase().replace(/\/+$/,"");
+    const parsed=new URL(raw);
+    if(parsed.searchParams.get("action")==="view"&&parsed.searchParams.has("code"))return true;
+    const path=parsed.pathname.toLowerCase().replace(/\/+$/,"");
     if(/\/(events?|open-days?|apply|applying|admissions?|fees?|funding|scholarships?|student-life|about|contact|search)(\/|$)/.test(path))return false;
-    const segments=path.split("/").filter(Boolean);\n    if(["undergraduate","undergraduate-a-z","postgraduate-taught","postgraduate-taught-a-z","postgraduate-research","postgraduate-research-a-z","a-z"].includes(segments.at(-1)||""))return false;
+    const segments=path.split("/").filter(Boolean);
+    if(["undergraduate","undergraduate-a-z","postgraduate-taught","postgraduate-taught-a-z","postgraduate-research","postgraduate-research-a-z","a-z"].includes(segments.at(-1)||""))return false;
     const markers=["courses","course","degrees","degree","programmes","programme","programs","program"];
     const index=segments.findIndex((part)=>markers.includes(part));
     return index>=0 && segments.length>index+1;

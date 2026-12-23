@@ -33,7 +33,7 @@ function isCourseDetailUrl(raw:string):boolean {
     const parsed=new URL(raw);
     if(parsed.searchParams.get("action")==="view"&&parsed.searchParams.has("code"))return true;
     const path=parsed.pathname.toLowerCase().replace(/\/+$/,"");
-    if(/\/(events?|open-days?|apply|applying|admissions?|fees?|funding|scholarships?|student-life|about|contact|search|departments?|part-time-study|qualifications?|graduate-prospects-careers|choosing-degree-course|teaching-supervisions|subjects?)(\/|$)/.test(path))return false;
+    if(/\/(events?|open-days?|apply|applying|admissions?|fees?|funding|scholarships?|student-life|about|contact|search|departments?|part-time-study|qualifications?|graduate-prospects-careers|choosing-degree-course|teaching-supervisions|subjects?|compare|research-areas)(\/|$)/.test(path))return false;
     const segments=path.split("/").filter(Boolean);
     if(["undergraduate","undergraduate-a-z","postgraduate-taught","postgraduate-taught-a-z","postgraduate-research","postgraduate-research-a-z","a-z"].includes(segments.at(-1)||""))return false;
     const markers=["courses","course","degrees","degree","programmes","programme","programs","program"];
@@ -55,7 +55,7 @@ function courseData(html:string,url:string,entry:Entry){
   if(!h1)return null;
   const title=clean(h1);
   const generic=/^(courses?|degree programmes?(?: by subject)?|degree programs?(?: by subject)?|undergraduate courses?|postgraduate courses?|undergraduate degree programmes? by subject|postgraduate degree programmes? by subject|study|course finder|degree finder|search|events?|open days?|how to apply|applying .+|department directory|part-time study(?: at .+)?|postgraduate qualifications|undergraduate qualifications|a-z of degree programmes?|which course is right for you|research areas|course comparison|compare courses)$/i;
-  if(title.length<5||title.length>180||generic.test(title)||/\b(events?|open days?|how to apply|application process|student life|fees and funding|department directory|part-time study|qualifications|graduate prospects|how to choose|how you will learn|teaching and supervisions)\b/i.test(title))return null;
+  if(title.length<5||title.length>180||generic.test(title)||/\b(events?|open days?|how to apply|application process|student life|fees and funding|department directory|part-time study|qualifications|graduate prospects|how to choose|how you will learn|teaching and supervisions|research areas|which course is right for you|course comparison|compare courses)\b/i.test(title))return null;
   const description=clean(/<meta\b[^>]*name=["']description["'][^>]*content=["']([^"']+)["']/i.exec(html)?.[1]||"");
   const body=clean(html).slice(0,16000);
   const duration=/(?:\b\d\s*(?:-|to)\s*\d\s*years?\b|\b\d\s*years?\b)/i.exec(body)?.[0]||null;

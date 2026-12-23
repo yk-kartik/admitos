@@ -211,7 +211,7 @@ export default function UniversityProfile({ data, onSave, onCompare }: Props) {
           if (photoReady(item.photo)) setPopup({ title: item.name, image: safe(item.photo.value), caption: item.caption });
         }} disabled={!photoReady(item.photo)}>
           {photoReady(item.photo) ? <img src={safe(item.photo.value) ?? ""} alt={item.photo.alt ?? item.name} loading="lazy" decoding="async" /> : <span className="uni-photo-unavailable">Photo not available</span>}
-          <span className="uni-gallery-caption"><b>{item.name}</b>{item.caption}{photoReady(item.photo) && <small>{item.photo.credit} · {item.photo.licenseName}</small>}</span>
+          <span className="uni-gallery-caption"><b>{item.name}</b>{item.caption}{photoReady(item.photo) && <small>{item.photo.credit} · {item.photo.licenseName} · <a href={safe(item.photo.sourceUrl)} target="_blank" rel="noopener noreferrer">Source & licence</a></small>}</span>
         </button>)}
       </div>
     </>)}

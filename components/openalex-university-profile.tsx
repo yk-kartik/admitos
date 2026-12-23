@@ -34,7 +34,16 @@ function toProfile(institution: Institution, slug: string): University {
     { label: "Research works indexed", data: toField(institution.worksCount === null ? null : institution.worksCount.toLocaleString(), source) },
     { label: "OpenAlex record updated", data: toField(institution.updatedAt, source) },
   ];
-  const section = (id: string, title: string) => ({ id, title, photo: emptyPhoto(), facts: [] as Fact[] });
+  const officialWebsiteFact: Fact = {
+    label: "Official university information",
+    data: {
+      ...toField(institution.website ? "Visit the university's official website for current details." : null, institution.website),
+      verificationStatus: institution.website ? "verified" : "missing-source",
+    },
+  };
+  const section = (id: string, title: string, sectionFacts: Fact[] = []) => ({
+    id, title, photo: emptyPhoto(), facts: sectionFacts,
+  });
   return {
     slug,
     name: toField(institution.name, source),
@@ -44,15 +53,14 @@ function toProfile(institution: Institution, slug: string): University {
     heroPhoto: emptyPhoto(),
     courses: { photo: emptyPhoto(), items: [] },
     overview: { ...section("overview", "Overview"), facts },
-    admissions: section("admissions", "Admissions"),
-    fees: section("fees", "Fees"),
+    admissions: section("admissions", "Admissions", [officialWebsiteFact]),
+    fees: section("fees", "Fees & funding", [officialWebsiteFact]),
     rankings: section("rankings", "Rankings"),
-    campus: section("campus", "Campus"),
-    gallery: Array.from({ length: 8 }, (_, index) => ({
-      name: "Campus photo " + (index + 1),
-      caption: "A licensed and credited image has not yet been added.",
-      photo: emptyPhoto(),
-    })),
+    campus: section("campus", "Campus", [
+      ...facts.filter((item) => ["Country", "City", "Region"].includes(item.label)),
+      officialWebsiteFact,
+    ]),
+    gallery: [],
   };
 }
 

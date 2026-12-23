@@ -45,6 +45,62 @@
     },
     "items": [
       {
+        "name": "Computer Science BA (Hons) / MEng",
+        "officialUrl": {
+          "value": "https://www.undergraduate.study.cam.ac.uk/courses/computer-science-ba-hons-meng",
+          "sourceUrl": "https://www.undergraduate.study.cam.ac.uk/courses/computer-science-ba-hons-meng",
+          "verifiedAt": "2026-12-23",
+          "verificationStatus": "verified"
+        },
+        "facts": [
+          {
+            "label": "Entry year",
+            "data": {
+              "value": "2027 entry",
+              "sourceUrl": "https://www.undergraduate.study.cam.ac.uk/courses/computer-science-ba-hons-meng",
+              "verifiedAt": "2026-12-23",
+              "verificationStatus": "verified"
+            }
+          },
+          {
+            "label": "Qualification",
+            "data": {
+              "value": "BA (Hons) or MEng",
+              "sourceUrl": "https://www.undergraduate.study.cam.ac.uk/courses/computer-science-ba-hons-meng",
+              "verifiedAt": "2026-12-23",
+              "verificationStatus": "verified"
+            }
+          },
+          {
+            "label": "Minimum offer",
+            "data": {
+              "value": "A*A*A at A level; 41–42 points in the IB with 776 at Higher Level",
+              "sourceUrl": "https://www.undergraduate.study.cam.ac.uk/courses/computer-science-ba-hons-meng",
+              "verifiedAt": "2026-12-23",
+              "verificationStatus": "verified"
+            }
+          },
+          {
+            "label": "Subject requirements",
+            "data": {
+              "value": "Mathematics and Further Mathematics to AS/A level if the school offers it",
+              "sourceUrl": "https://www.undergraduate.study.cam.ac.uk/courses/computer-science-ba-hons-meng",
+              "verifiedAt": "2026-12-23",
+              "verificationStatus": "verified"
+            }
+          },
+          {
+            "label": "Course information",
+            "data": {
+              "value": "Computer science course with mathematical foundations and options across software and hardware technologies.",
+              "sourceUrl": "https://www.undergraduate.study.cam.ac.uk/courses/computer-science-ba-hons-meng",
+              "verifiedAt": "2026-12-23",
+              "verificationStatus": "verified"
+            }
+          }
+        ]
+      },
+      {
         "name": "Browse official undergraduate course catalogue",
         "officialUrl": {
           "value": "https://www.undergraduate.study.cam.ac.uk/courses",

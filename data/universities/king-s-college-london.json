@@ -45,6 +45,127 @@
     },
     "items": [
       {
+        "name": "Computer Science BSc",
+        "officialUrl": {
+          "value": "https://www.kcl.ac.uk/study/undergraduate/courses/computer-science-bsc",
+          "sourceUrl": "https://www.kcl.ac.uk/study/undergraduate/courses/computer-science-bsc",
+          "verifiedAt": "2026-12-23",
+          "verificationStatus": "verified"
+        },
+        "facts": [
+          {
+            "label": "UCAS code",
+            "data": {
+              "value": "G400",
+              "sourceUrl": "https://www.kcl.ac.uk/study/undergraduate/courses/computer-science-bsc",
+              "verifiedAt": "2026-12-23",
+              "verificationStatus": "verified"
+            }
+          },
+          {
+            "label": "Entry year",
+            "data": {
+              "value": "September 2027",
+              "sourceUrl": "https://www.kcl.ac.uk/study/undergraduate/courses/computer-science-bsc",
+              "verifiedAt": "2026-12-23",
+              "verificationStatus": "verified"
+            }
+          },
+          {
+            "label": "Duration",
+            "data": {
+              "value": "3 years, full-time",
+              "sourceUrl": "https://www.kcl.ac.uk/study/undergraduate/courses/computer-science-bsc",
+              "verifiedAt": "2026-12-23",
+              "verificationStatus": "verified"
+            }
+          },
+          {
+            "label": "A-level requirement",
+            "data": {
+              "value": "A*A*A, including grade A in Mathematics or Further Mathematics",
+              "sourceUrl": "https://www.kcl.ac.uk/study/undergraduate/courses/computer-science-bsc",
+              "verifiedAt": "2026-12-23",
+              "verificationStatus": "verified"
+            }
+          },
+          {
+            "label": "IB requirement",
+            "data": {
+              "value": "39 points overall or 20 points from three Higher Levels; grade 6 in HL Mathematics: Analysis & Approaches",
+              "sourceUrl": "https://www.kcl.ac.uk/study/undergraduate/courses/computer-science-bsc",
+              "verifiedAt": "2026-12-23",
+              "verificationStatus": "verified"
+            }
+          },
+          {
+            "label": "Study mode",
+            "data": {
+              "value": "In person, full-time",
+              "sourceUrl": "https://www.kcl.ac.uk/study/undergraduate/courses/computer-science-bsc",
+              "verifiedAt": "2026-12-23",
+              "verificationStatus": "verified"
+            }
+          },
+          {
+            "label": "Transfer policy",
+            "data": {
+              "value": "Transfers into this programme are not permitted.",
+              "sourceUrl": "https://www.kcl.ac.uk/study/undergraduate/courses/computer-science-bsc",
+              "verifiedAt": "2026-12-23",
+              "verificationStatus": "verified"
+            }
+          }
+        ]
+      },
+      {
+        "name": "Artificial Intelligence BSc",
+        "officialUrl": {
+          "value": "https://www.kcl.ac.uk/study/undergraduate/courses/artificial-intelligence-bsc",
+          "sourceUrl": "https://www.kcl.ac.uk/study/undergraduate/courses/artificial-intelligence-bsc",
+          "verifiedAt": "2026-12-23",
+          "verificationStatus": "verified"
+        },
+        "facts": [
+          {
+            "label": "UCAS code",
+            "data": {
+              "value": "G700",
+              "sourceUrl": "https://www.kcl.ac.uk/study/undergraduate/courses/artificial-intelligence-bsc",
+              "verifiedAt": "2026-12-23",
+              "verificationStatus": "verified"
+            }
+          },
+          {
+            "label": "Duration",
+            "data": {
+              "value": "3 years",
+              "sourceUrl": "https://www.kcl.ac.uk/study/undergraduate/courses/artificial-intelligence-bsc",
+              "verifiedAt": "2026-12-23",
+              "verificationStatus": "verified"
+            }
+          },
+          {
+            "label": "Entry year",
+            "data": {
+              "value": "2027 course listing",
+              "sourceUrl": "https://www.kcl.ac.uk/study/undergraduate/courses/artificial-intelligence-bsc",
+              "verifiedAt": "2026-12-23",
+              "verificationStatus": "verified"
+            }
+          },
+          {
+            "label": "Course information",
+            "data": {
+              "value": "Undergraduate Artificial Intelligence programme in the Department of Informatics.",
+              "sourceUrl": "https://www.kcl.ac.uk/study/undergraduate/courses/artificial-intelligence-bsc",
+              "verifiedAt": "2026-12-23",
+              "verificationStatus": "verified"
+            }
+          }
+        ]
+      },
+      {
         "name": "Browse official undergraduate course catalogue",
         "officialUrl": {
           "value": "https://www.kcl.ac.uk/study/undergraduate/courses",

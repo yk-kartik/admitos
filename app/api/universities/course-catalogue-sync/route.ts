@@ -60,7 +60,7 @@ function safeUrl(raw: string, base: string): string | null {
     if (/\.(pdf|png|jpe?g|gif|svg|zip|docx?|xlsx?)$/i.test(u.pathname)) return null;
     u.hash = "";
     for (const key of [...u.searchParams.keys()]) {
-      if (!["action", "code", "courseType", "keywords", "page", "query", "year", "studyType", "studyLevel", "f.Study Type|type"].includes(key)) u.searchParams.delete(key);
+      if (!["action", "code", "courseType", "keywords", "page", "pageIndex", "query", "year", "studyType", "studyLevel", "f.Study Type|type"].includes(key)) u.searchParams.delete(key);
     }
     return u.toString();
   } catch { return null; }
@@ -105,7 +105,9 @@ function isDetailUrl(raw: string, entry: Entry): boolean {
         : /\/study\/masters\/courses\/list\/(?:basic\/)?(?:\d+\/)?[^/]+$/i.test(p);
     }
     if (entry.slug === "london-school-of-economics-and-political-science") {
-      return /\/programmes\/(?!search-courses$)(?:[^/]+\/)*[^/]+$/i.test(p);
+      return entry.level === "undergraduate"
+        ? /\\/study-at-lse\\/undergraduate\\/[^/]+$/i.test(p)
+        : /\\/study-at-lse\\/graduate\\/[^/]+$/i.test(p);
     }
     if (entry.slug === "university-of-warwick") {
       return entry.level === "undergraduate"

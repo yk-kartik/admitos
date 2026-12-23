@@ -88,8 +88,8 @@ function isDetailUrl(raw: string, entry: Entry): boolean {
     }
     if (entry.slug === "university-college-london") {
       return entry.level === "undergraduate"
-        ? /\/prospective-students\/undergraduate\/degrees\/[^/]+$/i.test(p)
-        : /\/prospective-students\/graduate\/taught-degrees\/[^/]+$/i.test(p);
+        ? /\/study\/prospective-students\/undergraduate\/courses\/[^/]+$/i.test(p)
+        : /\/study\/prospective-students\/graduate\/courses\/[^/]+$/i.test(p);
     }
     if (entry.slug === "imperial-college-london") {
       return /\/study\/courses\/(?:undergraduate|postgraduate(?:-taught)?|[^/]+)\/[^/]+$/i.test(p) && !/compare/i.test(p);

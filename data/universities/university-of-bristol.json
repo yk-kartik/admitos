@@ -45,6 +45,156 @@
     },
     "items": [
       {
+        "name": "Computer Science BSc",
+        "officialUrl": {
+          "value": "https://www.bristol.ac.uk/study/undergraduate/2027/computer-science/bsc-computer-science/",
+          "sourceUrl": "https://www.bristol.ac.uk/study/undergraduate/2027/computer-science/bsc-computer-science/",
+          "verifiedAt": "2026-12-23",
+          "verificationStatus": "verified"
+        },
+        "facts": [
+          {
+            "label": "UCAS code",
+            "data": {
+              "value": "G400",
+              "sourceUrl": "https://www.bristol.ac.uk/study/undergraduate/2027/computer-science/bsc-computer-science/",
+              "verifiedAt": "2026-12-23",
+              "verificationStatus": "verified"
+            }
+          },
+          {
+            "label": "Entry year",
+            "data": {
+              "value": "2027",
+              "sourceUrl": "https://www.bristol.ac.uk/study/undergraduate/2027/computer-science/bsc-computer-science/",
+              "verifiedAt": "2026-12-23",
+              "verificationStatus": "verified"
+            }
+          },
+          {
+            "label": "Duration",
+            "data": {
+              "value": "3 years, full-time",
+              "sourceUrl": "https://www.bristol.ac.uk/study/undergraduate/2027/computer-science/bsc-computer-science/",
+              "verifiedAt": "2026-12-23",
+              "verificationStatus": "verified"
+            }
+          },
+          {
+            "label": "Typical A-level offer",
+            "data": {
+              "value": "A*AA including A* in Mathematics",
+              "sourceUrl": "https://www.bristol.ac.uk/study/undergraduate/2027/computer-science/bsc-computer-science/",
+              "verifiedAt": "2026-12-23",
+              "verificationStatus": "verified"
+            }
+          },
+          {
+            "label": "IB requirement",
+            "data": {
+              "value": "38 points overall with 18 at Higher Level, including 7 at HL Mathematics",
+              "sourceUrl": "https://www.bristol.ac.uk/study/undergraduate/2027/computer-science/bsc-computer-science/",
+              "verifiedAt": "2026-12-23",
+              "verificationStatus": "verified"
+            }
+          }
+        ]
+      },
+      {
+        "name": "Mathematics and Computer Science BSc",
+        "officialUrl": {
+          "value": "https://www.bristol.ac.uk/study/undergraduate/2027/computer-science/bsc-mathematics-and-computer-science/",
+          "sourceUrl": "https://www.bristol.ac.uk/study/undergraduate/2027/computer-science/bsc-mathematics-and-computer-science/",
+          "verifiedAt": "2026-12-23",
+          "verificationStatus": "verified"
+        },
+        "facts": [
+          {
+            "label": "UCAS code",
+            "data": {
+              "value": "GG14",
+              "sourceUrl": "https://www.bristol.ac.uk/study/undergraduate/2027/computer-science/bsc-mathematics-and-computer-science/",
+              "verifiedAt": "2026-12-23",
+              "verificationStatus": "verified"
+            }
+          },
+          {
+            "label": "Entry year",
+            "data": {
+              "value": "2027",
+              "sourceUrl": "https://www.bristol.ac.uk/study/undergraduate/2027/computer-science/bsc-mathematics-and-computer-science/",
+              "verifiedAt": "2026-12-23",
+              "verificationStatus": "verified"
+            }
+          },
+          {
+            "label": "Duration",
+            "data": {
+              "value": "3 years, full-time",
+              "sourceUrl": "https://www.bristol.ac.uk/study/undergraduate/2027/computer-science/bsc-mathematics-and-computer-science/",
+              "verifiedAt": "2026-12-23",
+              "verificationStatus": "verified"
+            }
+          },
+          {
+            "label": "Typical A-level offer",
+            "data": {
+              "value": "A*A*A",
+              "sourceUrl": "https://www.bristol.ac.uk/study/undergraduate/2027/computer-science/bsc-mathematics-and-computer-science/",
+              "verifiedAt": "2026-12-23",
+              "verificationStatus": "verified"
+            }
+          },
+          {
+            "label": "Course information",
+            "data": {
+              "value": "Joint degree with foundations in mathematics and computer science, including AI and machine learning.",
+              "sourceUrl": "https://www.bristol.ac.uk/study/undergraduate/2027/computer-science/bsc-mathematics-and-computer-science/",
+              "verifiedAt": "2026-12-23",
+              "verificationStatus": "verified"
+            }
+          }
+        ]
+      },
+      {
+        "name": "Computer Science with Artificial Intelligence BSc",
+        "officialUrl": {
+          "value": "https://www.bristol.ac.uk/study/undergraduate/2027/computer-science/",
+          "sourceUrl": "https://www.bristol.ac.uk/study/undergraduate/2027/computer-science/",
+          "verifiedAt": "2026-12-23",
+          "verificationStatus": "verified"
+        },
+        "facts": [
+          {
+            "label": "Entry year",
+            "data": {
+              "value": "2027",
+              "sourceUrl": "https://www.bristol.ac.uk/study/undergraduate/2027/computer-science/",
+              "verifiedAt": "2026-12-23",
+              "verificationStatus": "verified"
+            }
+          },
+          {
+            "label": "UCAS course listing",
+            "data": {
+              "value": "G405",
+              "sourceUrl": "https://www.bristol.ac.uk/study/undergraduate/2027/computer-science/",
+              "verifiedAt": "2026-12-23",
+              "verificationStatus": "verified"
+            }
+          },
+          {
+            "label": "Course information",
+            "data": {
+              "value": "Listed in Bristol's official 2027 undergraduate Computer Science course catalogue.",
+              "sourceUrl": "https://www.bristol.ac.uk/study/undergraduate/2027/computer-science/",
+              "verifiedAt": "2026-12-23",
+              "verificationStatus": "verified"
+            }
+          }
+        ]
+      },
+      {
         "name": "Browse official undergraduate course catalogue",
         "officialUrl": {
           "value": "https://www.bristol.ac.uk/study/undergraduate/",

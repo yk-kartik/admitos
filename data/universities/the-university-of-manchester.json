@@ -45,6 +45,156 @@
     },
     "items": [
       {
+        "name": "Computer Science and Mathematics BSc",
+        "officialUrl": {
+          "value": "https://www.manchester.ac.uk/study/undergraduate/courses/2027/00558/bsc-computer-science-and-mathematics/",
+          "sourceUrl": "https://www.manchester.ac.uk/study/undergraduate/courses/2027/00558/bsc-computer-science-and-mathematics/",
+          "verifiedAt": "2026-12-23",
+          "verificationStatus": "verified"
+        },
+        "facts": [
+          {
+            "label": "UCAS code",
+            "data": {
+              "value": "GG14",
+              "sourceUrl": "https://www.manchester.ac.uk/study/undergraduate/courses/2027/00558/bsc-computer-science-and-mathematics/",
+              "verifiedAt": "2026-12-23",
+              "verificationStatus": "verified"
+            }
+          },
+          {
+            "label": "Institution code",
+            "data": {
+              "value": "M20",
+              "sourceUrl": "https://www.manchester.ac.uk/study/undergraduate/courses/2027/00558/bsc-computer-science-and-mathematics/",
+              "verifiedAt": "2026-12-23",
+              "verificationStatus": "verified"
+            }
+          },
+          {
+            "label": "Entry year",
+            "data": {
+              "value": "2027",
+              "sourceUrl": "https://www.manchester.ac.uk/study/undergraduate/courses/2027/00558/bsc-computer-science-and-mathematics/",
+              "verifiedAt": "2026-12-23",
+              "verificationStatus": "verified"
+            }
+          },
+          {
+            "label": "Duration",
+            "data": {
+              "value": "3 years",
+              "sourceUrl": "https://www.manchester.ac.uk/study/undergraduate/courses/2027/00558/bsc-computer-science-and-mathematics/",
+              "verifiedAt": "2026-12-23",
+              "verificationStatus": "verified"
+            }
+          },
+          {
+            "label": "Typical A-level offer",
+            "data": {
+              "value": "A*AA including specified subjects",
+              "sourceUrl": "https://www.manchester.ac.uk/study/undergraduate/courses/2027/00558/bsc-computer-science-and-mathematics/",
+              "verifiedAt": "2026-12-23",
+              "verificationStatus": "verified"
+            }
+          }
+        ]
+      },
+      {
+        "name": "Computer Science BSc",
+        "officialUrl": {
+          "value": "https://www.cs.manchester.ac.uk/study/undergraduate/courses/2027/",
+          "sourceUrl": "https://www.cs.manchester.ac.uk/study/undergraduate/courses/2027/",
+          "verifiedAt": "2026-12-23",
+          "verificationStatus": "verified"
+        },
+        "facts": [
+          {
+            "label": "Entry year",
+            "data": {
+              "value": "2027",
+              "sourceUrl": "https://www.cs.manchester.ac.uk/study/undergraduate/courses/2027/",
+              "verifiedAt": "2026-12-23",
+              "verificationStatus": "verified"
+            }
+          },
+          {
+            "label": "UCAS code",
+            "data": {
+              "value": "G400",
+              "sourceUrl": "https://www.cs.manchester.ac.uk/study/undergraduate/courses/2027/",
+              "verifiedAt": "2026-12-23",
+              "verificationStatus": "verified"
+            }
+          },
+          {
+            "label": "Duration",
+            "data": {
+              "value": "3 years",
+              "sourceUrl": "https://www.cs.manchester.ac.uk/study/undergraduate/courses/2027/",
+              "verifiedAt": "2026-12-23",
+              "verificationStatus": "verified"
+            }
+          },
+          {
+            "label": "Course information",
+            "data": {
+              "value": "Department of Computer Science undergraduate course listing.",
+              "sourceUrl": "https://www.cs.manchester.ac.uk/study/undergraduate/courses/2027/",
+              "verifiedAt": "2026-12-23",
+              "verificationStatus": "verified"
+            }
+          }
+        ]
+      },
+      {
+        "name": "Computer Science with Industrial Experience BSc",
+        "officialUrl": {
+          "value": "https://www.cs.manchester.ac.uk/study/undergraduate/courses/2027/",
+          "sourceUrl": "https://www.cs.manchester.ac.uk/study/undergraduate/courses/2027/",
+          "verifiedAt": "2026-12-23",
+          "verificationStatus": "verified"
+        },
+        "facts": [
+          {
+            "label": "Entry year",
+            "data": {
+              "value": "2027",
+              "sourceUrl": "https://www.cs.manchester.ac.uk/study/undergraduate/courses/2027/",
+              "verifiedAt": "2026-12-23",
+              "verificationStatus": "verified"
+            }
+          },
+          {
+            "label": "UCAS code",
+            "data": {
+              "value": "G405",
+              "sourceUrl": "https://www.cs.manchester.ac.uk/study/undergraduate/courses/2027/",
+              "verifiedAt": "2026-12-23",
+              "verificationStatus": "verified"
+            }
+          },
+          {
+            "label": "Duration",
+            "data": {
+              "value": "4 years",
+              "sourceUrl": "https://www.cs.manchester.ac.uk/study/undergraduate/courses/2027/",
+              "verifiedAt": "2026-12-23",
+              "verificationStatus": "verified"
+            }
+          },
+          {
+            "label": "Course information",
+            "data": {
+              "value": "Computer Science degree with an industrial experience year.",
+              "sourceUrl": "https://www.cs.manchester.ac.uk/study/undergraduate/courses/2027/",
+              "verifiedAt": "2026-12-23",
+              "verificationStatus": "verified"
+            }
+          }
+        ]
+      },
+      {
         "name": "Browse official undergraduate course catalogue",
         "officialUrl": {
           "value": "https://www.manchester.ac.uk/study/undergraduate/courses/",

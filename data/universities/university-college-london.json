@@ -45,6 +45,136 @@
     },
     "items": [
       {
+        "name": "Computer Science BSc",
+        "officialUrl": {
+          "value": "https://www.ucl.ac.uk/study/prospective-students/undergraduate/courses/computer-science-bsc",
+          "sourceUrl": "https://www.ucl.ac.uk/study/prospective-students/undergraduate/courses/computer-science-bsc",
+          "verifiedAt": "2026-12-23",
+          "verificationStatus": "verified"
+        },
+        "facts": [
+          {
+            "label": "UCAS code",
+            "data": {
+              "value": "G400",
+              "sourceUrl": "https://www.ucl.ac.uk/study/prospective-students/undergraduate/courses/computer-science-bsc",
+              "verifiedAt": "2026-12-23",
+              "verificationStatus": "verified"
+            }
+          },
+          {
+            "label": "Entry year",
+            "data": {
+              "value": "September 2027",
+              "sourceUrl": "https://www.ucl.ac.uk/study/prospective-students/undergraduate/courses/computer-science-bsc",
+              "verifiedAt": "2026-12-23",
+              "verificationStatus": "verified"
+            }
+          },
+          {
+            "label": "A-level requirement",
+            "data": {
+              "value": "A*A*A, with A* in Mathematics or Further Mathematics",
+              "sourceUrl": "https://www.ucl.ac.uk/study/prospective-students/undergraduate/courses/computer-science-bsc",
+              "verifiedAt": "2026-12-23",
+              "verificationStatus": "verified"
+            }
+          },
+          {
+            "label": "IB requirement",
+            "data": {
+              "value": "40 points, including 20 at Higher Level and grade 7 in Mathematics",
+              "sourceUrl": "https://www.ucl.ac.uk/study/prospective-students/undergraduate/courses/computer-science-bsc",
+              "verifiedAt": "2026-12-23",
+              "verificationStatus": "verified"
+            }
+          },
+          {
+            "label": "Contextual A-level offer",
+            "data": {
+              "value": "A*AB, including A* in Mathematics or Further Mathematics",
+              "sourceUrl": "https://www.ucl.ac.uk/study/prospective-students/undergraduate/courses/computer-science-bsc",
+              "verifiedAt": "2026-12-23",
+              "verificationStatus": "verified"
+            }
+          },
+          {
+            "label": "Course information",
+            "data": {
+              "value": "Programming, AI, machine learning, software and systems engineering.",
+              "sourceUrl": "https://www.ucl.ac.uk/study/prospective-students/undergraduate/courses/computer-science-bsc",
+              "verifiedAt": "2026-12-23",
+              "verificationStatus": "verified"
+            }
+          }
+        ]
+      },
+      {
+        "name": "Information, Data and Society BSc",
+        "officialUrl": {
+          "value": "https://www.ucl.ac.uk/study/prospective-students/undergraduate/courses/information-data-and-society-bsc",
+          "sourceUrl": "https://www.ucl.ac.uk/study/prospective-students/undergraduate/courses/information-data-and-society-bsc",
+          "verifiedAt": "2026-12-23",
+          "verificationStatus": "verified"
+        },
+        "facts": [
+          {
+            "label": "UCAS code",
+            "data": {
+              "value": "GL00",
+              "sourceUrl": "https://www.ucl.ac.uk/study/prospective-students/undergraduate/courses/information-data-and-society-bsc",
+              "verifiedAt": "2026-12-23",
+              "verificationStatus": "verified"
+            }
+          },
+          {
+            "label": "Entry year",
+            "data": {
+              "value": "September 2027",
+              "sourceUrl": "https://www.ucl.ac.uk/study/prospective-students/undergraduate/courses/information-data-and-society-bsc",
+              "verifiedAt": "2026-12-23",
+              "verificationStatus": "verified"
+            }
+          },
+          {
+            "label": "Duration",
+            "data": {
+              "value": "3 academic years",
+              "sourceUrl": "https://www.ucl.ac.uk/study/prospective-students/undergraduate/courses/information-data-and-society-bsc",
+              "verifiedAt": "2026-12-23",
+              "verificationStatus": "verified"
+            }
+          },
+          {
+            "label": "A-level requirement",
+            "data": {
+              "value": "ABB",
+              "sourceUrl": "https://www.ucl.ac.uk/study/prospective-students/undergraduate/courses/information-data-and-society-bsc",
+              "verifiedAt": "2026-12-23",
+              "verificationStatus": "verified"
+            }
+          },
+          {
+            "label": "International tuition fee",
+            "data": {
+              "value": "£33,300 per year for 2027/28",
+              "sourceUrl": "https://www.ucl.ac.uk/study/prospective-students/undergraduate/courses/information-data-and-society-bsc",
+              "verifiedAt": "2026-12-23",
+              "verificationStatus": "verified"
+            }
+          },
+          {
+            "label": "Application deadline",
+            "data": {
+              "value": "13 January 2027 (UCAS equal consideration deadline).",
+              "sourceUrl": "https://www.ucl.ac.uk/study/prospective-students/undergraduate/courses/information-data-and-society-bsc",
+              "verifiedAt": "2026-12-23",
+              "verificationStatus": "verified"
+            }
+          }
+        ]
+      },
+      {
         "name": "Browse official undergraduate course catalogue",
         "officialUrl": {
           "value": "https://www.ucl.ac.uk/study/prospective-students/undergraduate",

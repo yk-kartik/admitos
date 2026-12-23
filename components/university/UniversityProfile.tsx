@@ -5,7 +5,7 @@ import type { Fact, Field, PhotoField, University } from "./types";
 import "./university.css";
 
 const NA = "Not available";
-const safe = (url?: string | null) => (url && /^(https?:\\/\\/|\\/(?!\\/))/.test(url) ? url : undefined);
+const safe = (url?: string | null) => (url && /^(https?:\/\/|\/(?!\/))/.test(url) ? url : undefined);
 const photoReady = (photo: PhotoField) => Boolean(safe(photo.value) && safe(photo.sourceUrl) && photo.licenseName && photo.credit);
 
 function Value({ field }: { field?: Field }) {
@@ -26,7 +26,7 @@ function ExternalLink({ field, children }: { field: Field; children: string }) {
 
 function Background({ photo }: { photo: PhotoField }) {
   if (!photoReady(photo)) return <div className="uni-background uni-background-empty" aria-hidden="true" />;
-  return <img className="uni-background" src={safe(photo.value)} alt={photo.alt ?? ""} />;
+  return <img className="uni-background" src={safe(photo.value) ?? ""} alt={photo.alt ?? ""} />;
 }
 
 type Props = { data: University; onSave?: (slug: string) => void; onCompare?: (slug: string) => void };
@@ -146,7 +146,7 @@ export default function UniversityProfile({ data, onSave, onCompare }: Props) {
         {data.gallery.map((item) => <button key={item.name} className="uni-gallery-card" onClick={() => {
           if (photoReady(item.photo)) setPopup({ title: item.name, image: safe(item.photo.value), caption: item.caption });
         }} disabled={!photoReady(item.photo)}>
-          {photoReady(item.photo) ? <img src={safe(item.photo.value)} alt={item.photo.alt ?? item.name} /> : <span className="uni-photo-unavailable">Photo not available</span>}
+          {photoReady(item.photo) ? <img src={safe(item.photo.value) ?? ""} alt={item.photo.alt ?? item.name} /> : <span className="uni-photo-unavailable">Photo not available</span>}
           <span className="uni-gallery-caption"><b>{item.name}</b>{item.caption}{photoReady(item.photo) && <small>{item.photo.credit} · {item.photo.licenseName}</small>}</span>
         </button>)}
       </div>

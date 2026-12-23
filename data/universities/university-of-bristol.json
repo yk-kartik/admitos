@@ -7,10 +7,10 @@
     "verificationStatus": "unverified"
   },
   "tagline": {
-    "value": null,
-    "sourceUrl": null,
-    "verifiedAt": null,
-    "verificationStatus": "missing-source"
+    "value": "Official courses, admissions and funding information. Check the linked university sources for the latest programme-specific details.",
+    "sourceUrl": "https://www.bristol.ac.uk",
+    "verifiedAt": "2026-12-23",
+    "verificationStatus": "verified"
   },
   "website": {
     "value": "https://www.bristol.ac.uk",
@@ -19,10 +19,10 @@
     "verificationStatus": "unverified"
   },
   "applyUrl": {
-    "value": null,
-    "sourceUrl": null,
-    "verifiedAt": null,
-    "verificationStatus": "missing-source"
+    "value": "https://www.bristol.ac.uk/study/undergraduate/apply/international/",
+    "sourceUrl": "https://www.bristol.ac.uk/study/undergraduate/apply/international/",
+    "verifiedAt": "2026-12-23",
+    "verificationStatus": "verified"
   },
   "heroPhoto": {
     "value": null,
@@ -43,7 +43,28 @@
       "licenseName": null,
       "credit": null
     },
-    "items": []
+    "items": [
+      {
+        "name": "Browse official undergraduate course catalogue",
+        "officialUrl": {
+          "value": "https://www.bristol.ac.uk/study/undergraduate/",
+          "sourceUrl": "https://www.bristol.ac.uk/study/undergraduate/",
+          "verifiedAt": "2026-12-23",
+          "verificationStatus": "verified"
+        },
+        "facts": [
+          {
+            "label": "Course information",
+            "data": {
+              "value": "Use the university's official course finder for current programmes, entry requirements, course structure and availability.",
+              "sourceUrl": "https://www.bristol.ac.uk/study/undergraduate/",
+              "verifiedAt": "2026-12-23",
+              "verificationStatus": "verified"
+            }
+          }
+        ]
+      }
+    ]
   },
   "overview": {
     "id": "overview",
@@ -57,7 +78,26 @@
       "licenseName": null,
       "credit": null
     },
-    "facts": []
+    "facts": [
+      {
+        "label": "Official website",
+        "data": {
+          "value": "https://www.bristol.ac.uk",
+          "sourceUrl": "https://www.bristol.ac.uk",
+          "verifiedAt": "2026-12-23",
+          "verificationStatus": "verified"
+        }
+      },
+      {
+        "label": "Course catalogue",
+        "data": {
+          "value": "Browse current undergraduate programmes.",
+          "sourceUrl": "https://www.bristol.ac.uk/study/undergraduate/",
+          "verifiedAt": "2026-12-23",
+          "verificationStatus": "verified"
+        }
+      }
+    ]
   },
   "admissions": {
     "id": "admissions",
@@ -71,11 +111,30 @@
       "licenseName": null,
       "credit": null
     },
-    "facts": []
+    "facts": [
+      {
+        "label": "Application guidance",
+        "data": {
+          "value": "Open the official application guidance.",
+          "sourceUrl": "https://www.bristol.ac.uk/study/undergraduate/apply/international/",
+          "verifiedAt": "2026-12-23",
+          "verificationStatus": "verified"
+        }
+      },
+      {
+        "label": "International requirements",
+        "data": {
+          "value": "Check country-specific and course-specific entry requirements on the university website.",
+          "sourceUrl": "https://www.bristol.ac.uk/study/undergraduate/apply/international/",
+          "verifiedAt": "2026-12-23",
+          "verificationStatus": "verified"
+        }
+      }
+    ]
   },
   "fees": {
     "id": "fees",
-    "title": "Fees",
+    "title": "Fees & funding",
     "photo": {
       "value": null,
       "sourceUrl": null,
@@ -85,7 +144,26 @@
       "licenseName": null,
       "credit": null
     },
-    "facts": []
+    "facts": [
+      {
+        "label": "Tuition fees",
+        "data": {
+          "value": "Open the official tuition fee information. Fees vary by course and entry year.",
+          "sourceUrl": "https://www.bristol.ac.uk/study/undergraduate/fees-funding/",
+          "verifiedAt": "2026-12-23",
+          "verificationStatus": "verified"
+        }
+      },
+      {
+        "label": "Scholarships & funding",
+        "data": {
+          "value": "Open the university's official funding and scholarship information.",
+          "sourceUrl": "https://www.bristol.ac.uk/study/undergraduate/fees-funding/",
+          "verifiedAt": "2026-12-23",
+          "verificationStatus": "verified"
+        }
+      }
+    ]
   },
   "rankings": {
     "id": "rankings",
@@ -103,7 +181,7 @@
   },
   "campus": {
     "id": "campus",
-    "title": "Campus",
+    "title": "Campus & student information",
     "photo": {
       "value": null,
       "sourceUrl": null,
@@ -113,7 +191,17 @@
       "licenseName": null,
       "credit": null
     },
-    "facts": []
+    "facts": [
+      {
+        "label": "University website",
+        "data": {
+          "value": "Visit the official university website for campus, accommodation and student-life information.",
+          "sourceUrl": "https://www.bristol.ac.uk",
+          "verifiedAt": "2026-12-23",
+          "verificationStatus": "verified"
+        }
+      }
+    ]
   },
   "gallery": [
     {

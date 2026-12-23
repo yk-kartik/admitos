@@ -164,7 +164,11 @@ function extractAnchors(html: string, base: string, entry: Entry): Candidate[] {
     const duration = durationRe.exec(context)?.[0] || null;
     const titleIndex = context.indexOf(title);
     const description = titleIndex >= 0 ? context.slice(titleIndex + title.length, titleIndex + title.length + 420).trim() : null;
-    found.set(url, { url, title, description: description || null, qualification, duration });
+    const courseCode = /\b(?:UCAS code|course code)\s*:?\s*([A-Z0-9-]{3,14})/i.exec(context)?.[1] || null;
+    const entryRequirements = /(?:typical offer|entry requirements)\s*[:：]?\s*([^.!?]{12,260})/i.exec(context)?.[1]?.trim() || null;
+    const tuition = /£\s?[\d,]+(?:\s*(?:per year|a year))?/i.exec(context)?.[0] || null;
+    const startDate = /start date\s*:?\s*([^,;]{4,70})/i.exec(context)?.[1]?.trim() || null;
+    found.set(url, { url, title, description: description || null, qualification, duration, courseCode, entryRequirements, tuition, startDate });
   }
   return [...found.values()];
 }
@@ -183,6 +187,12 @@ function extractPageMeta(html: string, url: string, entry: Entry): Candidate | n
   const duration = durationRe.exec(text)?.[0] || null;
   const hasCourseSignals = Boolean(qualification || duration || /\b(UCAS code|course overview|programme overview|degree programme|course details|study mode|entry requirements|course length|duration)\b/i.test(text));
   if (!hasCourseSignals) return null;
+  const courseCode = /\b(?:UCAS code|course code)\s*:?\s*([A-Z0-9-]{3,14})/i.exec(text)?.[1] || null;
+  const requirementHtml = /<h[1-6]\b[^>]*>\s*Entry requirements\s*<\/h[1-6]>([\s\S]{0,6000}?)(?=<h[1-6]\b|$)/i.exec(html)?.[1] || "";
+  const entryRequirements = clean(requirementHtml).slice(0, 900) || /(?:typical offer|entry requirements)\s*[:：]?\s*([^.!?]{12,500})/i.exec(text)?.[1]?.trim() || null;
+  const feeIndex = text.search(/international students|overseas students/i);
+  const tuition = feeIndex >= 0 ? /£\s?[\d,]+(?:\s*(?:per year|a year))?/i.exec(text.slice(feeIndex, feeIndex + 1200))?.[0] || null : null;
+  const startDate = /start date\s*:?\s*([^,;\n]{4,70})/i.exec(text)?.[1]?.trim() || null;
   return { url, title, description: description || null, qualification, duration, courseCode, entryRequirements, tuition, startDate };
 }
 

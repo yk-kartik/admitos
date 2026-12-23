@@ -54,19 +54,19 @@ function courseData(html:string,url:string,entry:Entry){
   const h1=/<h1\b[^>]*>([\s\S]*?)<\/h1>/i.exec(html)?.[1];
   if(!h1)return null;
   const title=clean(h1);
-  const generic=/^(courses?|degree programmes?(?: by subject)?|degree programs?(?: by subject)?|undergraduate courses?|postgraduate courses?|undergraduate degree programmes? by subject|postgraduate degree programmes? by subject|study|course finder|degree finder|search|events?|open days?|how to apply|applying .+|department directory|part-time study(?: at .+)?|postgraduate qualifications|undergraduate qualifications|a-z of degree programmes?)$/i;
+  const generic=/^(courses?|degree programmes?(?: by subject)?|degree programs?(?: by subject)?|undergraduate courses?|postgraduate courses?|undergraduate degree programmes? by subject|postgraduate degree programmes? by subject|study|course finder|degree finder|search|events?|open days?|how to apply|applying .+|department directory|part-time study(?: at .+)?|postgraduate qualifications|undergraduate qualifications|a-z of degree programmes?|which course is right for you|research areas|course comparison|compare courses)$/i;
   if(title.length<5||title.length>180||generic.test(title)||/\b(events?|open days?|how to apply|application process|student life|fees and funding|department directory|part-time study|qualifications|graduate prospects|how to choose|how you will learn|teaching and supervisions)\b/i.test(title))return null;
   const description=clean(/<meta\b[^>]*name=["']description["'][^>]*content=["']([^"']+)["']/i.exec(html)?.[1]||"");
   const body=clean(html).slice(0,16000);
   const duration=/(?:\b\d\s*(?:-|to)\s*\d\s*years?\b|\b\d\s*years?\b)/i.exec(body)?.[0]||null;
-  const qualification=/\b(BA|BSc|BEng|MEng|MA|MSc|LLB|LLM|PhD|DPhil|MBBS|MBChB|MSci|MRes|MBA|MPhil|MPH)\b(?:\s*\([^)]{1,30}\))?/i.exec(title)?.[0]||null;
+  const qualification=/\b(BA|BSc|BEng|MEng|MA|MSc|MSt|PGDip|PGCert|LLB|LLM|PhD|DPhil|MBBS|MBChB|MSci|MRes|MBA|MPhil|MPH)\b(?:\s*\([^)]{1,30}\))?/i.exec(title)?.[0]||null;
   return{title,sourceUrl:url,description:description||null,duration,qualification,studyLevel:entry.level,academicYear:"2027/28",checkedAt:new Date().toISOString()};
 }
 async function getHtml(url:string):Promise<string|null>{try{const r=await fetch(url,{headers:{Accept:"text/html,application/xhtml+xml","User-Agent":"AdmitOS-CatalogueBot/1.0 (+https://admitos.in)"},cache:"no-store",signal:AbortSignal.timeout(4000)});if(!r.ok||!/text\/html|application\/xhtml\+xml/i.test(r.headers.get("content-type")||""))return null;return(await r.text()).slice(0,1200000);}catch{return null;}}
 export async function POST(request:Request){const secret=process.env.CRON_SECRET;if(!secret)return reply({error:"CRON_SECRET is not configured."},503);if(request.headers.get("authorization")!==`Bearer ${secret}`)return reply({error:"Unauthorized."},401);const db=getDatabase();if(!db)return reply({error:"Persistent database is not configured."},503);try{
 await db.execute(sql`CREATE TABLE IF NOT EXISTS university_course_catalogue_meta (key text PRIMARY KEY, value text NOT NULL, created_at timestamptz NOT NULL DEFAULT now())`);
 await db.execute(sql`WITH bumped AS (
-  INSERT INTO university_course_catalogue_meta(key,value) VALUES('parser_version','5')
+  INSERT INTO university_course_catalogue_meta(key,value) VALUES('parser_version','6')
   ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value
   WHERE university_course_catalogue_meta.value <> EXCLUDED.value
   RETURNING key

@@ -60,14 +60,14 @@ export async function PATCH(request: Request) {
           AND kind = 'UNIVERSITY_FEE'
         FOR UPDATE
       ), changed AS (
-        UPDATE admitos_money_transactions AS transaction
+        UPDATE admitos_money_transactions AS t
         SET status = ${nextStatus}, updated_at = now(),
-            metadata = transaction.metadata || jsonb_build_object('adminReview', jsonb_build_object(
+            metadata = t.metadata || jsonb_build_object('adminReview', jsonb_build_object(
               'reviewedAt', now(), 'reviewedBy', ${access.user.id}, 'reason', ${reason}
             ))
         FROM eligible
-        WHERE transaction.id = eligible.id
-        RETURNING transaction.id, transaction.status, eligible.status AS previous_status
+        WHERE t.id = eligible.id
+        RETURNING t.id, t.status, eligible.status AS previous_status
       ), audited AS (
         INSERT INTO admitos_money_admin_audit
           (id, transaction_id, admin_user_id, action, reason, previous_status, new_status)

@@ -2,7 +2,7 @@ export type Field<T = string> = {
   value: T | null;
   sourceUrl: string | null;
   verifiedAt: string | null;
-  verificationStatus?: "verified" | "unverified" | "missing-source" | "stale" | "conflicting";
+  verificationStatus?: "verified" | "unverified" | "mock" | "missing-source" | "stale" | "conflicting";
 };
 export type PhotoField = Field<string> & { alt: string | null; licenseName: string | null; credit: string | null };
 export type Fact = { label: string; data: Field };

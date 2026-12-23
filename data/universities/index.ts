@@ -1,4 +1,5 @@
 import "server-only";
+import { sql } from "drizzle-orm";
 import { getDatabase } from "@/db/client";
 import { createPostgresRepositories } from "@/repositories/postgres";
 import type { University as StoredUniversity, OfficialSource } from "@/types/domain";
@@ -200,17 +201,4 @@ export async function getUniversityProfile(slug: string): Promise<University | n
     // Keep public university pages available if the optional profile database is temporarily unavailable.
   }
   return profile;
-}
-
-  try {
-    const database = getDatabase();
-    if (database) {
-      const repositories = createPostgresRepositories(database);
-      const stored = await repositories.universityRepository.getBySlug(slug);
-      if (stored && stored.source.verificationStatus !== "mock") return mergeWithCurated(fromStoredUniversity(stored), profiles[slug]);
-    }
-  } catch {
-    // Keep public university pages available if the optional profile database is temporarily unavailable.
-  }
-  return profiles[slug] ?? null;
 }

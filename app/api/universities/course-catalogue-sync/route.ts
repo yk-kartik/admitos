@@ -123,20 +123,20 @@ function isDetailUrl(raw: string, entry: Entry): boolean {
 
 function isListingUrl(raw: string, entry: Entry): boolean {
   try {
-    const path = new URL(raw).pathname.toLowerCase().replace(/\\/+$/, "");
+    const path = new URL(raw).pathname.toLowerCase().replace(/\/+$/, "");
     return entry.slug === "university-of-bristol"
       && entry.level === "undergraduate"
-      && /\\/study\\/undergraduate\\/202\\d\\/[^/]+$/i.test(path);
+      && /\/study\/undergraduate\/202\d\/[^/]+$/i.test(path);
   } catch { return false; }
 }
 
 function extractChildUrls(html: string, base: string, entry: Entry): string[] {
-  const source = html.replace(/<script\\b[\\s\\S]*?<\\/script>/gi, " ").replace(/<style\\b[\\s\\S]*?<\\/style>/gi, " ");
+  const source = html.replace(/<script\b[\s\S]*?<\/script>/gi, " ").replace(/<style\b[\s\S]*?<\/style>/gi, " ");
   const found = new Set<string>();
-  const re = /<a\\b([^>]*?)>/gi;
+  const re = /<a\b([^>]*?)>/gi;
   let match: RegExpExecArray | null;
   while ((match = re.exec(source))) {
-    const href = /\\b(?:href|data-href|data-url)\\s*=\\s*(?:"([^"]+)"|'([^']+)'|([^\\s>]+))/i.exec(match[1]);
+    const href = /\b(?:href|data-href|data-url)\s*=\s*(?:"([^"]+)"|'([^']+)'|([^\s>]+))/i.exec(match[1]);
     const raw = href?.[1] || href?.[2] || href?.[3];
     if (!raw) continue;
     const url = safeUrl(raw, base);

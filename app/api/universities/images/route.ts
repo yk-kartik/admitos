@@ -85,11 +85,11 @@ export async function GET(request: NextRequest): Promise<Response> {
         credit,
         width,
         height,
-        caption: width >= 3840 ? "4K or higher resolution" : "High-resolution image · " + width + " × " + height,
+        caption: width >= 3840 && height >= 2160 ? "4K or higher resolution" : "High-resolution image · " + width + " × " + height,
       }];
     }).sort((a, b) => {
-      const a4k = a.width >= 3840 ? 1 : 0;
-      const b4k = b.width >= 3840 ? 1 : 0;
+      const a4k = a.width >= 3840 && a.height >= 2160 ? 1 : 0;
+      const b4k = b.width >= 3840 && b.height >= 2160 ? 1 : 0;
       return b4k - a4k || b.width - a.width;
     }).slice(0, 12);
 

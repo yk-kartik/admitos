@@ -6,7 +6,7 @@ export const maxDuration = 60;
 
 type Level = "undergraduate" | "postgraduate";
 type Entry = { slug: string; name: string; level: Level; url: string; host: string };
-type Candidate = { url: string; title: string; description: string | null; qualification: string | null; duration: string | null };
+type Candidate = { url: string; title: string; description: string | null; qualification: string | null; duration: string | null; courseCode: string | null; entryRequirements: string | null; tuition: string | null; startDate: string | null };
 
 const entries: Entry[] = [
   { slug: "university-of-cambridge", name: "University of Cambridge", level: "undergraduate", url: "https://www.undergraduate.study.cam.ac.uk/courses", host: "undergraduate.study.cam.ac.uk" },
@@ -183,7 +183,7 @@ function extractPageMeta(html: string, url: string, entry: Entry): Candidate | n
   const duration = durationRe.exec(text)?.[0] || null;
   const hasCourseSignals = Boolean(qualification || duration || /\b(UCAS code|course overview|programme overview|degree programme|course details|study mode|entry requirements|course length|duration)\b/i.test(text));
   if (!hasCourseSignals) return null;
-  return { url, title, description: description || null, qualification, duration };
+  return { url, title, description: description || null, qualification, duration, courseCode, entryRequirements, tuition, startDate };
 }
 
 async function fetchHtml(url: string): Promise<string | null> {
@@ -203,7 +203,7 @@ async function saveCourses(db: NonNullable<ReturnType<typeof getDatabase>>, entr
   const values = courses.map((course) => sql`(
     ${entry.slug}, ${entry.level}, ${course.url.toLowerCase()}, ${course.title}, ${course.url},
     ${course.description}, ${course.qualification}, ${course.duration}, '2027/28',
-    ${JSON.stringify({ source: "official-course-catalogue", parserVersion: 8 })}::jsonb, now()
+    ${JSON.stringify({ source: "official-course-catalogue", parserVersion: 8, courseCode: course.courseCode, entryRequirements: course.entryRequirements, tuition: course.tuition, startDate: course.startDate })}::jsonb, now()
   )`);
   await db.execute(sql`
     INSERT INTO university_course_catalogue_records

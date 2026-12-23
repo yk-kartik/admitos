@@ -84,7 +84,7 @@ function isDetailUrl(raw: string, entry: Entry): boolean {
     if (entry.slug === "king-s-college-london") {
       return entry.level === "undergraduate"
         ? /\/study\/undergraduate\/courses\/[^/]+$/i.test(p)
-        : /\/study\/postgraduate-taught\/courses\/[^/]+$/i.test(p);
+        : /\/study\/postgraduate\/(?:taught|research)\/[^/]+$/i.test(p);
     }
     if (entry.slug === "university-college-london") {
       return entry.level === "undergraduate"
@@ -102,7 +102,7 @@ function isDetailUrl(raw: string, entry: Entry): boolean {
     if (entry.slug === "the-university-of-manchester") {
       return entry.level === "undergraduate"
         ? /\/study\/undergraduate\/courses\/202\d\/[^/]+$/i.test(p)
-        : /\/study\/masters\/courses\/(?!list\/?$)[^/]+$/i.test(p);
+        : /\/study\/masters\/courses\/list\/(?:basic\/)?(?:\d+\/)?[^/]+$/i.test(p);
     }
     if (entry.slug === "london-school-of-economics-and-political-science") {
       return /\/programmes\/(?!search-courses$)[^/]+$/i.test(p);
@@ -110,12 +110,12 @@ function isDetailUrl(raw: string, entry: Entry): boolean {
     if (entry.slug === "university-of-warwick") {
       return entry.level === "undergraduate"
         ? /\/study\/undergraduate\/courses\/[^/]+$/i.test(p)
-        : /\/study\/postgraduate\/courses\/[^/]+$/i.test(p);
+        : /\/study\/postgraduate\/(?:taught|research)\/[^/]+$/i.test(p);
     }
     if (entry.slug === "university-of-bristol") {
       return entry.level === "undergraduate"
-        ? /\/study\/undergraduate\/(?:courses|course)\/[^/]+$/i.test(p)
-        : /\/study\/postgraduate\/(?:courses|course)\/[^/]+$/i.test(p);
+        ? /\/study\/undergraduate\/(?:courses|course)\/(?:202\d\/)?[^/]+$/i.test(p)
+        : /\/study\/postgraduate\/(?:taught|research)\/[^/]+$/i.test(p);
     }
     return false;
   } catch { return false; }

@@ -48,7 +48,7 @@ function fact(label: string, value: string | null, source?: OfficialSource): Fac
 
 function fromStoredUniversity(stored: StoredUniversity): University {
   const source = stored.source;
-  const courses = stored.programs.map((program) => ({
+  const courses = stored.programs.filter((program) => program.source.verificationStatus !== "mock").map((program) => ({
     name: program.name,
     officialUrl: field(program.source.sourceUrl, program.source),
     facts: [
@@ -63,12 +63,12 @@ function fromStoredUniversity(stored: StoredUniversity): University {
   }));
 
   const admissionFacts = [
-    ...stored.requirements.map((requirement) => fact(
+    ...stored.requirements.filter((requirement) => requirement.source.verificationStatus !== "mock").map((requirement) => fact(
       requirement.title + (requirement.applicantType ? " (" + requirement.applicantType + ")" : ""),
       requirement.detail,
       requirement.source,
     )),
-    ...stored.deadlines.map((deadline) => fact(
+    ...stored.deadlines.filter((deadline) => deadline.source.verificationStatus !== "mock").map((deadline) => fact(
       deadline.label + " · " + deadline.intake,
       deadline.date ? deadline.date + (deadline.academicYear ? " · " + deadline.academicYear : "") : null,
       deadline.source,
@@ -78,13 +78,13 @@ function fromStoredUniversity(stored: StoredUniversity): University {
   const tuitionFacts = stored.programs
     .filter((program) => program.annualTuition)
     .map((program) => fact(program.name + " tuition", program.annualTuition, program.source));
-  const scholarshipFacts = stored.scholarships.map((scholarship) => fact(
+  const scholarshipFacts = stored.scholarships.filter((scholarship) => scholarship.verificationStatus !== "mock").map((scholarship) => fact(
     scholarship.name,
     [scholarship.amount.display, scholarship.deadline ? "Deadline: " + scholarship.deadline : null, scholarship.summary].filter(Boolean).join(" · "),
     scholarship.officialSource,
   ));
 
-  const contactFacts = stored.contacts.map((contact) => fact(
+  const contactFacts = stored.contacts.filter((contact) => contact.source.verificationStatus !== "mock").map((contact) => fact(
     contact.department + " · " + contact.contactName,
     [contact.email, contact.phone, contact.contactUrl].filter(Boolean).join(" · ") || null,
     contact.source,
@@ -128,7 +128,7 @@ export async function getUniversityProfile(slug: string): Promise<University | n
     if (database) {
       const repositories = createPostgresRepositories(database);
       const stored = await repositories.universityRepository.getBySlug(slug);
-      if (stored) return fromStoredUniversity(stored);
+      if (stored && stored.source.verificationStatus !== "mock") return fromStoredUniversity(stored);
     }
   } catch {
     // Keep public university pages available if the optional profile database is temporarily unavailable.

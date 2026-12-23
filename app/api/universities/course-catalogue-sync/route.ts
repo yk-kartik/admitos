@@ -13,7 +13,7 @@ const entries:Entry[]=[
 {slug:"university-college-london",name:"University College London",level:"undergraduate",url:"https://www.ucl.ac.uk/prospective-students/undergraduate/degrees"},
 {slug:"university-college-london",name:"University College London",level:"postgraduate",url:"https://www.ucl.ac.uk/prospective-students/graduate/taught-degrees"},
 {slug:"university-of-edinburgh",name:"University of Edinburgh",level:"undergraduate",url:"https://study.ed.ac.uk/programmes/undergraduate-a-z"},
-{slug:"university-of-edinburgh",name:"University of Edinburgh",level:"postgraduate",url:"https://study.ed.ac.uk/programmes/postgraduate-taught"},
+{slug:"university-of-edinburgh",name:"University of Edinburgh",level:"postgraduate",url:"https://study.ed.ac.uk/programmes/postgraduate-taught-a-z"},
 {slug:"university-of-oxford",name:"University of Oxford",level:"undergraduate",url:"https://www.ox.ac.uk/admissions/undergraduate/courses/undergraduate-course-listing-a-z"},
 {slug:"university-of-oxford",name:"University of Oxford",level:"postgraduate",url:"https://www.ox.ac.uk/admissions/graduate/courses"},
 {slug:"the-university-of-manchester",name:"University of Manchester",level:"undergraduate",url:"https://www.manchester.ac.uk/study/undergraduate/courses/2027/index.htm"},
@@ -27,12 +27,12 @@ const entries:Entry[]=[
 ];
 const reply=(data:unknown,status=200)=>Response.json(data,{status,headers:{"Cache-Control":"no-store","X-Content-Type-Options":"nosniff"}});
 const clean=(s:string)=>s.replace(/<script[\s\S]*?<\/script>/gi," ").replace(/<style[\s\S]*?<\/style>/gi," ").replace(/<[^>]+>/g," ").replace(/&amp;/g,"&").replace(/&nbsp;/g," ").replace(/&quot;/g,'"').replace(/&#39;/g,"'").replace(/\s+/g," ").trim();
-function safeUrl(raw:string,base:string):string|null{try{const u=new URL(raw,base),host=new URL(base).hostname.replace(/^www\./,""),target=u.hostname.replace(/^www\./,"");if(u.protocol!=="https:"||!(target===host||target.endsWith("."+host))||/\.(pdf|png|jpe?g|gif|svg|zip|docx?)(\?|$)/i.test(u.pathname))return null;u.hash="";u.search="";return u.toString().replace(/\/$/,"");}catch{return null;}}
+function safeUrl(raw:string,base:string):string|null{try{const u=new URL(raw,base),host=new URL(base).hostname.replace(/^www\./,""),target=u.hostname.replace(/^www\./,"");if(u.protocol!=="https:"||!(target===host||target.endsWith("."+host))||/\.(pdf|png|jpe?g|gif|svg|zip|docx?)(\?|$)/i.test(u.pathname))return null;u.hash="";for(const key of [...u.searchParams.keys()])if(!["action","code","courseType","keywords"].includes(key))u.searchParams.delete(key);return u.toString().replace(/\/$/,"");}catch{return null;}}
 function isCourseDetailUrl(raw:string):boolean {
   try {
-    const path=new URL(raw).pathname.toLowerCase().replace(/\/+$/,"");
+    const parsed=new URL(raw);\n    if(parsed.searchParams.get("action")==="view"&&parsed.searchParams.has("code"))return true;\n    const path=parsed.pathname.toLowerCase().replace(/\/+$/,"");
     if(/\/(events?|open-days?|apply|applying|admissions?|fees?|funding|scholarships?|student-life|about|contact|search)(\/|$)/.test(path))return false;
-    const segments=path.split("/").filter(Boolean);
+    const segments=path.split("/").filter(Boolean);\n    if(["undergraduate","undergraduate-a-z","postgraduate-taught","postgraduate-taught-a-z","postgraduate-research","postgraduate-research-a-z","a-z"].includes(segments.at(-1)||""))return false;
     const markers=["courses","course","degrees","degree","programmes","programme","programs","program"];
     const index=segments.findIndex((part)=>markers.includes(part));
     return index>=0 && segments.length>index+1;
@@ -57,12 +57,12 @@ function courseData(html:string,url:string,entry:Entry){
   const body=clean(html).slice(0,16000);
   const duration=/(?:\b\d\s*(?:-|to)\s*\d\s*years?\b|\b\d\s*years?\b)/i.exec(body)?.[0]||null;
   const qualification=/\b(BA|BSc|BEng|MEng|MA|MSc|LLB|LLM|PhD|DPhil|MBBS|MBChB|MSci|MRes|MBA|MPhil|MPH)\b(?:\s*\([^)]{1,30}\))?/i.exec(title)?.[0]||null;
-  return{title,sourceUrl:url,description:description||null,duration,qualification,studyLevel:entry.level,academicYear:"2027/28",checkedAt:new Date().toISOString()};
+  return{title,sourceUrl:url,description:description||null,duration,qualification,studyLevel:/postgraduate(?: taught| research)/i.test(body)?"postgraduate":/undergraduate/i.test(body)?"undergraduate":entry.level,academicYear:"2027/28",checkedAt:new Date().toISOString()};
 }
 async function getHtml(url:string):Promise<string|null>{try{const r=await fetch(url,{headers:{Accept:"text/html,application/xhtml+xml","User-Agent":"AdmitOS-CatalogueBot/1.0 (+https://admitos.in)"},cache:"no-store",signal:AbortSignal.timeout(6000)});if(!r.ok||!/text\/html|application\/xhtml\+xml/i.test(r.headers.get("content-type")||""))return null;return(await r.text()).slice(0,1200000);}catch{return null;}}
 export async function POST(request:Request){const secret=process.env.CRON_SECRET;if(!secret)return reply({error:"CRON_SECRET is not configured."},503);if(request.headers.get("authorization")!==`Bearer ${secret}`)return reply({error:"Unauthorized."},401);const db=getDatabase();if(!db)return reply({error:"Persistent database is not configured."},503);try{
 await db.execute(sql`CREATE TABLE IF NOT EXISTS university_course_catalogue_meta (key text PRIMARY KEY, value text NOT NULL, created_at timestamptz NOT NULL DEFAULT now())`);
-const reset = await db.execute(sql`INSERT INTO university_course_catalogue_meta(key,value) VALUES('parser_version','2') ON CONFLICT(key) DO NOTHING RETURNING key`) as unknown as Array<{key:string}>;
+const reset = await db.execute(sql`INSERT INTO university_course_catalogue_meta(key,value) VALUES('parser_version','3') ON CONFLICT(key) DO NOTHING RETURNING key`) as unknown as Array<{key:string}>;
 if (Array.isArray(reset) && reset.length > 0) {
   await db.execute(sql`DELETE FROM university_course_catalogue_records`);
   await db.execute(sql`UPDATE university_course_catalogue_sync SET pending_urls='[]'::jsonb,visited_urls='[]'::jsonb,complete=false,pages_processed=0,imported_count=0,last_synced_at=NULL,updated_at=now()`);

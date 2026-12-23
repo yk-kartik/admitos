@@ -1,91 +1,325 @@
 import { sql } from "drizzle-orm";
 import { getDatabase } from "@/db/client";
+
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
-type Entry={slug:string;name:string;level:"undergraduate"|"postgraduate";url:string};
-const entries:Entry[]=[
-{slug:"university-of-cambridge",name:"University of Cambridge",level:"undergraduate",url:"https://www.undergraduate.study.cam.ac.uk/courses"},
-{slug:"university-of-cambridge",name:"University of Cambridge",level:"postgraduate",url:"https://www.postgraduate.study.cam.ac.uk/courses"},
-{slug:"king-s-college-london",name:"King's College London",level:"undergraduate",url:"https://www.kcl.ac.uk/study/undergraduate/courses"},
-{slug:"king-s-college-london",name:"King's College London",level:"postgraduate",url:"https://www.kcl.ac.uk/study/postgraduate-taught/courses"},
-{slug:"imperial-college-london",name:"Imperial College London",level:"undergraduate",url:"https://www.imperial.ac.uk/study/courses/?courseType=Undergraduate&keywords="},
-{slug:"imperial-college-london",name:"Imperial College London",level:"postgraduate",url:"https://www.imperial.ac.uk/study/courses/?courseType=Postgraduate&keywords="},
-{slug:"university-college-london",name:"University College London",level:"undergraduate",url:"https://www.ucl.ac.uk/prospective-students/undergraduate/degrees"},
-{slug:"university-college-london",name:"University College London",level:"postgraduate",url:"https://www.ucl.ac.uk/prospective-students/graduate/taught-degrees"},
-{slug:"university-of-edinburgh",name:"University of Edinburgh",level:"undergraduate",url:"https://study.ed.ac.uk/programmes/undergraduate-a-z"},
-{slug:"university-of-edinburgh",name:"University of Edinburgh",level:"postgraduate",url:"https://study.ed.ac.uk/programmes/postgraduate-taught-a-z"},
-{slug:"university-of-oxford",name:"University of Oxford",level:"undergraduate",url:"https://www.ox.ac.uk/admissions/undergraduate/courses/undergraduate-course-listing-a-z"},
-{slug:"university-of-oxford",name:"University of Oxford",level:"postgraduate",url:"https://www.ox.ac.uk/admissions/graduate/courses"},
-{slug:"the-university-of-manchester",name:"University of Manchester",level:"undergraduate",url:"https://www.manchester.ac.uk/study/undergraduate/courses/2027/index.htm"},
-{slug:"the-university-of-manchester",name:"University of Manchester",level:"postgraduate",url:"https://www.manchester.ac.uk/study/masters/courses/list/"},
-{slug:"london-school-of-economics-and-political-science",name:"London School of Economics",level:"undergraduate",url:"https://www.lse.ac.uk/study-at-lse/undergraduate/degree-programmes"},
-{slug:"london-school-of-economics-and-political-science",name:"London School of Economics",level:"postgraduate",url:"https://www.lse.ac.uk/study-at-lse/graduate/degree-programmes"},
-{slug:"university-of-warwick",name:"University of Warwick",level:"undergraduate",url:"https://warwick.ac.uk/study/undergraduate/courses/"},
-{slug:"university-of-warwick",name:"University of Warwick",level:"postgraduate",url:"https://warwick.ac.uk/study/postgraduate/courses/"},
-{slug:"university-of-bristol",name:"University of Bristol",level:"undergraduate",url:"https://www.bristol.ac.uk/study/undergraduate/subjects/"},
-{slug:"university-of-bristol",name:"University of Bristol",level:"postgraduate",url:"https://www.bristol.ac.uk/study/postgraduate/2027/"}
+
+type Level = "undergraduate" | "postgraduate";
+type Entry = { slug: string; name: string; level: Level; url: string; host: string };
+type Candidate = { url: string; title: string; description: string | null; qualification: string | null; duration: string | null };
+
+const entries: Entry[] = [
+  { slug: "university-of-cambridge", name: "University of Cambridge", level: "undergraduate", url: "https://www.undergraduate.study.cam.ac.uk/courses", host: "undergraduate.study.cam.ac.uk" },
+  { slug: "university-of-cambridge", name: "University of Cambridge", level: "postgraduate", url: "https://www.postgraduate.study.cam.ac.uk/courses", host: "postgraduate.study.cam.ac.uk" },
+  { slug: "king-s-college-london", name: "King's College London", level: "undergraduate", url: "https://www.kcl.ac.uk/study/undergraduate/courses", host: "kcl.ac.uk" },
+  { slug: "king-s-college-london", name: "King's College London", level: "postgraduate", url: "https://www.kcl.ac.uk/study/postgraduate-taught/courses", host: "kcl.ac.uk" },
+  { slug: "imperial-college-london", name: "Imperial College London", level: "undergraduate", url: "https://www.imperial.ac.uk/study/courses/?courseType=Undergraduate&keywords=", host: "imperial.ac.uk" },
+  { slug: "imperial-college-london", name: "Imperial College London", level: "postgraduate", url: "https://www.imperial.ac.uk/study/courses/?courseType=Postgraduate&keywords=", host: "imperial.ac.uk" },
+  { slug: "university-college-london", name: "University College London", level: "undergraduate", url: "https://www.ucl.ac.uk/prospective-students/undergraduate/degrees", host: "ucl.ac.uk" },
+  { slug: "university-college-london", name: "University College London", level: "postgraduate", url: "https://www.ucl.ac.uk/prospective-students/graduate/taught-degrees", host: "ucl.ac.uk" },
+  { slug: "university-of-edinburgh", name: "University of Edinburgh", level: "undergraduate", url: "https://study.ed.ac.uk/programmes/undergraduate-a-z", host: "study.ed.ac.uk" },
+  { slug: "university-of-edinburgh", name: "University of Edinburgh", level: "postgraduate", url: "https://study.ed.ac.uk/programmes/postgraduate-taught-a-z", host: "study.ed.ac.uk" },
+  { slug: "university-of-oxford", name: "University of Oxford", level: "undergraduate", url: "https://www.ox.ac.uk/admissions/undergraduate/courses/undergraduate-course-listing-a-z", host: "ox.ac.uk" },
+  { slug: "university-of-oxford", name: "University of Oxford", level: "postgraduate", url: "https://www.ox.ac.uk/admissions/graduate/courses", host: "ox.ac.uk" },
+  { slug: "the-university-of-manchester", name: "University of Manchester", level: "undergraduate", url: "https://www.manchester.ac.uk/study/undergraduate/courses/2027/index.htm", host: "manchester.ac.uk" },
+  { slug: "the-university-of-manchester", name: "University of Manchester", level: "postgraduate", url: "https://www.manchester.ac.uk/study/masters/courses/list/", host: "manchester.ac.uk" },
+  { slug: "london-school-of-economics-and-political-science", name: "London School of Economics", level: "undergraduate", url: "https://www.lse.ac.uk/programmes/search-courses?f.Study+Type%7Ctype=Undergraduate", host: "lse.ac.uk" },
+  { slug: "london-school-of-economics-and-political-science", name: "London School of Economics", level: "postgraduate", url: "https://www.lse.ac.uk/programmes/search-courses?f.Study+Type%7Ctype=Graduate+taught", host: "lse.ac.uk" },
+  { slug: "university-of-warwick", name: "University of Warwick", level: "undergraduate", url: "https://warwick.ac.uk/study/undergraduate/courses/", host: "warwick.ac.uk" },
+  { slug: "university-of-warwick", name: "University of Warwick", level: "postgraduate", url: "https://warwick.ac.uk/study/postgraduate/courses/", host: "warwick.ac.uk" },
+  { slug: "university-of-bristol", name: "University of Bristol", level: "undergraduate", url: "https://www.bristol.ac.uk/study/undergraduate/search/?page=1", host: "bristol.ac.uk" },
+  { slug: "university-of-bristol", name: "University of Bristol", level: "postgraduate", url: "https://www.bristol.ac.uk/study/postgraduate/search/?page=1", host: "bristol.ac.uk" },
 ];
-const reply=(data:unknown,status=200)=>Response.json(data,{status,headers:{"Cache-Control":"no-store","X-Content-Type-Options":"nosniff"}});
-const clean=(s:string)=>s.replace(/<script[\s\S]*?<\/script>/gi," ").replace(/<style[\s\S]*?<\/style>/gi," ").replace(/<[^>]+>/g," ").replace(/&amp;/g,"&").replace(/&nbsp;/g," ").replace(/&quot;/g,'"').replace(/&#39;/g,"'").replace(/\s+/g," ").trim();
-function safeUrl(raw:string,base:string):string|null{try{const u=new URL(raw,base),host=new URL(base).hostname.replace(/^www\./,""),target=u.hostname.replace(/^www\./,"");if(u.protocol!=="https:"||!(target===host||target.endsWith("."+host))||/\.(pdf|png|jpe?g|gif|svg|zip|docx?)(\?|$)/i.test(u.pathname))return null;u.hash="";for(const key of [...u.searchParams.keys()])if(!["action","code","courseType","keywords"].includes(key))u.searchParams.delete(key);return u.toString().replace(/\/$/,"");}catch{return null;}}
-function isCourseDetailUrl(raw:string):boolean {
+
+const reply = (data: unknown, status = 200) => Response.json(data, {
+  status,
+  headers: { "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" },
+});
+const decode = (s: string) => s
+  .replace(/&amp;/gi, "&").replace(/&#x2F;/gi, "/").replace(/&#39;|&apos;/gi, "'")
+  .replace(/&quot;/gi, '"').replace(/&nbsp;/gi, " ").replace(/&lt;/gi, "<").replace(/&gt;/gi, ">")
+  .replace(/&#(\d+);/g, (_, n: string) => String.fromCodePoint(Number(n)))
+  .replace(/&#x([\da-f]+);/gi, (_, n: string) => String.fromCodePoint(parseInt(n, 16)));
+const clean = (s: string) => decode(s
+  .replace(/<script\b[\s\S]*?<\/script>/gi, " ")
+  .replace(/<style\b[\s\S]*?<\/style>/gi, " ")
+  .replace(/<svg\b[\s\S]*?<\/svg>/gi, " ")
+  .replace(/<[^>]+>/g, " "))
+  .replace(/[\u200B-\u200D\uFEFF]/g, "").replace(/\s+/g, " ").trim();
+const qualificationRe = /\b(BAEcon|BA|BSc|BEng|MEng|MA|MSc|MSt|PGDip|PGCert|LLB|LLM|PhD|DPhil|MBBS|MBChB|BNurs|MSci|MRes|MBA|MPhil|MPH|MMath|MPhys|MChem|MInf|MEarthSci|BFA|BVSc|CertHE|iBSc)\b(?:\s*\([^)]{1,45}\))?/i;
+const durationRe = /\b(?:\d\s*(?:-|to)\s*\d|\d)\s*years?\b/i;
+const excludedTitle = /^(courses?|degree programmes?(?: by subject)?|degree programs?(?: by subject)?|undergraduate courses?|postgraduate courses?|undergraduate degree programmes? by subject|study|course finder|degree finder|search|events?|open days?|how to apply|applying .+|department directory|part-time study(?: at .+)?|postgraduate qualifications|undergraduate qualifications|a-z of degree programmes?|which course is right for you|research areas|course comparison|compare courses|find your course|course search)$/i;
+const excludedText = /\b(events?|open days?|how to apply|application process|student life|fees and funding|department directory|part-time study|graduate prospects|how to choose|teaching and supervisions|research areas|course comparison|compare courses)\b/i;
+
+function safeUrl(raw: string, base: string): string | null {
   try {
-    const parsed=new URL(raw);
-    if(parsed.searchParams.get("action")==="view"&&parsed.searchParams.has("code"))return true;
-    const path=parsed.pathname.toLowerCase().replace(/\/+$/,"");
-    if(/\/(events?|open-days?|apply|applying|admissions?|fees?|funding|scholarships?|student-life|about|contact|search|departments?|part-time-study|qualifications?|graduate-prospects-careers|choosing-degree-course|teaching-supervisions|subjects?|compare|research-areas)(\/|$)/.test(path))return false;
-    const segments=path.split("/").filter(Boolean);
-    if(["undergraduate","undergraduate-a-z","postgraduate-taught","postgraduate-taught-a-z","postgraduate-research","postgraduate-research-a-z","a-z"].includes(segments.at(-1)||""))return false;
-    const markers=["courses","course","degrees","degree","programmes","programme","programs","program"];
-    const index=segments.findIndex((part)=>markers.includes(part));
-    return index>=0 && segments.length>index+1;
+    const u = new URL(decode(raw), base);
+    const host = new URL(base).hostname.replace(/^www\./, "");
+    const target = u.hostname.replace(/^www\./, "");
+    if (u.protocol !== "https:" || !(target === host || target.endsWith("." + host))) return null;
+    if (/\.(pdf|png|jpe?g|gif|svg|zip|docx?|xlsx?)$/i.test(u.pathname)) return null;
+    u.hash = "";
+    for (const key of [...u.searchParams.keys()]) {
+      if (!["action", "code", "courseType", "keywords", "page", "query", "year", "studyType", "studyLevel", "f.Study Type|type"].includes(key)) u.searchParams.delete(key);
+    }
+    return u.toString();
+  } catch { return null; }
+}
+
+function isDetailUrl(raw: string, entry: Entry): boolean {
+  try {
+    const u = new URL(raw);
+    const p = u.pathname.toLowerCase().replace(/\/+$/, "");
+    if (/\/(compare|research-areas|subjects?|events?|open-days?|apply|applying|admissions?|fees?|funding|scholarships?|student-life|about|contact|search|departments?|qualifications?|departments|course-finder)$/i.test(p)) return false;
+    if (entry.slug === "university-of-cambridge") {
+      return entry.level === "postgraduate"
+        ? /\/courses\/directory\/[^/]+$/i.test(p)
+        : /\/courses\/(?!search$|$)[^/]+$/i.test(p);
+    }
+    if (entry.slug === "university-of-edinburgh") {
+      return entry.level === "undergraduate"
+        ? /\/programmes\/undergraduate\/\d+-.+$/i.test(p)
+        : /\/programmes\/postgraduate-taught\/[^/]+$/i.test(p);
+    }
+    if (entry.slug === "king-s-college-london") {
+      return entry.level === "undergraduate"
+        ? /\/study\/undergraduate\/courses\/[^/]+$/i.test(p)
+        : /\/study\/postgraduate-taught\/courses\/[^/]+$/i.test(p);
+    }
+    if (entry.slug === "university-college-london") {
+      return entry.level === "undergraduate"
+        ? /\/prospective-students\/undergraduate\/degrees\/[^/]+$/i.test(p)
+        : /\/prospective-students\/graduate\/taught-degrees\/[^/]+$/i.test(p);
+    }
+    if (entry.slug === "imperial-college-london") {
+      return /\/study\/courses\/(?:undergraduate|postgraduate(?:-taught)?|[^/]+)\/[^/]+$/i.test(p) && !/compare/i.test(p);
+    }
+    if (entry.slug === "university-of-oxford") {
+      return entry.level === "undergraduate"
+        ? /\/admissions\/undergraduate\/courses\/[^/]+$/i.test(p)
+        : /\/admissions\/graduate\/courses\/(?!$)[^/]+$/i.test(p) && !/^(?:departments|taught-courses|research-courses|open-courses|getting-started)$/i.test(p.split("/").pop() || "");
+    }
+    if (entry.slug === "the-university-of-manchester") {
+      return entry.level === "undergraduate"
+        ? /\/study\/undergraduate\/courses\/202\d\/[^/]+$/i.test(p)
+        : /\/study\/masters\/courses\/(?!list\/?$)[^/]+$/i.test(p);
+    }
+    if (entry.slug === "london-school-of-economics-and-political-science") {
+      return /\/programmes\/(?!search-courses$)[^/]+$/i.test(p);
+    }
+    if (entry.slug === "university-of-warwick") {
+      return entry.level === "undergraduate"
+        ? /\/study\/undergraduate\/courses\/[^/]+$/i.test(p)
+        : /\/study\/postgraduate\/courses\/[^/]+$/i.test(p);
+    }
+    if (entry.slug === "university-of-bristol") {
+      return entry.level === "undergraduate"
+        ? /\/study\/undergraduate\/(?:courses|course)\/[^/]+$/i.test(p)
+        : /\/study\/postgraduate\/(?:courses|course)\/[^/]+$/i.test(p);
+    }
+    return false;
   } catch { return false; }
 }
-function links(html:string,base:string):string[]{
-  const found=new Set<string>(),re=/<a\b[^>]*href\s*=\s*["']([^"'#]+)["'][^>]*>/gi;let m;
-  while((m=re.exec(html))){
-    const u=safeUrl(m[1],base);
-    if(u&&isCourseDetailUrl(u))found.add(u);
+
+function extractAnchors(html: string, base: string, entry: Entry): Candidate[] {
+  const found = new Map<string, Candidate>();
+  const re = /<a\b([^>]*?)>([\s\S]*?)<\/a\s*>/gi;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(html))) {
+    const attrs = m[1];
+    const href = /\b(?:href|data-href|data-url)\s*=\s*(?:"([^"]+)"|'([^']+)'|([^\s>]+))/i.exec(attrs);
+    const raw = href?.[1] || href?.[2] || href?.[3];
+    if (!raw) continue;
+    const url = safeUrl(raw, base);
+    if (!url || !isDetailUrl(url, entry)) continue;
+    const title = clean(m[2]).replace(/\s+(?:Read more|Find out more|Learn more)$/i, "").trim();
+    if (title.length < 4 || title.length > 180 || excludedTitle.test(title) || excludedText.test(title)) continue;
+    const context = clean(html.slice(Math.max(0, m.index - 700), Math.min(html.length, re.lastIndex + 1000)));
+    const qualification = qualificationRe.exec(title)?.[0] || qualificationRe.exec(context)?.[0] || null;
+    const duration = durationRe.exec(context)?.[0] || null;
+    const description = context.length > title.length ? context.slice(Math.max(0, context.indexOf(title) + title.length), Math.max(0, context.indexOf(title) + title.length) + 420).trim() : null;
+    if (!qualification && !duration && title.split(" ").length < 2) continue;
+    found.set(url, { url, title, description: description || null, qualification, duration });
   }
-  return [...found].slice(0,250);
+  return [...found.values()];
 }
-function courseData(html:string,url:string,entry:Entry){
-  if(!isCourseDetailUrl(url))return null;
-  const h1=/<h1\b[^>]*>([\s\S]*?)<\/h1>/i.exec(html)?.[1];
-  if(!h1)return null;
-  const title=clean(h1);
-  const generic=/^(courses?|degree programmes?(?: by subject)?|degree programs?(?: by subject)?|undergraduate courses?|postgraduate courses?|undergraduate degree programmes? by subject|postgraduate degree programmes? by subject|study|course finder|degree finder|search|events?|open days?|how to apply|applying .+|department directory|part-time study(?: at .+)?|postgraduate qualifications|undergraduate qualifications|a-z of degree programmes?|which course is right for you|research areas|course comparison|compare courses)$/i;
-  if(title.length<5||title.length>180||generic.test(title)||/\b(events?|open days?|how to apply|application process|student life|fees and funding|department directory|part-time study|qualifications|graduate prospects|how to choose|how you will learn|teaching and supervisions|research areas|which course is right for you|course comparison|compare courses)\b/i.test(title))return null;
-  const description=clean(/<meta\b[^>]*name=["']description["'][^>]*content=["']([^"']+)["']/i.exec(html)?.[1]||"");
-  const body=clean(html).slice(0,16000);
-  const duration=/(?:\b\d\s*(?:-|to)\s*\d\s*years?\b|\b\d\s*years?\b)/i.exec(body)?.[0]||null;
-  const qualification=/\b(BA|BSc|BEng|MEng|MA|MSc|MSt|PGDip|PGCert|LLB|LLM|PhD|DPhil|MBBS|MBChB|MSci|MRes|MBA|MPhil|MPH)\b(?:\s*\([^)]{1,30}\))?/i.exec(title)?.[0]||null;
-  return{title,sourceUrl:url,description:description||null,duration,qualification,studyLevel:entry.level,academicYear:"2027/28",checkedAt:new Date().toISOString()};
+
+function extractPageMeta(html: string, url: string, entry: Entry): Candidate | null {
+  if (!isDetailUrl(url, entry)) return null;
+  const h1 = /<h1\b[^>]*>([\s\S]*?)<\/h1>/i.exec(html)?.[1];
+  const og = /<meta\b[^>]*property=["']og:title["'][^>]*content=["']([^"']+)["']/i.exec(html)?.[1];
+  const title = clean(h1 || og || "");
+  if (title.length < 4 || title.length > 180 || excludedTitle.test(title) || excludedText.test(title)) return null;
+  const text = clean(html).slice(0, 24000);
+  const description = decode(/<meta\b[^>]*name=["']description["'][^>]*content=["']([^"']+)["']/i.exec(html)?.[1] || "");
+  const qualification = qualificationRe.exec(title)?.[0] || qualificationRe.exec(text)?.[0] || null;
+  const duration = durationRe.exec(text)?.[0] || null;
+  const hasCourseSignals = Boolean(qualification || duration || /\b(UCAS code|course overview|programme overview|degree programme|course details|study mode|entry requirements|course length|duration)\b/i.test(text));
+  if (!hasCourseSignals) return null;
+  return { url, title, description: description || null, qualification, duration };
 }
-async function getHtml(url:string):Promise<string|null>{try{const r=await fetch(url,{headers:{Accept:"text/html,application/xhtml+xml","User-Agent":"AdmitOS-CatalogueBot/1.0 (+https://admitos.in)"},cache:"no-store",signal:AbortSignal.timeout(4000)});if(!r.ok||!/text\/html|application\/xhtml\+xml/i.test(r.headers.get("content-type")||""))return null;return(await r.text()).slice(0,1200000);}catch{return null;}}
-export async function POST(request:Request){const secret=process.env.CRON_SECRET;if(!secret)return reply({error:"CRON_SECRET is not configured."},503);if(request.headers.get("authorization")!==`Bearer ${secret}`)return reply({error:"Unauthorized."},401);const db=getDatabase();if(!db)return reply({error:"Persistent database is not configured."},503);try{
-await db.execute(sql`CREATE TABLE IF NOT EXISTS university_course_catalogue_meta (key text PRIMARY KEY, value text NOT NULL, created_at timestamptz NOT NULL DEFAULT now())`);
-await db.execute(sql`WITH bumped AS (
-  INSERT INTO university_course_catalogue_meta(key,value) VALUES('parser_version','6')
-  ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value
-  WHERE university_course_catalogue_meta.value <> EXCLUDED.value
-  RETURNING key
-), deleted AS (
-  DELETE FROM university_course_catalogue_records
-  WHERE EXISTS (SELECT 1 FROM bumped)
-  RETURNING 1
-)
-UPDATE university_course_catalogue_sync
-SET pending_urls='[]'::jsonb,visited_urls='[]'::jsonb,complete=false,
-    pages_processed=0,imported_count=0,last_synced_at=NULL,updated_at=now()
-WHERE EXISTS (SELECT 1 FROM bumped)`);
-for(const e of entries)await db.execute(sql`INSERT INTO university_course_catalogue_sync(university_slug,university_name,study_level,pending_urls) VALUES(${e.slug},${e.name},${e.level},jsonb_build_array(${e.url}::text)) ON CONFLICT(university_slug,study_level) DO UPDATE SET university_name=EXCLUDED.university_name,pending_urls=CASE WHEN jsonb_array_length(university_course_catalogue_sync.pending_urls)=0 AND NOT university_course_catalogue_sync.complete THEN jsonb_build_array(${e.url}::text) ELSE university_course_catalogue_sync.pending_urls END`);
-const selected=await db.execute(sql`SELECT university_slug,university_name,study_level,pending_urls,visited_urls FROM university_course_catalogue_sync WHERE jsonb_array_length(pending_urls)>0 ORDER BY last_synced_at ASC NULLS FIRST LIMIT 6`) as unknown as Array<{university_slug:string;university_name:string;study_level:Entry["level"];pending_urls:string[];visited_urls:string[]}>;
-const run:Array<{university:string;level:string;pages:number;imported:number;queued:number}>=[];
-for(const state of selected){const entry=entries.find(e=>e.slug===state.university_slug&&e.level===state.study_level);if(!entry)continue;const pending:string[]=[...(state.pending_urls||[])],visited=new Set<string>(state.visited_urls||[]);let pages=0,imported=0;
-for(let n=0;n<2&&pending.length;n++){const url=pending.shift();if(!url)break;if(visited.has(url))continue;visited.add(url);const html=await getHtml(url);pages++;if(!html)continue;for(const link of links(html,entry.url))if(!visited.has(link)&&!pending.includes(link)&&pending.length<1500)pending.push(link);
-if(url!==entry.url.replace(/\/$/,"")){const c=courseData(html,url,entry);if(c){await db.execute(sql`INSERT INTO university_course_catalogue_records(university_slug,study_level,course_key,title,source_url,description,qualification,duration,academic_year,metadata,last_seen_at) VALUES(${entry.slug},${entry.level},${c.sourceUrl.toLowerCase()},${c.title},${c.sourceUrl},${c.description},${c.qualification},${c.duration},${c.academicYear},${JSON.stringify(c)}::jsonb,now()) ON CONFLICT(university_slug,study_level,course_key) DO UPDATE SET title=EXCLUDED.title,description=EXCLUDED.description,qualification=EXCLUDED.qualification,duration=EXCLUDED.duration,academic_year=EXCLUDED.academic_year,metadata=EXCLUDED.metadata,last_seen_at=now(),updated_at=now()`);imported++;}}}
-await db.execute(sql`UPDATE university_course_catalogue_sync SET pending_urls=${JSON.stringify(pending)}::jsonb,visited_urls=${JSON.stringify([...visited].slice(-5000))}::jsonb,complete=${pending.length===0},pages_processed=pages_processed+${pages},imported_count=(SELECT count(*)::int FROM university_course_catalogue_records WHERE university_slug=${entry.slug} AND study_level=${entry.level}),last_synced_at=now(),updated_at=now() WHERE university_slug=${entry.slug} AND study_level=${entry.level}`);run.push({university:entry.name,level:entry.level,pages,imported,queued:pending.length});}
-const coverage=await db.execute(sql`SELECT university_slug,study_level,imported_count,pages_processed,complete,last_synced_at FROM university_course_catalogue_sync ORDER BY university_name,study_level`);return reply({data:{source:"official university course catalogues",run,coverage}});
-}catch{return reply({error:"Catalogue sync failed; saved progress will resume on the next run."},503);}}
-export function GET(request:Request){return POST(request);}
+
+async function fetchHtml(url: string): Promise<string | null> {
+  try {
+    const response = await fetch(url, {
+      headers: { Accept: "text/html,application/xhtml+xml", "User-Agent": "AdmitOS-CatalogueBot/2.0 (+https://admitos.in)" },
+      cache: "no-store",
+      signal: AbortSignal.timeout(4500),
+    });
+    if (!response.ok || !/text\/html|application\/xhtml\+xml/i.test(response.headers.get("content-type") || "")) return null;
+    return (await response.text()).slice(0, 1_500_000);
+  } catch { return null; }
+}
+
+async function saveCourse(db: NonNullable<ReturnType<typeof getDatabase>>, entry: Entry, course: Candidate) {
+  await db.execute(sql`
+    INSERT INTO university_course_catalogue_records
+      (university_slug, study_level, course_key, title, source_url, description, qualification, duration, academic_year, metadata, last_seen_at)
+    VALUES
+      (${entry.slug}, ${entry.level}, ${course.url.toLowerCase()}, ${course.title}, ${course.url},
+       ${course.description}, ${course.qualification}, ${course.duration}, '2027/28',
+       ${JSON.stringify({ source: "official-course-catalogue", parserVersion: 7 })}::jsonb, now())
+    ON CONFLICT (university_slug, study_level, course_key) DO UPDATE SET
+      title = EXCLUDED.title, description = COALESCE(EXCLUDED.description, university_course_catalogue_records.description),
+      qualification = COALESCE(EXCLUDED.qualification, university_course_catalogue_records.qualification),
+      duration = COALESCE(EXCLUDED.duration, university_course_catalogue_records.duration),
+      academic_year = EXCLUDED.academic_year, metadata = EXCLUDED.metadata,
+      last_seen_at = now(), updated_at = now()
+  `);
+}
+
+export async function POST(request: Request) {
+  const secret = process.env.CRON_SECRET;
+  if (!secret) return reply({ error: "CRON_SECRET is not configured." }, 503);
+  if (request.headers.get("authorization") !== `Bearer ${secret}`) return reply({ error: "Unauthorized." }, 401);
+  const db = getDatabase();
+  if (!db) return reply({ error: "Persistent database is not configured." }, 503);
+
+  try {
+    await db.execute(sql`CREATE TABLE IF NOT EXISTS university_course_catalogue_meta (key text PRIMARY KEY, value text NOT NULL, created_at timestamptz NOT NULL DEFAULT now())`);
+    await db.execute(sql`
+      WITH bumped AS (
+        INSERT INTO university_course_catalogue_meta(key, value) VALUES ('parser_version', '7')
+        ON CONFLICT(key) DO UPDATE SET value = EXCLUDED.value
+        WHERE university_course_catalogue_meta.value <> EXCLUDED.value
+        RETURNING key
+      ), deleted AS (
+        DELETE FROM university_course_catalogue_records WHERE EXISTS (SELECT 1 FROM bumped) RETURNING 1
+      )
+      UPDATE university_course_catalogue_sync
+      SET pending_urls = '[]'::jsonb, visited_urls = '[]'::jsonb, complete = false,
+          pages_processed = 0, imported_count = 0, last_synced_at = NULL, updated_at = now()
+      WHERE EXISTS (SELECT 1 FROM bumped)
+    `);
+
+    for (const entry of entries) {
+      await db.execute(sql`
+        INSERT INTO university_course_catalogue_sync (university_slug, university_name, study_level, pending_urls)
+        VALUES (${entry.slug}, ${entry.name}, ${entry.level}, jsonb_build_array(${entry.url}::text))
+        ON CONFLICT (university_slug, study_level) DO UPDATE SET
+          university_name = EXCLUDED.university_name,
+          pending_urls = CASE
+            WHEN university_course_catalogue_sync.complete = true
+              AND university_course_catalogue_sync.last_synced_at < now() - interval '20 hours'
+              THEN jsonb_build_array(${entry.url}::text)
+            WHEN jsonb_array_length(university_course_catalogue_sync.pending_urls) = 0
+              AND university_course_catalogue_sync.complete = false
+              THEN jsonb_build_array(${entry.url}::text)
+            ELSE university_course_catalogue_sync.pending_urls
+          END,
+          visited_urls = CASE
+            WHEN university_course_catalogue_sync.complete = true
+              AND university_course_catalogue_sync.last_synced_at < now() - interval '20 hours'
+              THEN '[]'::jsonb
+            ELSE university_course_catalogue_sync.visited_urls
+          END,
+          complete = CASE
+            WHEN university_course_catalogue_sync.complete = true
+              AND university_course_catalogue_sync.last_synced_at < now() - interval '20 hours'
+              THEN false
+            ELSE university_course_catalogue_sync.complete
+          END
+      `);
+    }
+
+    const selected = await db.execute(sql`
+      SELECT university_slug, university_name, study_level, pending_urls, visited_urls
+      FROM university_course_catalogue_sync
+      WHERE jsonb_array_length(pending_urls) > 0
+      ORDER BY last_synced_at ASC NULLS FIRST, university_name, study_level
+      LIMIT 8
+    `) as unknown as Array<{
+      university_slug: string; university_name: string; study_level: Level;
+      pending_urls: string[]; visited_urls: string[];
+    }>;
+
+    const run: Array<{ university: string; level: Level; pages: number; imported: number; queued: number }> = [];
+    for (const state of selected) {
+      const entry = entries.find((item) => item.slug === state.university_slug && item.level === state.study_level);
+      if (!entry) continue;
+      const pending = [...(state.pending_urls || [])];
+      const visited = new Set(state.visited_urls || []);
+      let pages = 0;
+      let imported = 0;
+
+      for (let page = 0; page < 3 && pending.length; page += 1) {
+        const url = pending.shift();
+        if (!url || visited.has(url)) continue;
+        visited.add(url);
+        const html = await fetchHtml(url);
+        pages += 1;
+        if (!html) continue;
+
+        const listingCourses = extractAnchors(html, entry.url, entry);
+        for (const candidate of listingCourses) {
+          await saveCourse(db, entry, candidate);
+          imported += 1;
+          if (!visited.has(candidate.url) && !pending.includes(candidate.url) && pending.length < 1800) pending.push(candidate.url);
+        }
+
+        const detail = extractPageMeta(html, url, entry);
+        if (detail) {
+          await saveCourse(db, entry, detail);
+          imported += 1;
+        }
+
+        const pagination = /<a\b[^>]*href\s*=\s*["']([^"']*(?:[?&](?:page|cursor|start)=\d+)[^"']*)["'][^>]*>/gi;
+        let match: RegExpExecArray | null;
+        while ((match = pagination.exec(html))) {
+          const next = safeUrl(match[1], entry.url);
+          if (next && !visited.has(next) && !pending.includes(next) && pending.length < 1800) pending.push(next);
+        }
+      }
+
+      const total = await db.execute(sql`
+        SELECT count(*)::int AS count FROM university_course_catalogue_records
+        WHERE university_slug = ${entry.slug} AND study_level = ${entry.level}
+      `) as unknown as Array<{ count: number }>;
+      await db.execute(sql`
+        UPDATE university_course_catalogue_sync
+        SET pending_urls = ${JSON.stringify(pending)}::jsonb,
+            visited_urls = ${JSON.stringify([...visited].slice(-6000))}::jsonb,
+            complete = ${pending.length === 0},
+            pages_processed = pages_processed + ${pages},
+            imported_count = ${total[0]?.count ?? 0},
+            last_synced_at = now(), updated_at = now()
+        WHERE university_slug = ${entry.slug} AND study_level = ${entry.level}
+      `);
+      run.push({ university: entry.name, level: entry.level, pages, imported, queued: pending.length });
+    }
+
+    const coverage = await db.execute(sql`
+      SELECT university_slug, study_level, imported_count, pages_processed, complete, last_synced_at,
+             jsonb_array_length(pending_urls)::int AS queued_urls
+      FROM university_course_catalogue_sync
+      ORDER BY university_name, study_level
+    `);
+    return reply({ data: { source: "official university course catalogues", parserVersion: 7, run, coverage } });
+  } catch {
+    return reply({ error: "Catalogue sync failed. Saved crawl progress is preserved for the next run." }, 503);
+  }
+}
+
+export function GET(request: Request) {
+  return POST(request);
+}

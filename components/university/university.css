@@ -54,3 +54,9 @@
 @media(max-width:900px){.uni-header{gap:14px}.uni-brand{display:none}.uni-header nav{width:100%;gap:18px}.uni-gallery{grid-template-columns:repeat(2,minmax(0,1fr))}.uni-gallery-card{min-height:180px}}
 @media(max-width:600px){.uni-slide{padding:76px 22px 88px}.uni-facts div{grid-template-columns:1fr;gap:2px}.uni-gallery{gap:9px}.uni-gallery-card{min-height:150px}.uni-gallery-caption{padding:36px 10px 10px}.uni-profile h1{font-size:clamp(2.4rem,12vw,4.3rem)}.uni-navigation{right:16px;bottom:14px}}
 @media(prefers-reduced-motion:reduce){.uni-profile *{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+.uni-currency{max-width:430px;margin-top:24px;padding:16px 18px;border:1px solid #ffffff50;border-radius:16px;background:#07172bd9;backdrop-filter:blur(12px)}
+.uni-currency strong{display:block;color:#f4c77f;font:700 1.1rem "Bodoni Moda",serif}
+.uni-currency small{display:block;color:#cbd4e1;font-size:.68rem;opacity:.8}
+.uni-currency label{display:grid;gap:5px;margin-top:12px;color:#e8edf5;font-size:.75rem}
+.uni-currency input{width:100%;padding:9px 11px;border:1px solid #ffffff50;border-radius:8px;background:#0d223a;color:#fff;font:inherit}
+.uni-currency p{margin:12px 0 4px;color:#f4c77f;font-size:1.4rem;font-weight:800}

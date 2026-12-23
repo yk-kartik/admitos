@@ -122,13 +122,54 @@ function fromStoredUniversity(stored: StoredUniversity): University {
   };
 }
 
+function mergeFacts(primary: Fact[], fallback: Fact[]): Fact[] {
+  const seen = new Set(primary.map((item) => item.label.toLowerCase()));
+  return [...primary, ...fallback.filter((item) => !seen.has(item.label.toLowerCase()))];
+}
+
+function mergeSection(primary: University["overview"], fallback: University["overview"]): University["overview"] {
+  return {
+    ...fallback,
+    ...primary,
+    photo: primary.photo.value ? primary.photo : fallback.photo,
+    facts: mergeFacts(primary.facts, fallback.facts),
+  };
+}
+
+function mergeWithCurated(stored: University, curated?: University): University {
+  if (!curated) return stored;
+  return {
+    ...curated,
+    ...stored,
+    name: stored.name.value ? stored.name : curated.name,
+    tagline: stored.tagline.value ? stored.tagline : curated.tagline,
+    website: stored.website.value ? stored.website : curated.website,
+    applyUrl: stored.applyUrl.value ? stored.applyUrl : curated.applyUrl,
+    heroPhoto: stored.heroPhoto.value ? stored.heroPhoto : curated.heroPhoto,
+    courses: {
+      ...curated.courses,
+      ...stored.courses,
+      photo: stored.courses.photo.value ? stored.courses.photo : curated.courses.photo,
+      items: stored.courses.items.length ? stored.courses.items : curated.courses.items,
+    },
+    overview: mergeSection(stored.overview, curated.overview),
+    admissions: mergeSection(stored.admissions, curated.admissions),
+    fees: mergeSection(stored.fees, curated.fees),
+    rankings: mergeSection(stored.rankings, curated.rankings),
+    campus: mergeSection(stored.campus, curated.campus),
+    gallery: stored.gallery.some((item) => item.photo.value)
+      ? stored.gallery
+      : curated.gallery,
+  };
+}
+
 export async function getUniversityProfile(slug: string): Promise<University | null> {
   try {
     const database = getDatabase();
     if (database) {
       const repositories = createPostgresRepositories(database);
       const stored = await repositories.universityRepository.getBySlug(slug);
-      if (stored && stored.source.verificationStatus !== "mock") return fromStoredUniversity(stored);
+      if (stored && stored.source.verificationStatus !== "mock") return mergeWithCurated(fromStoredUniversity(stored), profiles[slug]);
     }
   } catch {
     // Keep public university pages available if the optional profile database is temporarily unavailable.

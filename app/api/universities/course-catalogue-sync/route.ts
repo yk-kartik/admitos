@@ -110,7 +110,7 @@ function isDetailUrl(raw: string, entry: Entry): boolean {
     if (entry.slug === "university-of-warwick") {
       return entry.level === "undergraduate"
         ? /\/study\/undergraduate\/courses\/[^/]+$/i.test(p)
-        : /\/study\/postgraduate\/(?:taught|research)\/[^/]+$/i.test(p);
+        : /\/study\/postgraduate\/courses\/(?:[^/]+\/)?[^/]+$/i.test(p);
     }
     if (entry.slug === "university-of-bristol") {
       return entry.level === "undergraduate"

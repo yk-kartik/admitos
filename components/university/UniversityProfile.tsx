@@ -11,7 +11,7 @@ const photoReady = (photo: PhotoField) => Boolean(safe(photo.value) && safe(phot
 function Value({ field }: { field?: Field }) {
   const source = safe(field?.sourceUrl);
   if (field?.value === null || field?.value === undefined || field.value === "") return <span className="uni-na">{NA}</span>;
-  return <span className="uni-value">{field.value}<small>{source ? <a href={source} target="_blank" rel="noopener noreferrer">Source</a> : "Source not recorded"}{" · "}{field.verifiedAt ? "Verified " + field.verifiedAt : "Unverified"}</small></span>;
+  return <span className="uni-value">{field.value}<small>{source ? <a href={source} target="_blank" rel="noopener noreferrer">Source</a> : "Source not recorded"}{" · "}{verificationLabel}</small></span>;
 }
 
 function Facts({ items }: { items: Fact[] }) {

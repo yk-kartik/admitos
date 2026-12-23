@@ -122,22 +122,24 @@ function isDetailUrl(raw: string, entry: Entry): boolean {
 }
 
 function extractAnchors(html: string, base: string, entry: Entry): Candidate[] {
+  const source = html.replace(/<script\\b[\\s\\S]*?<\\/script>/gi, " ").replace(/<style\\b[\\s\\S]*?<\\/style>/gi, " ");
   const found = new Map<string, Candidate>();
-  const re = /<a\b([^>]*?)>([\s\S]*?)<\/a\s*>/gi;
+  const re = /<a\\b([^>]*?)>([\\s\\S]*?)<\\/a\\s*>/gi;
   let m: RegExpExecArray | null;
-  while ((m = re.exec(html))) {
+  while ((m = re.exec(source))) {
     const attrs = m[1];
-    const href = /\b(?:href|data-href|data-url)\s*=\s*(?:"([^"]+)"|'([^']+)'|([^\s>]+))/i.exec(attrs);
+    const href = /\\b(?:href|data-href|data-url)\\s*=\\s*(?:"([^"]+)"|'([^']+)'|([^\\s>]+))/i.exec(attrs);
     const raw = href?.[1] || href?.[2] || href?.[3];
     if (!raw) continue;
     const url = safeUrl(raw, base);
     if (!url || !isDetailUrl(url, entry)) continue;
-    const title = clean(m[2]).replace(/\s+(?:Read more|Find out more|Learn more)$/i, "").trim();
+    const title = clean(m[2]).replace(/\\s+(?:Read more|Find out more|Learn more)$/i, "").trim();
     if (title.length < 4 || title.length > 180 || excludedTitle.test(title) || excludedText.test(title)) continue;
     const context = clean(source.slice(Math.max(0, m.index - 700), Math.min(source.length, re.lastIndex + 1000)));
     const qualification = qualificationRe.exec(title)?.[0] || qualificationRe.exec(context)?.[0] || null;
     const duration = durationRe.exec(context)?.[0] || null;
-    const description = context.length > title.length ? context.slice(Math.max(0, context.indexOf(title) + title.length), Math.max(0, context.indexOf(title) + title.length) + 420).trim() : null;
+    const titleIndex = context.indexOf(title);
+    const description = titleIndex >= 0 ? context.slice(titleIndex + title.length, titleIndex + title.length + 420).trim() : null;
     if (!qualification && !duration && title.split(" ").length < 2) continue;
     found.set(url, { url, title, description: description || null, qualification, duration });
   }
@@ -145,16 +147,18 @@ function extractAnchors(html: string, base: string, entry: Entry): Candidate[] {
 }
 
 function extractPageMeta(html: string, url: string, entry: Entry): Candidate | null {
+  if (url.replace(/\\/+$/, "") === entry.url.replace(/\\/+$/, "")) return null;
+  if (entry.slug === "the-university-of-manchester" && /\\/list\\/basic\\/?$/i.test(new URL(url).pathname)) return null;
   if (!isDetailUrl(url, entry)) return null;
-  const h1 = /<h1\b[^>]*>([\s\S]*?)<\/h1>/i.exec(html)?.[1];
-  const og = /<meta\b[^>]*property=["']og:title["'][^>]*content=["']([^"']+)["']/i.exec(html)?.[1];
+  const h1 = /<h1\\b[^>]*>([\\s\\S]*?)<\\/h1>/i.exec(html)?.[1];
+  const og = /<meta\\b[^>]*property=["']og:title["'][^>]*content=["']([^"']+)["']/i.exec(html)?.[1];
   const title = clean(h1 || og || "");
   if (title.length < 4 || title.length > 180 || excludedTitle.test(title) || excludedText.test(title)) return null;
   const text = clean(html).slice(0, 24000);
-  const description = decode(/<meta\b[^>]*name=["']description["'][^>]*content=["']([^"']+)["']/i.exec(html)?.[1] || "");
+  const description = decode(/<meta\\b[^>]*name=["']description["'][^>]*content=["']([^"']+)["']/i.exec(html)?.[1] || "");
   const qualification = qualificationRe.exec(title)?.[0] || qualificationRe.exec(text)?.[0] || null;
   const duration = durationRe.exec(text)?.[0] || null;
-  const hasCourseSignals = Boolean(qualification || duration || /\b(UCAS code|course overview|programme overview|degree programme|course details|study mode|entry requirements|course length|duration)\b/i.test(text));
+  const hasCourseSignals = Boolean(qualification || duration || /\\b(UCAS code|course overview|programme overview|degree programme|course details|study mode|entry requirements|course length|duration)\\b/i.test(text));
   if (!hasCourseSignals) return null;
   return { url, title, description: description || null, qualification, duration };
 }

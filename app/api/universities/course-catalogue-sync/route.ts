@@ -96,7 +96,7 @@ function isDetailUrl(raw: string, entry: Entry): boolean {
     }
     if (entry.slug === "university-of-oxford") {
       return entry.level === "undergraduate"
-        ? /\/admissions\/undergraduate\/courses\/[^/]+$/i.test(p)
+        ? /\/admissions\/undergraduate\/courses\/(?:[^/]+\/)*[^/]+$/i.test(p)
         : /\/admissions\/graduate\/courses\/(?!$)[^/]+$/i.test(p) && !/^(?:departments|taught-courses|research-courses|open-courses|getting-started)$/i.test(p.split("/").pop() || "");
     }
     if (entry.slug === "the-university-of-manchester") {

@@ -31,7 +31,7 @@ export const universityProfileSlugs = Object.keys(profiles);
 
 function field(value: string | null, source?: OfficialSource): Field {
   return {
-    value,
+    value: source?.verificationStatus === "mock" ? null : value,
     sourceUrl: source?.sourceUrl ?? null,
     verifiedAt: source?.lastVerified ?? null,
     verificationStatus: source?.verificationStatus ?? (value ? "unverified" : "missing-source"),

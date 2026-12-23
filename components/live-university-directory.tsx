@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { ArrowUpRight, Building2, Globe2, LoaderCircle, Search, Sparkles } from "lucide-react";
+import Link from "next/link";
 import { PageHeading } from "@/components/ui/page-heading";
 
 type Institution = {
@@ -181,7 +182,7 @@ export function LiveUniversityDirectory() {
               <div className="university-card-mark" aria-hidden="true"><Building2 size={20} /></div>
               <div className="university-card-main">
                 <div className="university-card-heading">
-                  <div><span className="university-kind">{institution.type === "education" ? "Education institution" : institution.type}</span><h2><button type="button" className="live-university-title-link" onClick={() => void researchInstitution(institution)} disabled={researchingId === institution.id} aria-label="View university details in AdmitOS">{institution.name}</button></h2></div>
+                  <div><span className="university-kind">{institution.type === "education" ? "Education institution" : institution.type}</span><h2>{institution.name.toLowerCase().includes("university of edinburgh") ? <Link className="live-university-title-link" href="/universities/edinburgh" aria-label="View University of Edinburgh profile in AdmitOS">{institution.name}</Link> : <button type="button" className="live-university-title-link" onClick={() => void researchInstitution(institution)} disabled={researchingId === institution.id} aria-label="Research university in AdmitOS">{institution.name}</button>}</h2></div>
                   <span className="record-status">DIRECTORY RECORD</span>
                 </div>
                 <div className="university-card-meta">

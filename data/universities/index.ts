@@ -168,9 +168,9 @@ async function mergeImportedCatalogue(profile: University, slug: string, databas
   if (!database) return profile;
   try {
     const rows = await database.execute(sql`
-      SELECT title, source_url, description, qualification, duration, study_level, academic_year, last_seen_at
+      SELECT title, source_url, description, qualification, duration, study_level, academic_year, metadata, last_seen_at
       FROM university_course_catalogue_records WHERE university_slug = ${slug} ORDER BY study_level, title
-    `) as unknown as Array<{ title: string; source_url: string; description: string | null; qualification: string | null; duration: string | null; study_level: string; academic_year: string | null; last_seen_at: Date | string }>;
+    `) as unknown as Array<{ title: string; source_url: string; description: string | null; qualification: string | null; duration: string | null; study_level: string; academic_year: string | null; metadata: { courseCode?: string | null; entryRequirements?: string | null; tuition?: string | null; startDate?: string | null } | null; last_seen_at: Date | string }>;
     const seen = new Set(profile.courses.items.map((course) => course.officialUrl.value?.toLowerCase() || course.name.toLowerCase()));
     const additions = rows.filter((row) => { const key = row.source_url.toLowerCase(); if (seen.has(key)) return false; seen.add(key); return true; }).map((row) => ({
       name: row.title,
@@ -180,6 +180,10 @@ async function mergeImportedCatalogue(profile: University, slug: string, databas
         { label: "Qualification", data: { value: row.qualification, sourceUrl: row.source_url, verifiedAt: null, verificationStatus: "unverified" as const } },
         { label: "Duration", data: { value: row.duration, sourceUrl: row.source_url, verifiedAt: null, verificationStatus: "unverified" as const } },
         { label: "Course overview", data: { value: row.description, sourceUrl: row.source_url, verifiedAt: null, verificationStatus: "unverified" as const } },
+        { label: "Course code", data: { value: row.metadata?.courseCode ?? null, sourceUrl: row.source_url, verifiedAt: null, verificationStatus: "unverified" as const } },
+        { label: "Entry requirements", data: { value: row.metadata?.entryRequirements ?? null, sourceUrl: row.source_url, verifiedAt: null, verificationStatus: "unverified" as const } },
+        { label: "Tuition", data: { value: row.metadata?.tuition ?? null, sourceUrl: row.source_url, verifiedAt: null, verificationStatus: "unverified" as const } },
+        { label: "Start date", data: { value: row.metadata?.startDate ?? null, sourceUrl: row.source_url, verifiedAt: null, verificationStatus: "unverified" as const } },
         { label: "Academic year", data: { value: row.academic_year, sourceUrl: row.source_url, verifiedAt: null, verificationStatus: "unverified" as const } },
       ].filter((fact) => fact.data.value !== null),
     }));

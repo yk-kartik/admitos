@@ -31,6 +31,35 @@ function ExternalLink({ field, children }: { field: Field; children: string }) {
   return href ? <a className="uni-button" href={href} target="_blank" rel="noopener noreferrer">{children}</a> : <span className="uni-button uni-button-muted">{children}: {NA}</span>;
 }
 
+function CurrencyConverter() {
+  const [amount, setAmount] = useState("1000");
+  const [rate, setRate] = useState<number | null>(null);
+  const [rateDate, setRateDate] = useState<string | null>(null);
+  const [error, setError] = useState("");
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch("/api/currency/gbp-inr", { signal: controller.signal })
+      .then(async (response) => {
+        const payload = await response.json() as { rate?: number; date?: string; error?: string };
+        if (!response.ok || typeof payload.rate !== "number") throw new Error(payload.error ?? "Exchange rate unavailable.");
+        setRate(payload.rate);
+        setRateDate(payload.date ?? null);
+      })
+      .catch((caught) => {
+        if (caught instanceof Error && caught.name !== "AbortError") setError("Live GBP to INR rate is temporarily unavailable.");
+      });
+    return () => controller.abort();
+  }, []);
+  const numericAmount = Number(amount);
+  const converted = rate !== null && Number.isFinite(numericAmount) && numericAmount >= 0 ? numericAmount * rate : null;
+  return <aside className="uni-currency" aria-label="Pound sterling to Indian rupee converter">
+    <div><strong>GBP → INR converter</strong><small>Indicative conversion · not a university fee quote</small></div>
+    <label>Amount in GBP (£)<input type="number" min="0" step="0.01" value={amount} onChange={(event) => setAmount(event.target.value)} /></label>
+    <p>{converted === null ? (error || "Loading exchange rate…") : "≈ " + new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(converted)}</p>
+    <small>{rate !== null ? "1 GBP = " + rate.toFixed(4) + " INR" + (rateDate ? " · rate date " + rateDate : "") : "Exchange rate refreshes every 12 hours when provider data changes."}</small>
+  </aside>;
+}
+
 function Background({ photo }: { photo: PhotoField }) {
   if (!photoReady(photo)) return <div className="uni-background uni-background-empty" aria-hidden="true" />;
   return <img className="uni-background" src={safe(photo.value) ?? ""} alt={photo.alt ?? ""} />;
@@ -113,7 +142,7 @@ export default function UniversityProfile({ data, onSave, onCompare }: Props) {
       {photo && <Background photo={photo} />}<div className="uni-content">{children}</div>
     </section>
   );
-  const section = (index: number, item: University["overview"]) => slide(index, item.photo, <><p className="uni-eyebrow">{item.title}</p><h2>{item.title}</h2><Facts items={item.facts} /></>);
+  const section = (index: number, item: University["overview"]) => slide(index, item.photo, <><p className="uni-eyebrow">{item.title}</p><h2>{item.title}</h2><Facts items={item.facts} />{index === 4 && <CurrencyConverter />}</>);
   const share = async () => {
     try { await navigator.clipboard.writeText(window.location.href); setPopup({ title: "Link copied" }); }
     catch { setPopup({ title: "Copy the link from your address bar" }); }

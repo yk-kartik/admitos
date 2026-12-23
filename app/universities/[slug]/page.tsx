@@ -12,7 +12,7 @@ export async function generateStaticParams() {
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const profile = getUniversityProfile(slug);
+  const profile = await getUniversityProfile(slug);
   const title = profile?.name.value ?? slug.split("-").filter(Boolean).map((part) => part.charAt(0).toUpperCase() + part.slice(1)).join(" ");
   return publicPageMetadata(
     `/universities/${slug}`,

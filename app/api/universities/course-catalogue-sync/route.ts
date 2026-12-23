@@ -333,7 +333,7 @@ export async function POST(request: Request) {
           imported += 1;
         }
 
-        const pagination = /<a\b[^>]*href\s*=\s*["']([^"']*(?:[?&](?:page|cursor|start)=\d+)[^"']*)["'][^>]*>/gi;
+        const pagination = /<a\b[^>]*href\s*=\s*["']([^"']*(?:[?&](?:page|pageIndex|cursor|start)=\d+)[^"']*)["'][^>]*>/gi;
         let match: RegExpExecArray | null;
         while ((match = pagination.exec(html))) {
           const next = safeUrl(match[1], entry.url);

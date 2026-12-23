@@ -234,8 +234,12 @@ export async function POST(request: Request) {
             ELSE university_course_catalogue_sync.pending_urls
           END,
           visited_urls = CASE
-            WHEN university_course_catalogue_sync.complete = true
-              AND university_course_catalogue_sync.last_synced_at < now() - interval '20 hours'
+            WHEN university_course_catalogue_sync.last_synced_at < now() - interval '20 hours'
+              AND (university_course_catalogue_sync.complete = true
+                OR jsonb_array_length(university_course_catalogue_sync.pending_urls) = 0)
+              THEN '[]'::jsonb
+            WHEN university_course_catalogue_sync.last_synced_at IS NULL
+              AND jsonb_array_length(university_course_catalogue_sync.pending_urls) = 0
               THEN '[]'::jsonb
             ELSE university_course_catalogue_sync.visited_urls
           END,

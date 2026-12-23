@@ -45,6 +45,71 @@
     },
     "items": [
       {
+        "name": "Computer Science BA / MCompSci",
+        "officialUrl": {
+          "value": "https://www.ox.ac.uk/admissions/undergraduate/courses/course-listing/computer-science",
+          "sourceUrl": "https://www.ox.ac.uk/admissions/undergraduate/courses/course-listing/computer-science",
+          "verifiedAt": "2026-12-23",
+          "verificationStatus": "verified"
+        },
+        "facts": [
+          {
+            "label": "Qualification",
+            "data": {
+              "value": "BA or MCompSci",
+              "sourceUrl": "https://www.ox.ac.uk/admissions/undergraduate/courses/course-listing/computer-science",
+              "verifiedAt": "2026-12-23",
+              "verificationStatus": "verified"
+            }
+          },
+          {
+            "label": "Duration",
+            "data": {
+              "value": "3 or 4 years",
+              "sourceUrl": "https://www.ox.ac.uk/admissions/undergraduate/courses/course-listing/computer-science",
+              "verifiedAt": "2026-12-23",
+              "verificationStatus": "verified"
+            }
+          },
+          {
+            "label": "UCAS code",
+            "data": {
+              "value": "G400",
+              "sourceUrl": "https://www.ox.ac.uk/admissions/undergraduate/courses/course-listing/computer-science",
+              "verifiedAt": "2026-12-23",
+              "verificationStatus": "verified"
+            }
+          },
+          {
+            "label": "A-level requirement",
+            "data": {
+              "value": "A*AA, including A*A in Mathematics and Further Mathematics if available",
+              "sourceUrl": "https://www.ox.ac.uk/admissions/undergraduate/courses/course-listing/computer-science",
+              "verifiedAt": "2026-12-23",
+              "verificationStatus": "verified"
+            }
+          },
+          {
+            "label": "IB requirement",
+            "data": {
+              "value": "39 points including core points, with 766 at Higher Level; 7 in HL Mathematics",
+              "sourceUrl": "https://www.ox.ac.uk/admissions/undergraduate/courses/course-listing/computer-science",
+              "verifiedAt": "2026-12-23",
+              "verificationStatus": "verified"
+            }
+          },
+          {
+            "label": "Subject requirement",
+            "data": {
+              "value": "Mathematics to A level (A* or A grade), or equivalent",
+              "sourceUrl": "https://www.ox.ac.uk/admissions/undergraduate/courses/course-listing/computer-science",
+              "verifiedAt": "2026-12-23",
+              "verificationStatus": "verified"
+            }
+          }
+        ]
+      },
+      {
         "name": "Browse official undergraduate course catalogue",
         "officialUrl": {
           "value": "https://www.ox.ac.uk/admissions/undergraduate/courses",

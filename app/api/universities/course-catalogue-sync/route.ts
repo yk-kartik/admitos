@@ -164,7 +164,6 @@ function extractAnchors(html: string, base: string, entry: Entry): Candidate[] {
     const duration = durationRe.exec(context)?.[0] || null;
     const titleIndex = context.indexOf(title);
     const description = titleIndex >= 0 ? context.slice(titleIndex + title.length, titleIndex + title.length + 420).trim() : null;
-    if (!qualification && !duration && title.split(" ").length < 2) continue;
     found.set(url, { url, title, description: description || null, qualification, duration });
   }
   return [...found.values()];

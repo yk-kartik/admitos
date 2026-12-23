@@ -1,0 +1,224 @@
+{
+  "slug": "university-of-cambridge",
+  "name": {
+    "value": "University of Cambridge",
+    "sourceUrl": "https://www.cam.ac.uk",
+    "verifiedAt": null,
+    "verificationStatus": "unverified"
+  },
+  "tagline": {
+    "value": null,
+    "sourceUrl": null,
+    "verifiedAt": null,
+    "verificationStatus": "missing-source"
+  },
+  "website": {
+    "value": "https://www.cam.ac.uk",
+    "sourceUrl": "https://www.cam.ac.uk",
+    "verifiedAt": null,
+    "verificationStatus": "unverified"
+  },
+  "applyUrl": {
+    "value": null,
+    "sourceUrl": null,
+    "verifiedAt": null,
+    "verificationStatus": "missing-source"
+  },
+  "heroPhoto": {
+    "value": null,
+    "sourceUrl": null,
+    "verifiedAt": null,
+    "verificationStatus": "missing-source",
+    "alt": null,
+    "licenseName": null,
+    "credit": null
+  },
+  "courses": {
+    "photo": {
+      "value": null,
+      "sourceUrl": null,
+      "verifiedAt": null,
+      "verificationStatus": "missing-source",
+      "alt": null,
+      "licenseName": null,
+      "credit": null
+    },
+    "items": []
+  },
+  "overview": {
+    "id": "overview",
+    "title": "Overview",
+    "photo": {
+      "value": null,
+      "sourceUrl": null,
+      "verifiedAt": null,
+      "verificationStatus": "missing-source",
+      "alt": null,
+      "licenseName": null,
+      "credit": null
+    },
+    "facts": []
+  },
+  "admissions": {
+    "id": "admissions",
+    "title": "Admissions",
+    "photo": {
+      "value": null,
+      "sourceUrl": null,
+      "verifiedAt": null,
+      "verificationStatus": "missing-source",
+      "alt": null,
+      "licenseName": null,
+      "credit": null
+    },
+    "facts": []
+  },
+  "fees": {
+    "id": "fees",
+    "title": "Fees",
+    "photo": {
+      "value": null,
+      "sourceUrl": null,
+      "verifiedAt": null,
+      "verificationStatus": "missing-source",
+      "alt": null,
+      "licenseName": null,
+      "credit": null
+    },
+    "facts": []
+  },
+  "rankings": {
+    "id": "rankings",
+    "title": "Rankings",
+    "photo": {
+      "value": null,
+      "sourceUrl": null,
+      "verifiedAt": null,
+      "verificationStatus": "missing-source",
+      "alt": null,
+      "licenseName": null,
+      "credit": null
+    },
+    "facts": []
+  },
+  "campus": {
+    "id": "campus",
+    "title": "Campus",
+    "photo": {
+      "value": null,
+      "sourceUrl": null,
+      "verifiedAt": null,
+      "verificationStatus": "missing-source",
+      "alt": null,
+      "licenseName": null,
+      "credit": null
+    },
+    "facts": []
+  },
+  "gallery": [
+    {
+      "name": "Campus photo 1",
+      "caption": "A licensed and credited image has not yet been added.",
+      "photo": {
+        "value": null,
+        "sourceUrl": null,
+        "verifiedAt": null,
+        "verificationStatus": "missing-source",
+        "alt": null,
+        "licenseName": null,
+        "credit": null
+      }
+    },
+    {
+      "name": "Campus photo 2",
+      "caption": "A licensed and credited image has not yet been added.",
+      "photo": {
+        "value": null,
+        "sourceUrl": null,
+        "verifiedAt": null,
+        "verificationStatus": "missing-source",
+        "alt": null,
+        "licenseName": null,
+        "credit": null
+      }
+    },
+    {
+      "name": "Campus photo 3",
+      "caption": "A licensed and credited image has not yet been added.",
+      "photo": {
+        "value": null,
+        "sourceUrl": null,
+        "verifiedAt": null,
+        "verificationStatus": "missing-source",
+        "alt": null,
+        "licenseName": null,
+        "credit": null
+      }
+    },
+    {
+      "name": "Campus photo 4",
+      "caption": "A licensed and credited image has not yet been added.",
+      "photo": {
+        "value": null,
+        "sourceUrl": null,
+        "verifiedAt": null,
+        "verificationStatus": "missing-source",
+        "alt": null,
+        "licenseName": null,
+        "credit": null
+      }
+    },
+    {
+      "name": "Campus photo 5",
+      "caption": "A licensed and credited image has not yet been added.",
+      "photo": {
+        "value": null,
+        "sourceUrl": null,
+        "verifiedAt": null,
+        "verificationStatus": "missing-source",
+        "alt": null,
+        "licenseName": null,
+        "credit": null
+      }
+    },
+    {
+      "name": "Campus photo 6",
+      "caption": "A licensed and credited image has not yet been added.",
+      "photo": {
+        "value": null,
+        "sourceUrl": null,
+        "verifiedAt": null,
+        "verificationStatus": "missing-source",
+        "alt": null,
+        "licenseName": null,
+        "credit": null
+      }
+    },
+    {
+      "name": "Campus photo 7",
+      "caption": "A licensed and credited image has not yet been added.",
+      "photo": {
+        "value": null,
+        "sourceUrl": null,
+        "verifiedAt": null,
+        "verificationStatus": "missing-source",
+        "alt": null,
+        "licenseName": null,
+        "credit": null
+      }
+    },
+    {
+      "name": "Campus photo 8",
+      "caption": "A licensed and credited image has not yet been added.",
+      "photo": {
+        "value": null,
+        "sourceUrl": null,
+        "verifiedAt": null,
+        "verificationStatus": "missing-source",
+        "alt": null,
+        "licenseName": null,
+        "credit": null
+      }
+    }
+  ]
+}

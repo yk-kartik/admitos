@@ -33,7 +33,7 @@ function isCourseDetailUrl(raw:string):boolean {
     const parsed=new URL(raw);
     if(parsed.searchParams.get("action")==="view"&&parsed.searchParams.has("code"))return true;
     const path=parsed.pathname.toLowerCase().replace(/\/+$/,"");
-    if(/\/(events?|open-days?|apply|applying|admissions?|fees?|funding|scholarships?|student-life|about|contact|search|departments?|part-time-study|qualifications?|graduate-prospects-careers|choosing-degree-course|teaching-supervisions)(\/|$)/.test(path))return false;
+    if(/\/(events?|open-days?|apply|applying|admissions?|fees?|funding|scholarships?|student-life|about|contact|search|departments?|part-time-study|qualifications?|graduate-prospects-careers|choosing-degree-course|teaching-supervisions|subjects?)(\/|$)/.test(path))return false;
     const segments=path.split("/").filter(Boolean);
     if(["undergraduate","undergraduate-a-z","postgraduate-taught","postgraduate-taught-a-z","postgraduate-research","postgraduate-research-a-z","a-z"].includes(segments.at(-1)||""))return false;
     const markers=["courses","course","degrees","degree","programmes","programme","programs","program"];
@@ -54,7 +54,7 @@ function courseData(html:string,url:string,entry:Entry){
   const h1=/<h1\b[^>]*>([\s\S]*?)<\/h1>/i.exec(html)?.[1];
   if(!h1)return null;
   const title=clean(h1);
-  const generic=/^(courses?|degree programmes?|degree programs?|undergraduate courses?|postgraduate courses?|study|course finder|degree finder|search|events?|open days?|how to apply|applying .+|department directory|part-time study(?: at .+)?|postgraduate qualifications|undergraduate qualifications|a-z of degree programmes?)$/i;
+  const generic=/^(courses?|degree programmes?(?: by subject)?|degree programs?(?: by subject)?|undergraduate courses?|postgraduate courses?|undergraduate degree programmes? by subject|postgraduate degree programmes? by subject|study|course finder|degree finder|search|events?|open days?|how to apply|applying .+|department directory|part-time study(?: at .+)?|postgraduate qualifications|undergraduate qualifications|a-z of degree programmes?)$/i;
   if(title.length<5||title.length>180||generic.test(title)||/\b(events?|open days?|how to apply|application process|student life|fees and funding|department directory|part-time study|qualifications|graduate prospects|how to choose|how you will learn|teaching and supervisions)\b/i.test(title))return null;
   const description=clean(/<meta\b[^>]*name=["']description["'][^>]*content=["']([^"']+)["']/i.exec(html)?.[1]||"");
   const body=clean(html).slice(0,16000);
@@ -66,7 +66,7 @@ async function getHtml(url:string):Promise<string|null>{try{const r=await fetch(
 export async function POST(request:Request){const secret=process.env.CRON_SECRET;if(!secret)return reply({error:"CRON_SECRET is not configured."},503);if(request.headers.get("authorization")!==`Bearer ${secret}`)return reply({error:"Unauthorized."},401);const db=getDatabase();if(!db)return reply({error:"Persistent database is not configured."},503);try{
 await db.execute(sql`CREATE TABLE IF NOT EXISTS university_course_catalogue_meta (key text PRIMARY KEY, value text NOT NULL, created_at timestamptz NOT NULL DEFAULT now())`);
 await db.execute(sql`WITH bumped AS (
-  INSERT INTO university_course_catalogue_meta(key,value) VALUES('parser_version','4')
+  INSERT INTO university_course_catalogue_meta(key,value) VALUES('parser_version','5')
   ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value
   WHERE university_course_catalogue_meta.value <> EXCLUDED.value
   RETURNING key

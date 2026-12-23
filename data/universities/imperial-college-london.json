@@ -45,6 +45,71 @@
     },
     "items": [
       {
+        "name": "Computing BEng",
+        "officialUrl": {
+          "value": "https://www.imperial.ac.uk/study/courses/undergraduate/computing-beng/",
+          "sourceUrl": "https://www.imperial.ac.uk/study/courses/undergraduate/computing-beng/",
+          "verifiedAt": "2026-12-23",
+          "verificationStatus": "verified"
+        },
+        "facts": [
+          {
+            "label": "UCAS code",
+            "data": {
+              "value": "G400",
+              "sourceUrl": "https://www.imperial.ac.uk/study/courses/undergraduate/computing-beng/",
+              "verifiedAt": "2026-12-23",
+              "verificationStatus": "verified"
+            }
+          },
+          {
+            "label": "Entry year",
+            "data": {
+              "value": "October 2027",
+              "sourceUrl": "https://www.imperial.ac.uk/study/courses/undergraduate/computing-beng/",
+              "verifiedAt": "2026-12-23",
+              "verificationStatus": "verified"
+            }
+          },
+          {
+            "label": "Duration",
+            "data": {
+              "value": "3 years, full-time",
+              "sourceUrl": "https://www.imperial.ac.uk/study/courses/undergraduate/computing-beng/",
+              "verifiedAt": "2026-12-23",
+              "verificationStatus": "verified"
+            }
+          },
+          {
+            "label": "Minimum entry standard",
+            "data": {
+              "value": "A*A*A or A*AAA at A level; 41 points in the IB",
+              "sourceUrl": "https://www.imperial.ac.uk/study/courses/undergraduate/computing-beng/",
+              "verifiedAt": "2026-12-23",
+              "verificationStatus": "verified"
+            }
+          },
+          {
+            "label": "Location",
+            "data": {
+              "value": "South Kensington",
+              "sourceUrl": "https://www.imperial.ac.uk/study/courses/undergraduate/computing-beng/",
+              "verifiedAt": "2026-12-23",
+              "verificationStatus": "verified"
+            }
+          },
+          {
+            "label": "Course information",
+            "data": {
+              "value": "Computing hardware and software engineering with mathematical principles of computing.",
+              "sourceUrl": "https://www.imperial.ac.uk/study/courses/undergraduate/computing-beng/",
+              "verifiedAt": "2026-12-23",
+              "verificationStatus": "verified"
+            }
+          }
+        ]
+      },
+      {
         "name": "Browse official undergraduate course catalogue",
         "officialUrl": {
           "value": "https://www.imperial.ac.uk/study/undergraduate/",

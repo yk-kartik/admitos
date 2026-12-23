@@ -45,6 +45,102 @@
     },
     "items": [
       {
+        "name": "BSc Data Science",
+        "officialUrl": {
+          "value": "https://www.lse.ac.uk/study-at-lse/undergraduate/bsc-data-science",
+          "sourceUrl": "https://www.lse.ac.uk/study-at-lse/undergraduate/bsc-data-science",
+          "verifiedAt": "2026-12-23",
+          "verificationStatus": "verified"
+        },
+        "facts": [
+          {
+            "label": "UCAS code",
+            "data": {
+              "value": "N3UD",
+              "sourceUrl": "https://www.lse.ac.uk/study-at-lse/undergraduate/bsc-data-science",
+              "verifiedAt": "2026-12-23",
+              "verificationStatus": "verified"
+            }
+          },
+          {
+            "label": "Academic year",
+            "data": {
+              "value": "2027/28",
+              "sourceUrl": "https://www.lse.ac.uk/study-at-lse/undergraduate/bsc-data-science",
+              "verifiedAt": "2026-12-23",
+              "verificationStatus": "verified"
+            }
+          },
+          {
+            "label": "Department",
+            "data": {
+              "value": "Department of Statistics",
+              "sourceUrl": "https://www.lse.ac.uk/study-at-lse/undergraduate/bsc-data-science",
+              "verifiedAt": "2026-12-23",
+              "verificationStatus": "verified"
+            }
+          },
+          {
+            "label": "Course information",
+            "data": {
+              "value": "Data science, machine learning, statistics and mathematics with real-world applications.",
+              "sourceUrl": "https://www.lse.ac.uk/study-at-lse/undergraduate/bsc-data-science",
+              "verifiedAt": "2026-12-23",
+              "verificationStatus": "verified"
+            }
+          }
+        ]
+      },
+      {
+        "name": "BSc Economics and Data Science",
+        "officialUrl": {
+          "value": "https://www.lse.ac.uk/study-at-lse/undergraduate/bsc-economics-and-data-science",
+          "sourceUrl": "https://www.lse.ac.uk/study-at-lse/undergraduate/bsc-economics-and-data-science",
+          "verifiedAt": "2026-12-23",
+          "verificationStatus": "verified"
+        },
+        "facts": [
+          {
+            "label": "Course information",
+            "data": {
+              "value": "Combines economics, mathematics, statistics, programming for data science, machine learning and AI.",
+              "sourceUrl": "https://www.lse.ac.uk/study-at-lse/undergraduate/bsc-economics-and-data-science",
+              "verifiedAt": "2026-12-23",
+              "verificationStatus": "verified"
+            }
+          },
+          {
+            "label": "Additional test",
+            "data": {
+              "value": "TMUA is encouraged; the university states it is not mandatory.",
+              "sourceUrl": "https://www.lse.ac.uk/study-at-lse/undergraduate/bsc-economics-and-data-science",
+              "verifiedAt": "2026-12-23",
+              "verificationStatus": "verified"
+            }
+          }
+        ]
+      },
+      {
+        "name": "BSc Economics",
+        "officialUrl": {
+          "value": "https://www.lse.ac.uk/study-at-lse/undergraduate/bsc-economics",
+          "sourceUrl": "https://www.lse.ac.uk/study-at-lse/undergraduate/bsc-economics",
+          "verifiedAt": "2026-12-23",
+          "verificationStatus": "verified"
+        },
+        "facts": [
+          {
+            "label": "Course information",
+            "data": {
+              "value": "Three-year economics programme with quantitative methods, microeconomics, macroeconomics and econometrics.",
+              "sourceUrl": "https://www.lse.ac.uk/study-at-lse/undergraduate/bsc-economics",
+              "verifiedAt": "2026-12-23",
+              "verificationStatus": "verified"
+            }
+          }
+        ]
+      },
+      {
         "name": "Browse official undergraduate course catalogue",
         "officialUrl": {
           "value": "https://www.lse.ac.uk/study-at-lse/Undergraduate/Prospective-Students",

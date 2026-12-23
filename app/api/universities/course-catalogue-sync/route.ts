@@ -175,16 +175,20 @@ async function fetchHtml(url: string): Promise<string | null> {
   } catch { return null; }
 }
 
-async function saveCourse(db: NonNullable<ReturnType<typeof getDatabase>>, entry: Entry, course: Candidate) {
+async function saveCourses(db: NonNullable<ReturnType<typeof getDatabase>>, entry: Entry, courses: Candidate[]) {
+  if (!courses.length) return;
+  const values = courses.map((course) => sql`(
+    ${entry.slug}, ${entry.level}, ${course.url.toLowerCase()}, ${course.title}, ${course.url},
+    ${course.description}, ${course.qualification}, ${course.duration}, '2027/28',
+    ${JSON.stringify({ source: "official-course-catalogue", parserVersion: 8 })}::jsonb, now()
+  )`);
   await db.execute(sql`
     INSERT INTO university_course_catalogue_records
       (university_slug, study_level, course_key, title, source_url, description, qualification, duration, academic_year, metadata, last_seen_at)
-    VALUES
-      (${entry.slug}, ${entry.level}, ${course.url.toLowerCase()}, ${course.title}, ${course.url},
-       ${course.description}, ${course.qualification}, ${course.duration}, '2027/28',
-       ${JSON.stringify({ source: "official-course-catalogue", parserVersion: 8 })}::jsonb, now())
+    VALUES ${sql.join(values, sql`, `)}
     ON CONFLICT (university_slug, study_level, course_key) DO UPDATE SET
-      title = EXCLUDED.title, description = COALESCE(EXCLUDED.description, university_course_catalogue_records.description),
+      title = EXCLUDED.title,
+      description = COALESCE(EXCLUDED.description, university_course_catalogue_records.description),
       qualification = COALESCE(EXCLUDED.qualification, university_course_catalogue_records.qualification),
       duration = COALESCE(EXCLUDED.duration, university_course_catalogue_records.duration),
       academic_year = EXCLUDED.academic_year, metadata = EXCLUDED.metadata,
@@ -281,15 +285,15 @@ export async function POST(request: Request) {
         if (!html) continue;
 
         const listingCourses = extractAnchors(html, entry.url, entry);
+        await saveCourses(db, entry, listingCourses);
+        imported += listingCourses.length;
         for (const candidate of listingCourses) {
-          await saveCourse(db, entry, candidate);
-          imported += 1;
           if (!visited.has(candidate.url) && !pending.includes(candidate.url) && pending.length < 1800) pending.push(candidate.url);
         }
 
         const detail = extractPageMeta(html, url, entry);
         if (detail) {
-          await saveCourse(db, entry, detail);
+          await saveCourses(db, entry, [detail]);
           imported += 1;
         }
 

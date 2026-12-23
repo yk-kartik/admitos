@@ -109,12 +109,12 @@ function isDetailUrl(raw: string, entry: Entry): boolean {
     }
     if (entry.slug === "university-of-warwick") {
       return entry.level === "undergraduate"
-        ? /\/study\/undergraduate\/courses\/[^/]+$/i.test(p)
-        : /\/study\/postgraduate\/courses\/(?:[^/]+\/)?[^/]+$/i.test(p);
+        ? /\/study\/undergraduate\/courses\/(?:20\d\d\/)?[^/]+$/i.test(p)
+        : /\/study\/postgraduate\/courses\/(?:20\d\d\/)?[^/]+$/i.test(p);
     }
     if (entry.slug === "university-of-bristol") {
       return entry.level === "undergraduate"
-        ? /\/study\/undergraduate\/(?:courses|course)\/(?:202\d\/)?[^/]+$/i.test(p)
+        ? /\/study\/undergraduate\/202\d\/[^/]+\/[^/]+$/i.test(p)
         : /\/study\/postgraduate\/(?:taught|research)\/[^/]+$/i.test(p);
     }
     return false;

@@ -22,7 +22,7 @@ const entries: Entry[] = [
   { slug: "university-of-oxford", name: "University of Oxford", level: "undergraduate", url: "https://www.ox.ac.uk/admissions/undergraduate/courses/undergraduate-course-listing-a-z", host: "ox.ac.uk" },
   { slug: "university-of-oxford", name: "University of Oxford", level: "postgraduate", url: "https://www.ox.ac.uk/admissions/graduate/courses", host: "ox.ac.uk" },
   { slug: "the-university-of-manchester", name: "University of Manchester", level: "undergraduate", url: "https://www.manchester.ac.uk/study/undergraduate/courses/2027/index.htm", host: "manchester.ac.uk" },
-  { slug: "the-university-of-manchester", name: "University of Manchester", level: "postgraduate", url: "https://www.manchester.ac.uk/study/masters/courses/list/", host: "manchester.ac.uk" },
+  { slug: "the-university-of-manchester", name: "University of Manchester", level: "postgraduate", url: "https://www.manchester.ac.uk/study/masters/courses/list/basic/", host: "manchester.ac.uk" },
   { slug: "london-school-of-economics-and-political-science", name: "London School of Economics", level: "undergraduate", url: "https://www.lse.ac.uk/programmes/search-courses?f.Study+Type%7Ctype=Undergraduate", host: "lse.ac.uk" },
   { slug: "london-school-of-economics-and-political-science", name: "London School of Economics", level: "postgraduate", url: "https://www.lse.ac.uk/programmes/search-courses?f.Study+Type%7Ctype=Graduate+taught", host: "lse.ac.uk" },
   { slug: "university-of-warwick", name: "University of Warwick", level: "undergraduate", url: "https://warwick.ac.uk/study/undergraduate/courses/", host: "warwick.ac.uk" },
@@ -299,7 +299,7 @@ export async function POST(request: Request) {
         UPDATE university_course_catalogue_sync
         SET pending_urls = ${JSON.stringify(pending)}::jsonb,
             visited_urls = ${JSON.stringify([...visited].slice(-6000))}::jsonb,
-            complete = ${pending.length === 0},
+            complete = ${pending.length === 0 && (total[0]?.count ?? 0) > 0},
             pages_processed = pages_processed + ${pages},
             imported_count = ${total[0]?.count ?? 0},
             last_synced_at = now(), updated_at = now()

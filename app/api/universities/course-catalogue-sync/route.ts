@@ -134,7 +134,7 @@ function extractAnchors(html: string, base: string, entry: Entry): Candidate[] {
     if (!url || !isDetailUrl(url, entry)) continue;
     const title = clean(m[2]).replace(/\s+(?:Read more|Find out more|Learn more)$/i, "").trim();
     if (title.length < 4 || title.length > 180 || excludedTitle.test(title) || excludedText.test(title)) continue;
-    const context = clean(html.slice(Math.max(0, m.index - 700), Math.min(html.length, re.lastIndex + 1000)));
+    const context = clean(source.slice(Math.max(0, m.index - 700), Math.min(source.length, re.lastIndex + 1000)));
     const qualification = qualificationRe.exec(title)?.[0] || qualificationRe.exec(context)?.[0] || null;
     const duration = durationRe.exec(context)?.[0] || null;
     const description = context.length > title.length ? context.slice(Math.max(0, context.indexOf(title) + title.length), Math.max(0, context.indexOf(title) + title.length) + 420).trim() : null;
@@ -178,7 +178,7 @@ async function saveCourse(db: NonNullable<ReturnType<typeof getDatabase>>, entry
     VALUES
       (${entry.slug}, ${entry.level}, ${course.url.toLowerCase()}, ${course.title}, ${course.url},
        ${course.description}, ${course.qualification}, ${course.duration}, '2027/28',
-       ${JSON.stringify({ source: "official-course-catalogue", parserVersion: 7 })}::jsonb, now())
+       ${JSON.stringify({ source: "official-course-catalogue", parserVersion: 8 })}::jsonb, now())
     ON CONFLICT (university_slug, study_level, course_key) DO UPDATE SET
       title = EXCLUDED.title, description = COALESCE(EXCLUDED.description, university_course_catalogue_records.description),
       qualification = COALESCE(EXCLUDED.qualification, university_course_catalogue_records.qualification),
@@ -199,7 +199,7 @@ export async function POST(request: Request) {
     await db.execute(sql`CREATE TABLE IF NOT EXISTS university_course_catalogue_meta (key text PRIMARY KEY, value text NOT NULL, created_at timestamptz NOT NULL DEFAULT now())`);
     await db.execute(sql`
       WITH bumped AS (
-        INSERT INTO university_course_catalogue_meta(key, value) VALUES ('parser_version', '7')
+        INSERT INTO university_course_catalogue_meta(key, value) VALUES ('parser_version', '8')
         ON CONFLICT(key) DO UPDATE SET value = EXCLUDED.value
         WHERE university_course_catalogue_meta.value <> EXCLUDED.value
         RETURNING key

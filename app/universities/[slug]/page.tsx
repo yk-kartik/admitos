@@ -1,7 +1,7 @@
 import { OpenAlexUniversityProfile } from "@/components/openalex-university-profile";
 import UniversityProfile from "@/components/university/UniversityProfile";
 import type { University } from "@/components/university/types";
-import { getUniversityProfile, universityProfileSlugs } from "@/data/universities";
+import { getUniversityProfile, universityProfileSlugs } from "@/data/universities/index";
 import { publicPageMetadata } from "@/lib/site-metadata";
 
 export const dynamicParams = true;

@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import { publicPageMetadata } from "@/lib/site-metadata";
 
 export const metadata = publicPageMetadata(
@@ -7,15 +8,8 @@ export const metadata = publicPageMetadata(
 );
 
 export default function EdinburghUniversityPage() {
-  return (
-    <main style={{ width: "100%", minHeight: "100dvh", overflow: "hidden" }}>
-      <iframe
-        title="University of Edinburgh — AdmitOS university profile"
-        src="/universities/edinburgh.html"
-        style={{ display: "block", width: "100%", height: "100dvh", border: 0 }}
-        loading="eager"
-        allow="fullscreen"
-      />
-    </main>
-  );
+  // Serve the existing standalone HTML directly. The site's global security
+  // headers intentionally prohibit iframe embedding, so do not wrap this page
+  // in an iframe (which causes the browser's blocked-content screen).
+  redirect("/universities/edinburgh.html");
 }

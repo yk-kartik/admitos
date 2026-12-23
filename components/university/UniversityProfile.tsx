@@ -186,7 +186,7 @@ export default function UniversityProfile({ data, onSave, onCompare }: Props) {
       <h1 aria-label={name}>{Array.from(name).map((character, index) => <span key={index} className="uni-letter" style={{ animationDelay: Math.min(index * 18, 700) + "ms" }}>{character === " " ? "\u00a0" : character}</span>)}</h1>
       <p className="uni-tagline"><Value field={data.tagline} /></p>
       <div className="uni-actions">
-        <ExternalLink field={data.applyUrl}>Apply</ExternalLink><ExternalLink field={data.website}>Official website</ExternalLink>
+        {data.applyUrl.value && <ExternalLink field={data.applyUrl}>Apply</ExternalLink>}<ExternalLink field={data.website}>Official website</ExternalLink>
         {onSave && <button className="uni-button uni-ghost" onClick={() => onSave(data.slug)}>♡ Save</button>}
         {onCompare && <button className="uni-button uni-ghost" onClick={() => onCompare(data.slug)}>Compare</button>}
         <button className="uni-button uni-ghost" onClick={() => void share()}>Share</button>
@@ -206,8 +206,8 @@ export default function UniversityProfile({ data, onSave, onCompare }: Props) {
     {slide(7, null, <>
       <p className="uni-eyebrow">CAMPUS PHOTOGRAPHY</p><h2>Gallery</h2>
       <div className="uni-gallery">
-        {!data.gallery.length && <p className="uni-na">{NA}</p>}
-        {data.gallery.map((item) => <button key={item.name} className="uni-gallery-card" onClick={() => {
+        {!galleryItems.length && <p className="uni-na">{NA}</p>}
+        {galleryItems.map((item) => <button key={item.name} className="uni-gallery-card" onClick={() => {
           if (photoReady(item.photo)) setPopup({ title: item.name, image: safe(item.photo.value), caption: item.caption });
         }} disabled={!photoReady(item.photo)}>
           {photoReady(item.photo) ? <img src={safe(item.photo.value) ?? ""} alt={item.photo.alt ?? item.name} loading="lazy" decoding="async" /> : <span className="uni-photo-unavailable">Photo not available</span>}

@@ -62,8 +62,10 @@ function CurrencyConverter() {
 
 function Background({ photo }: { photo: PhotoField }) {
   if (!photoReady(photo)) return <div className="uni-background uni-background-empty" aria-hidden="true" />;
-  return <img className="uni-background" src={safe(photo.value) ?? ""} alt={photo.alt ?? ""} />;
+  return <img className="uni-background" src={safe(photo.value) ?? ""} alt={photo.alt ?? ""} loading="eager" decoding="async" />;
 }
+
+type DiscoveredPhoto = PhotoField & { width: number; height: number; caption: string };
 
 type Props = { data: University; onSave?: (slug: string) => void; onCompare?: (slug: string) => void };
 
@@ -72,8 +74,25 @@ export default function UniversityProfile({ data, onSave, onCompare }: Props) {
   const tabs = ["Home", "Overview", "Courses", "Admissions", "Fees", "Rankings", "Campus", "Gallery"];
   const [current, setCurrent] = useState(0);
   const [popup, setPopup] = useState<{ title: string; facts?: Fact[]; image?: string; caption?: string } | null>(null);
+  const [discoveredPhotos, setDiscoveredPhotos] = useState<DiscoveredPhoto[]>([]);
   const slides = useRef<(HTMLElement | null)[]>([]);
   const busy = useRef(false);
+
+  useEffect(() => {
+    const name = data.name.value;
+    if (!name || (photoReady(data.heroPhoto) && data.gallery.some((item) => photoReady(item.photo)))) return;
+    const controller = new AbortController();
+    fetch("/api/universities/images?" + new URLSearchParams({ name }), { signal: controller.signal })
+      .then(async (response) => {
+        const payload = await response.json() as { data?: DiscoveredPhoto[] };
+        if (!response.ok) throw new Error("University photos are temporarily unavailable.");
+        setDiscoveredPhotos(Array.isArray(payload.data) ? payload.data.filter((item) => photoReady(item)) : []);
+      })
+      .catch((caught) => {
+        if (caught instanceof Error && caught.name !== "AbortError") setDiscoveredPhotos([]);
+      });
+    return () => controller.abort();
+  }, [data.slug, data.name.value, data.heroPhoto, data.gallery]);
 
   const go = useCallback(async (index: number) => {
     if (busy.current || popup || index === current || index < 0 || index >= tabs.length) return;
@@ -143,6 +162,15 @@ export default function UniversityProfile({ data, onSave, onCompare }: Props) {
     </section>
   );
   const section = (index: number, item: University["overview"]) => slide(index, item.photo, <><p className="uni-eyebrow">{item.title}</p><h2>{item.title}</h2><Facts items={item.facts} />{index === 4 && <CurrencyConverter />}</>);
+  const heroPhoto = photoReady(data.heroPhoto) ? data.heroPhoto : discoveredPhotos[0] ?? data.heroPhoto;
+  const galleryItems = data.gallery.some((item) => photoReady(item.photo))
+    ? data.gallery
+    : discoveredPhotos.map((photo, index) => ({
+        name: photo.alt ?? "University campus photo " + (index + 1),
+        caption: photo.caption,
+        photo,
+      }));
+
   const share = async () => {
     try { await navigator.clipboard.writeText(window.location.href); setPopup({ title: "Link copied" }); }
     catch { setPopup({ title: "Copy the link from your address bar" }); }
@@ -153,7 +181,7 @@ export default function UniversityProfile({ data, onSave, onCompare }: Props) {
       <a className="uni-brand" href="/universities" aria-label="Back to AdmitOS universities">AdmitOS <span>UNIVERSITY PROFILE</span></a>
       <nav aria-label="University profile sections">{tabs.map((tab, index) => <button key={tab} className={index === current ? "uni-tab-active" : ""} onClick={() => void go(index)} aria-current={index === current ? "page" : undefined}>{tab}</button>)}</nav>
     </header>
-    {slide(0, data.heroPhoto, <>
+    {slide(0, heroPhoto, <>
       <p className="uni-eyebrow">ADMITOS · UNIVERSITY PROFILE</p>
       <h1 aria-label={name}>{Array.from(name).map((character, index) => <span key={index} className="uni-letter" style={{ animationDelay: Math.min(index * 18, 700) + "ms" }}>{character === " " ? "\u00a0" : character}</span>)}</h1>
       <p className="uni-tagline"><Value field={data.tagline} /></p>
@@ -182,7 +210,7 @@ export default function UniversityProfile({ data, onSave, onCompare }: Props) {
         {data.gallery.map((item) => <button key={item.name} className="uni-gallery-card" onClick={() => {
           if (photoReady(item.photo)) setPopup({ title: item.name, image: safe(item.photo.value), caption: item.caption });
         }} disabled={!photoReady(item.photo)}>
-          {photoReady(item.photo) ? <img src={safe(item.photo.value) ?? ""} alt={item.photo.alt ?? item.name} /> : <span className="uni-photo-unavailable">Photo not available</span>}
+          {photoReady(item.photo) ? <img src={safe(item.photo.value) ?? ""} alt={item.photo.alt ?? item.name} loading="lazy" decoding="async" /> : <span className="uni-photo-unavailable">Photo not available</span>}
           <span className="uni-gallery-caption"><b>{item.name}</b>{item.caption}{photoReady(item.photo) && <small>{item.photo.credit} · {item.photo.licenseName}</small>}</span>
         </button>)}
       </div>

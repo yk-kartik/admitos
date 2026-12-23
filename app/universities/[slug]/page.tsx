@@ -1,20 +1,29 @@
 import { OpenAlexUniversityProfile } from "@/components/openalex-university-profile";
+import UniversityProfile from "@/components/university/UniversityProfile";
+import type { University } from "@/components/university/types";
+import { getUniversityProfile, universityProfileSlugs } from "@/data/universities";
 import { publicPageMetadata } from "@/lib/site-metadata";
+
+export const dynamicParams = true;
+
+export async function generateStaticParams() {
+  return universityProfileSlugs.map((slug) => ({ slug }));
+}
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const title = slug.split("-").filter(Boolean).map((part) => part.charAt(0).toUpperCase() + part.slice(1)).join(" ");
+  const profile = getUniversityProfile(slug);
+  const title = profile?.name.value ?? slug.split("-").filter(Boolean).map((part) => part.charAt(0).toUpperCase() + part.slice(1)).join(" ");
   return publicPageMetadata(
     `/universities/${slug}`,
     title || "University",
-    `Explore the ${title || "university"} profile and available directory information in AdmitOS.`,
+    `Explore ${title || "this university"} courses, admissions, fees and campus information in AdmitOS.`,
   );
 }
 
 export default async function UniversityProfilePage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  if (slug.toLowerCase().includes("edinburgh")) {
-    return <main style={{ width: "100%", minHeight: "100dvh", overflow: "hidden" }}><iframe title="University of Edinburgh — AdmitOS university profile" src="/universities/edinburgh.html" style={{ display: "block", width: "100%", height: "100dvh", border: 0 }} loading="eager" allow="fullscreen" /></main>;
-  }
+  const profile = getUniversityProfile(slug);
+  if (profile) return <UniversityProfile key={slug} data={profile as University} />;
   return <OpenAlexUniversityProfile slug={slug} />;
 }

@@ -27,7 +27,7 @@ const entries: Entry[] = [
   { slug: "london-school-of-economics-and-political-science", name: "London School of Economics", level: "postgraduate", url: "https://www.lse.ac.uk/programmes/search-courses?f.Study+Type%7Ctype=Graduate+taught", host: "lse.ac.uk" },
   { slug: "university-of-warwick", name: "University of Warwick", level: "undergraduate", url: "https://warwick.ac.uk/study/undergraduate/courses/", host: "warwick.ac.uk" },
   { slug: "university-of-warwick", name: "University of Warwick", level: "postgraduate", url: "https://warwick.ac.uk/study/postgraduate/courses/", host: "warwick.ac.uk" },
-  { slug: "university-of-bristol", name: "University of Bristol", level: "undergraduate", url: "https://www.bristol.ac.uk/study/undergraduate/search/?page=1", host: "bristol.ac.uk" },
+  { slug: "university-of-bristol", name: "University of Bristol", level: "undergraduate", url: "https://www.bristol.ac.uk/study/undergraduate/subjects/", host: "bristol.ac.uk" },
   { slug: "university-of-bristol", name: "University of Bristol", level: "postgraduate", url: "https://www.bristol.ac.uk/study/postgraduate/search/?page=1", host: "bristol.ac.uk" },
 ];
 
@@ -119,6 +119,30 @@ function isDetailUrl(raw: string, entry: Entry): boolean {
     }
     return false;
   } catch { return false; }
+}
+
+function isListingUrl(raw: string, entry: Entry): boolean {
+  try {
+    const path = new URL(raw).pathname.toLowerCase().replace(/\\/+$/, "");
+    return entry.slug === "university-of-bristol"
+      && entry.level === "undergraduate"
+      && /\\/study\\/undergraduate\\/202\\d\\/[^/]+$/i.test(path);
+  } catch { return false; }
+}
+
+function extractChildUrls(html: string, base: string, entry: Entry): string[] {
+  const source = html.replace(/<script\\b[\\s\\S]*?<\\/script>/gi, " ").replace(/<style\\b[\\s\\S]*?<\\/style>/gi, " ");
+  const found = new Set<string>();
+  const re = /<a\\b([^>]*?)>/gi;
+  let match: RegExpExecArray | null;
+  while ((match = re.exec(source))) {
+    const href = /\\b(?:href|data-href|data-url)\\s*=\\s*(?:"([^"]+)"|'([^']+)'|([^\\s>]+))/i.exec(match[1]);
+    const raw = href?.[1] || href?.[2] || href?.[3];
+    if (!raw) continue;
+    const url = safeUrl(raw, base);
+    if (url && (isDetailUrl(url, entry) || isListingUrl(url, entry))) found.add(url);
+  }
+  return [...found];
 }
 
 function extractAnchors(html: string, base: string, entry: Entry): Candidate[] {
@@ -284,12 +308,13 @@ export async function POST(request: Request) {
         pages += 1;
         if (!html) continue;
 
+        const childUrls = extractChildUrls(html, entry.url, entry);
+        for (const childUrl of childUrls) {
+          if (!visited.has(childUrl) && !pending.includes(childUrl) && pending.length < 1800) pending.push(childUrl);
+        }
         const listingCourses = extractAnchors(html, entry.url, entry);
         await saveCourses(db, entry, listingCourses);
         imported += listingCourses.length;
-        for (const candidate of listingCourses) {
-          if (!visited.has(candidate.url) && !pending.includes(candidate.url) && pending.length < 1800) pending.push(candidate.url);
-        }
 
         const detail = extractPageMeta(html, url, entry);
         if (detail) {

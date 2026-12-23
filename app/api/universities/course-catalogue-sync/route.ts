@@ -21,7 +21,7 @@ const entries: Entry[] = [
   { slug: "university-of-edinburgh", name: "University of Edinburgh", level: "postgraduate", url: "https://study.ed.ac.uk/programmes/postgraduate-taught-a-z", host: "study.ed.ac.uk" },
   { slug: "university-of-oxford", name: "University of Oxford", level: "undergraduate", url: "https://www.ox.ac.uk/admissions/undergraduate/courses/undergraduate-course-listing-a-z", host: "ox.ac.uk" },
   { slug: "university-of-oxford", name: "University of Oxford", level: "postgraduate", url: "https://www.ox.ac.uk/admissions/graduate/courses", host: "ox.ac.uk" },
-  { slug: "the-university-of-manchester", name: "University of Manchester", level: "undergraduate", url: "https://www.manchester.ac.uk/study/undergraduate/courses/2027/index.htm", host: "manchester.ac.uk" },
+  { slug: "the-university-of-manchester", name: "University of Manchester", level: "undergraduate", url: "https://www.manchester.ac.uk/study/undergraduate/courses/2027/basic/", host: "manchester.ac.uk" },
   { slug: "the-university-of-manchester", name: "University of Manchester", level: "postgraduate", url: "https://www.manchester.ac.uk/study/masters/courses/list/basic/", host: "manchester.ac.uk" },
   { slug: "london-school-of-economics-and-political-science", name: "London School of Economics", level: "undergraduate", url: "https://www.lse.ac.uk/programmes/search-courses?f.Study+Type%7Ctype=Undergraduate", host: "lse.ac.uk" },
   { slug: "london-school-of-economics-and-political-science", name: "London School of Economics", level: "postgraduate", url: "https://www.lse.ac.uk/programmes/search-courses?f.Study+Type%7Ctype=Graduate+taught", host: "lse.ac.uk" },
@@ -148,7 +148,7 @@ function extractAnchors(html: string, base: string, entry: Entry): Candidate[] {
 
 function extractPageMeta(html: string, url: string, entry: Entry): Candidate | null {
   if (url.replace(/\\/+$/, "") === entry.url.replace(/\\/+$/, "")) return null;
-  if (entry.slug === "the-university-of-manchester" && /\\/list\\/basic\\/?$/i.test(new URL(url).pathname)) return null;
+  if (entry.slug === "the-university-of-manchester" && /\\/(?:list\\/basic|courses\\/202\\d\\/basic)\\/?$/i.test(new URL(url).pathname)) return null;
   if (!isDetailUrl(url, entry)) return null;
   const h1 = /<h1\\b[^>]*>([\\s\\S]*?)<\\/h1>/i.exec(html)?.[1];
   const og = /<meta\\b[^>]*property=["']og:title["'][^>]*content=["']([^"']+)["']/i.exec(html)?.[1];

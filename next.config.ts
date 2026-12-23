@@ -18,7 +18,7 @@ const nextConfig: NextConfig = {
           "font-src 'self' https://fonts.gstatic.com",
           "frame-ancestors 'none'",
           "frame-src https://challenges.cloudflare.com",
-          "img-src 'self' data: blob:",
+          "img-src 'self' data: blob: https://upload.wikimedia.org",
           "object-src 'none'",
           `script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com${isDevelopment ? " 'unsafe-eval'" : ""}`,
           "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",

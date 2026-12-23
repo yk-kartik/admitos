@@ -168,7 +168,7 @@ async function fetchHtml(url: string): Promise<string | null> {
     const response = await fetch(url, {
       headers: { Accept: "text/html,application/xhtml+xml", "User-Agent": "AdmitOS-CatalogueBot/2.0 (+https://admitos.in)" },
       cache: "no-store",
-      signal: AbortSignal.timeout(4500),
+      signal: AbortSignal.timeout(3000),
     });
     if (!response.ok || !/text\/html|application\/xhtml\+xml/i.test(response.headers.get("content-type") || "")) return null;
     return (await response.text()).slice(0, 1_500_000);
@@ -228,6 +228,8 @@ export async function POST(request: Request) {
               THEN jsonb_build_array(${entry.url}::text)
             WHEN jsonb_array_length(university_course_catalogue_sync.pending_urls) = 0
               AND university_course_catalogue_sync.complete = false
+              AND (university_course_catalogue_sync.last_synced_at IS NULL
+                OR university_course_catalogue_sync.last_synced_at < now() - interval '20 hours')
               THEN jsonb_build_array(${entry.url}::text)
             ELSE university_course_catalogue_sync.pending_urls
           END,
@@ -266,7 +268,7 @@ export async function POST(request: Request) {
       let pages = 0;
       let imported = 0;
 
-      for (let page = 0; page < 3 && pending.length; page += 1) {
+      for (let page = 0; page < 2 && pending.length; page += 1) {
         const url = pending.shift();
         if (!url || visited.has(url)) continue;
         visited.add(url);

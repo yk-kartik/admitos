@@ -163,45 +163,7 @@ function mergeWithCurated(stored: University, curated?: University): University 
   };
 }
 
-async function mergeImportedCatalogue(profile: University, slug: string, database: ReturnType<typeof getDatabase>): Promise<University> {
-  if (!database) return profile;
-  try {
-    const rows = await database.execute(sql`
-      SELECT title, source_url, description, qualification, duration, study_level, academic_year, last_seen_at
-      FROM university_course_catalogue_records WHERE university_slug = ${slug} ORDER BY study_level, title
-    `) as unknown as Array<{ title: string; source_url: string; description: string | null; qualification: string | null; duration: string | null; study_level: string; academic_year: string | null; last_seen_at: Date | string }>;
-    const seen = new Set(profile.courses.items.map((course) => course.officialUrl.value?.toLowerCase() || course.name.toLowerCase()));
-    const additions = rows.filter((row) => { const key = row.source_url.toLowerCase(); if (seen.has(key)) return false; seen.add(key); return true; }).map((row) => ({
-      name: row.title,
-      officialUrl: { value: row.source_url, sourceUrl: row.source_url, verifiedAt: row.last_seen_at instanceof Date ? row.last_seen_at.toISOString().slice(0, 10) : String(row.last_seen_at).slice(0, 10), verificationStatus: "unverified" as const },
-      facts: [
-        { label: "Study level", data: { value: row.study_level, sourceUrl: row.source_url, verifiedAt: null, verificationStatus: "unverified" as const } },
-        { label: "Qualification", data: { value: row.qualification, sourceUrl: row.source_url, verifiedAt: null, verificationStatus: "unverified" as const } },
-        { label: "Duration", data: { value: row.duration, sourceUrl: row.source_url, verifiedAt: null, verificationStatus: "unverified" as const } },
-        { label: "Course overview", data: { value: row.description, sourceUrl: row.source_url, verifiedAt: null, verificationStatus: "unverified" as const } },
-        { label: "Academic year", data: { value: row.academic_year, sourceUrl: row.source_url, verifiedAt: null, verificationStatus: "unverified" as const } },
-      ].filter((fact) => fact.data.value !== null),
-    }));
-    return { ...profile, courses: { ...profile.courses, items: [...profile.courses.items, ...additions] } };
-  } catch { return profile; }
-}
-
 export async function getUniversityProfile(slug: string): Promise<University | null> {
-  let profile: University | null = profiles[slug] ?? null;
-  try {
-    const database = getDatabase();
-    if (database) {
-      const repositories = createPostgresRepositories(database);
-      const stored = await repositories.universityRepository.getBySlug(slug);
-      if (stored && stored.source.verificationStatus !== "mock") profile = mergeWithCurated(fromStoredUniversity(stored), profiles[slug]);
-      if (profile) return mergeImportedCatalogue(profile, slug, database);
-    }
-  } catch {
-    // Keep public university pages available if the optional profile database is temporarily unavailable.
-  }
-  return profile;
-}
-
   try {
     const database = getDatabase();
     if (database) {

@@ -10,10 +10,17 @@ const photoReady = (photo: PhotoField) => Boolean(safe(photo.value) && safe(phot
 
 function Value({ field }: { field?: Field }) {
   const source = safe(field?.sourceUrl);
+  const status = field?.verificationStatus;
+  const verificationLabel = status === "verified" && field?.verifiedAt
+    ? "Verified " + field.verifiedAt
+    : status === "stale" ? "Stale · last checked " + (field?.verifiedAt ?? "unknown")
+    : status === "conflicting" ? "Conflicting sources"
+    : status === "mock" ? "Mock data"
+    : status === "missing-source" ? "Source missing"
+    : "Unverified";
   if (field?.value === null || field?.value === undefined || field.value === "") return <span className="uni-na">{NA}</span>;
   return <span className="uni-value">{field.value}<small>{source ? <a href={source} target="_blank" rel="noopener noreferrer">Source</a> : "Source not recorded"}{" · "}{verificationLabel}</small></span>;
 }
-
 function Facts({ items }: { items: Fact[] }) {
   if (!items.length) return <p className="uni-na">{NA}</p>;
   return <dl className="uni-facts">{items.map((item) => <div key={item.label}><dt>{item.label}</dt><dd><Value field={item.data} /></dd></div>)}</dl>;

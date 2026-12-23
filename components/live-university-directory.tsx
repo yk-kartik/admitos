@@ -182,7 +182,7 @@ export function LiveUniversityDirectory() {
               <div className="university-card-mark" aria-hidden="true"><Building2 size={20} /></div>
               <div className="university-card-main">
                 <div className="university-card-heading">
-                  <div><span className="university-kind">{institution.type === "education" ? "Education institution" : institution.type}</span><h2><Link className="live-university-title-link" href={institution.name.toLowerCase().includes("edinburgh") ? "/universities/edinburgh" : "/universities/" + institution.name.toLowerCase().normalize("NFKD").replace(/[\\u0300-\\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")} aria-label={`View ${institution.name} profile in AdmitOS`}>{institution.name}</Link></h2></div>
+                  <div><span className="university-kind">{institution.type === "education" ? "Education institution" : institution.type}</span><h2><Link className="live-university-title-link" href={institution.name.toLowerCase().includes("edinburgh") ? "/universities/edinburgh.html" : "/universities/" + institution.name.toLowerCase().normalize("NFKD").replace(/[\\u0300-\\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")} aria-label={`View ${institution.name} profile in AdmitOS`}>{institution.name}</Link></h2></div>
                   <span className="record-status">DIRECTORY RECORD</span>
                 </div>
                 <div className="university-card-meta">

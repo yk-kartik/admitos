@@ -45,6 +45,201 @@
     },
     "items": [
       {
+        "name": "Artificial Intelligence and Computer Science BSc (Hons)",
+        "officialUrl": {
+          "value": "https://study.ed.ac.uk/programmes/undergraduate/66-artificial-intelligence-and-computer-science",
+          "sourceUrl": "https://study.ed.ac.uk/programmes/undergraduate/66-artificial-intelligence-and-computer-science",
+          "verifiedAt": "2026-12-23",
+          "verificationStatus": "verified"
+        },
+        "facts": [
+          {
+            "label": "UCAS code",
+            "data": {
+              "value": "GG47",
+              "sourceUrl": "https://study.ed.ac.uk/programmes/undergraduate/66-artificial-intelligence-and-computer-science",
+              "verifiedAt": "2026-12-23",
+              "verificationStatus": "verified"
+            }
+          },
+          {
+            "label": "Entry year",
+            "data": {
+              "value": "2027",
+              "sourceUrl": "https://study.ed.ac.uk/programmes/undergraduate/66-artificial-intelligence-and-computer-science",
+              "verifiedAt": "2026-12-23",
+              "verificationStatus": "verified"
+            }
+          },
+          {
+            "label": "Duration",
+            "data": {
+              "value": "4 years",
+              "sourceUrl": "https://study.ed.ac.uk/programmes/undergraduate/66-artificial-intelligence-and-computer-science",
+              "verifiedAt": "2026-12-23",
+              "verificationStatus": "verified"
+            }
+          },
+          {
+            "label": "Study mode",
+            "data": {
+              "value": "Full-time",
+              "sourceUrl": "https://study.ed.ac.uk/programmes/undergraduate/66-artificial-intelligence-and-computer-science",
+              "verifiedAt": "2026-12-23",
+              "verificationStatus": "verified"
+            }
+          },
+          {
+            "label": "Start date",
+            "data": {
+              "value": "September 2027",
+              "sourceUrl": "https://study.ed.ac.uk/programmes/undergraduate/66-artificial-intelligence-and-computer-science",
+              "verifiedAt": "2026-12-23",
+              "verificationStatus": "verified"
+            }
+          },
+          {
+            "label": "School",
+            "data": {
+              "value": "School of Informatics",
+              "sourceUrl": "https://study.ed.ac.uk/programmes/undergraduate/66-artificial-intelligence-and-computer-science",
+              "verifiedAt": "2026-12-23",
+              "verificationStatus": "verified"
+            }
+          }
+        ]
+      },
+      {
+        "name": "Artificial Intelligence BSc (Hons)",
+        "officialUrl": {
+          "value": "https://study.ed.ac.uk/programmes/undergraduate/388-artificial-intelligence",
+          "sourceUrl": "https://study.ed.ac.uk/programmes/undergraduate/388-artificial-intelligence",
+          "verifiedAt": "2026-12-23",
+          "verificationStatus": "verified"
+        },
+        "facts": [
+          {
+            "label": "UCAS code",
+            "data": {
+              "value": "G700",
+              "sourceUrl": "https://study.ed.ac.uk/programmes/undergraduate/388-artificial-intelligence",
+              "verifiedAt": "2026-12-23",
+              "verificationStatus": "verified"
+            }
+          },
+          {
+            "label": "Entry year",
+            "data": {
+              "value": "2027",
+              "sourceUrl": "https://study.ed.ac.uk/programmes/undergraduate/388-artificial-intelligence",
+              "verifiedAt": "2026-12-23",
+              "verificationStatus": "verified"
+            }
+          },
+          {
+            "label": "Duration",
+            "data": {
+              "value": "4 years",
+              "sourceUrl": "https://study.ed.ac.uk/programmes/undergraduate/388-artificial-intelligence",
+              "verifiedAt": "2026-12-23",
+              "verificationStatus": "verified"
+            }
+          },
+          {
+            "label": "Study mode",
+            "data": {
+              "value": "Full-time",
+              "sourceUrl": "https://study.ed.ac.uk/programmes/undergraduate/388-artificial-intelligence",
+              "verifiedAt": "2026-12-23",
+              "verificationStatus": "verified"
+            }
+          },
+          {
+            "label": "Start date",
+            "data": {
+              "value": "September 2027",
+              "sourceUrl": "https://study.ed.ac.uk/programmes/undergraduate/388-artificial-intelligence",
+              "verifiedAt": "2026-12-23",
+              "verificationStatus": "verified"
+            }
+          },
+          {
+            "label": "School",
+            "data": {
+              "value": "School of Informatics",
+              "sourceUrl": "https://study.ed.ac.uk/programmes/undergraduate/388-artificial-intelligence",
+              "verifiedAt": "2026-12-23",
+              "verificationStatus": "verified"
+            }
+          }
+        ]
+      },
+      {
+        "name": "Computer Science BSc (Hons)",
+        "officialUrl": {
+          "value": "https://study.ed.ac.uk/programmes/undergraduate/57-computer-science",
+          "sourceUrl": "https://study.ed.ac.uk/programmes/undergraduate/57-computer-science",
+          "verifiedAt": "2026-12-23",
+          "verificationStatus": "verified"
+        },
+        "facts": [
+          {
+            "label": "UCAS code",
+            "data": {
+              "value": "G400",
+              "sourceUrl": "https://study.ed.ac.uk/programmes/undergraduate/57-computer-science",
+              "verifiedAt": "2026-12-23",
+              "verificationStatus": "verified"
+            }
+          },
+          {
+            "label": "Entry year",
+            "data": {
+              "value": "2027",
+              "sourceUrl": "https://study.ed.ac.uk/programmes/undergraduate/57-computer-science",
+              "verifiedAt": "2026-12-23",
+              "verificationStatus": "verified"
+            }
+          },
+          {
+            "label": "Duration",
+            "data": {
+              "value": "4 years",
+              "sourceUrl": "https://study.ed.ac.uk/programmes/undergraduate/57-computer-science",
+              "verifiedAt": "2026-12-23",
+              "verificationStatus": "verified"
+            }
+          },
+          {
+            "label": "Study mode",
+            "data": {
+              "value": "Full-time",
+              "sourceUrl": "https://study.ed.ac.uk/programmes/undergraduate/57-computer-science",
+              "verifiedAt": "2026-12-23",
+              "verificationStatus": "verified"
+            }
+          },
+          {
+            "label": "Start date",
+            "data": {
+              "value": "September 2027",
+              "sourceUrl": "https://study.ed.ac.uk/programmes/undergraduate/57-computer-science",
+              "verifiedAt": "2026-12-23",
+              "verificationStatus": "verified"
+            }
+          },
+          {
+            "label": "School",
+            "data": {
+              "value": "School of Informatics",
+              "sourceUrl": "https://study.ed.ac.uk/programmes/undergraduate/57-computer-science",
+              "verifiedAt": "2026-12-23",
+              "verificationStatus": "verified"
+            }
+          }
+        ]
+      },
+      {
         "name": "Browse official undergraduate course catalogue",
         "officialUrl": {
           "value": "https://study.ed.ac.uk/programmes/undergraduate",

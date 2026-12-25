@@ -24,6 +24,13 @@
       "path": "/api/universities/course-catalogue-sync",
       "requestMethod": "GET",
       "jitter": 15
+    },
+    "openalex-institution-catalogue-sync": {
+      "schedule": "*/30 * * * *",
+      "timezone": "Asia/Kolkata",
+      "path": "/api/universities/sync",
+      "requestMethod": "GET",
+      "jitter": 15
     }
   }
 }

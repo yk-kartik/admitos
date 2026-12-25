@@ -8,6 +8,7 @@ export const revalidate = 300;
 
 const OPENALEX_ENDPOINT = "https://api.openalex.org/institutions";
 const FIELDS = "id,display_name,ror,homepage_url,country_code,geo,type,updated_date,works_count";
+const KNOWN_NON_EDUCATION_OPENALEX_IDS = ["I144588462", "I4210118430"] as const;
 
 function json(data: unknown, status = 200, headers: HeadersInit = {}) {
   return Response.json(data, {
@@ -93,7 +94,7 @@ export async function GET(request: NextRequest): Promise<Response> {
         // Exclude them from the student-facing university directory until source classification is corrected.
         const conditions: SQL[] = [
           eq(institutionCatalogue.institutionType, "education"),
-          notInArray(institutionCatalogue.openalexId, ["I144588462", "I4210118430"]),
+          notInArray(institutionCatalogue.openalexId, [...KNOWN_NON_EDUCATION_OPENALEX_IDS]),
         ];
         if (search) conditions.push(ilike(institutionCatalogue.displayName, "%" + search + "%"));
         if (country) conditions.push(eq(institutionCatalogue.countryCode, country));
@@ -189,7 +190,8 @@ export async function GET(request: NextRequest): Promise<Response> {
     };
 
     const institutions = (payload.results ?? []).flatMap((item) => {
-      if (!item.id || !item.display_name) return [];
+      const institutionId = item.id?.split("/").pop() ?? "";
+      if (!item.id || !item.display_name || KNOWN_NON_EDUCATION_OPENALEX_IDS.includes(institutionId as typeof KNOWN_NON_EDUCATION_OPENALEX_IDS[number])) return [];
       let website: string | null = null;
       try {
         const candidate = item.homepage_url ? new URL(item.homepage_url) : null;

@@ -222,7 +222,17 @@
       "licenseName": null,
       "credit": null
     },
-    "facts": []
+    "facts": [
+      {
+        "label": "Times Higher Education World University Rankings 2027",
+        "data": {
+          "value": "1st globally",
+          "sourceUrl": "https://www.ox.ac.uk/news/2026-09-30-oxford-named-best-university-in-the-world-for-record-11-years-in-a-row",
+          "verifiedAt": "2026-12-25",
+          "verificationStatus": "verified"
+        }
+      }
+    ]
   },
   "campus": {
     "id": "campus",

@@ -55,10 +55,10 @@ export async function POST(request: Request) {
       if (!profile) return null;
       const base = profile.website.value;
       if (!base) return null;
-      const baseHost = new URL(base).hostname.replace(/^www\\./, "");
+      const baseHost = new URL(base).hostname.replace(/^www\./, "");
       const sources = [...collect(profile).values()].filter((item) => {
         try {
-          const host = new URL(item.url).hostname.replace(/^www\\./, "");
+          const host = new URL(item.url).hostname.replace(/^www\./, "");
           return host === baseHost || host.endsWith("." + baseHost);
         } catch { return false; }
       });
@@ -69,7 +69,7 @@ export async function POST(request: Request) {
         headers: { Accept: "text/html", "User-Agent": "AdmitOS University Research Bot/1.0 (+https://www.admitos.in)" },
         cache: "no-store", redirect: "follow", signal: AbortSignal.timeout(9000),
       });
-      if (!response.ok || !/text\\/html|application\\/xhtml\\+xml/i.test(response.headers.get("content-type") || "")) {
+      if (!response.ok || !/text\/html|application\/xhtml\+xml/i.test(response.headers.get("content-type") || "")) {
         throw new Error("Official page unavailable or not HTML.");
       }
       const finalUrl = new URL(response.url);

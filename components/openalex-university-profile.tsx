@@ -12,6 +12,7 @@ type Institution = {
   type: string; worksCount: number | null; updatedAt: string | null;
 };
 type ProfileEvidence = { title: string; snippet: string; sourceUrl: string; capturedAt: string; verificationStatus: "unverified"; sections?: Array<{ topic: string; title: string; snippet: string; sourceUrl: string }> };
+type GlobalCourse = { title: string; sourceUrl: string; description: string | null; qualification: string | null; duration: string | null; studyLevel: string; };
 
 function slugify(value: string) {
   return value.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
@@ -25,7 +26,7 @@ function emptyPhoto(): PhotoField {
   return { ...toField(null, null), alt: null, licenseName: null, credit: null };
 }
 
-function toProfile(institution: Institution, slug: string, evidence: ProfileEvidence | null): University {
+function toProfile(institution: Institution, slug: string, evidence: ProfileEvidence | null, globalCourses: GlobalCourse[]): University {
   const source = institution.id;
   const facts: Fact[] = [
     { label: "Country", data: toField(institution.country, source) },
@@ -55,7 +56,16 @@ function toProfile(institution: Institution, slug: string, evidence: ProfileEvid
     website: toField(institution.website, institution.website),
     applyUrl: toField(null, null),
     heroPhoto: emptyPhoto(),
-    courses: { photo: emptyPhoto(), items: [] },
+    courses: { photo: emptyPhoto(), items: globalCourses.map((course) => ({
+      name: course.title,
+      officialUrl: toField(course.sourceUrl, course.sourceUrl),
+      facts: [
+        { label: "Study level", data: toField(course.studyLevel === "other" ? "Not classified from the official listing" : course.studyLevel === "undergraduate" ? "Undergraduate" : "Postgraduate", course.sourceUrl) },
+        { label: "Qualification", data: toField(course.qualification, course.sourceUrl) },
+        { label: "Duration", data: toField(course.duration, course.sourceUrl) },
+        { label: "Description", data: toField(course.description, course.sourceUrl) },
+      ].filter((item) => item.data.value !== null),
+    })) },
     overview: { ...section("overview", "Overview"), facts },
     admissions: section("admissions", "Admissions", [officialWebsiteFact, ...evidenceFacts(["admissions"])]),
     fees: section("fees", "Fees & funding", [officialWebsiteFact, ...evidenceFacts(["fees", "scholarships"])]),
@@ -72,6 +82,7 @@ function toProfile(institution: Institution, slug: string, evidence: ProfileEvid
 export function OpenAlexUniversityProfile({ slug, institutionId }: { slug: string; institutionId?: string | null }) {
   const [institution, setInstitution] = useState<Institution | null>(null);
   const [evidence, setEvidence] = useState<ProfileEvidence | null>(null);
+  const [globalCourses, setGlobalCourses] = useState<GlobalCourse[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -89,7 +100,12 @@ export function OpenAlexUniversityProfile({ slug, institutionId }: { slug: strin
         const match = (payload.data ?? []).find((item) => slugify(item.name) === slug);
         if (!match) throw new Error("This university is not currently present in the searchable directory.");
         setEvidence(null);
+        setGlobalCourses([]);
         setInstitution(match);
+        void fetch("/api/universities/global-courses?id=" + encodeURIComponent(match.id), { cache: "no-store", signal: controller.signal })
+          .then(async (courseResponse) => courseResponse.ok ? await courseResponse.json() as { data?: GlobalCourse[] } : null)
+          .then((coursePayload) => setGlobalCourses(Array.isArray(coursePayload?.data) ? coursePayload.data : []))
+          .catch(() => setGlobalCourses([]));
         void fetch("/api/universities/profile-evidence?id=" + encodeURIComponent(match.id), { cache: "no-store", signal: controller.signal })
           .then(async (evidenceResponse) => evidenceResponse.ok ? await evidenceResponse.json() as { data?: ProfileEvidence | null } : null)
           .then((evidencePayload) => setEvidence(evidencePayload?.data ?? null))
@@ -110,5 +126,5 @@ export function OpenAlexUniversityProfile({ slug, institutionId }: { slug: strin
     <Link className="text-action" href="/universities"><ArrowLeft size={14} aria-hidden="true" /> Back to universities</Link>
     <div className="empty-state" role="alert"><strong>University profile unavailable</strong><span>{error || "No matching institution was found."}</span></div>
   </main>;
-  return <UniversityProfile data={toProfile(institution, slug, evidence)} />;
+  return <UniversityProfile data={toProfile(institution, slug, evidence, globalCourses)} />;
 }

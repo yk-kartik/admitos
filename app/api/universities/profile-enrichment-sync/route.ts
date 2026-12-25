@@ -45,6 +45,8 @@ type GlobalInstitution = {
 };
 
 type CapturedPage = { topic: Topic; title: string; snippet: string; sourceUrl: string };
+type GlobalCourseCandidate = { title: string; url: string; description: string | null; qualification: string | null; duration: string | null; studyLevel: "undergraduate" | "postgraduate" | "other" };
+
 
 async function mapWithConcurrency<T, R>(items: T[], limit: number, work: (item: T) => Promise<R>): Promise<R[]> {
   const results = new Array<R>(items.length);
@@ -101,6 +103,37 @@ async function fetchOfficialPage(url: string, rootHost: string): Promise<{ url: 
   const page = textContent(html);
   if (page.snippet.length < 60) return null;
   return { url: finalUrl.toString(), html, title: page.title, snippet: page.snippet };
+}
+
+function extractCourseCandidates(html: string, baseUrl: string, rootHost: string): GlobalCourseCandidate[] {
+  const found = new Map<string, GlobalCourseCandidate>();
+  for (const match of html.matchAll(/<a\\b([^>]*?)>([\\s\\S]*?)<\\/a\\s*>/gi)) {
+    try {
+      const href = /\\b(?:href|data-href|data-url)\\s*=\\s*(?:"([^"]+)"|'([^']+)'|([^\\s>]+))/i.exec(match[1]);
+      const raw = href?.[1] || href?.[2] || href?.[3];
+      if (!raw) continue;
+      const url = new URL(raw, baseUrl);
+      if (url.protocol !== "https:" || !officialHostMatches(url.hostname, rootHost)) continue;
+      if (/\\.(pdf|png|jpe?g|gif|svg|zip|docx?|xlsx?)$/i.test(url.pathname)) continue;
+      const title = match[2].replace(/<[^>]+>/g, " ").replace(/&amp;/g, "&").replace(/&nbsp;/g, " ").replace(/\\s+/g, " ").trim();
+      if (title.length < 4 || title.length > 180 || /^(apply|apply now|admissions?|fees?|funding|scholarships?|contact|about|read more|learn more|view course|course finder|search)$/i.test(title)) continue;
+      const combined = title + " " + url.pathname;
+      if (!/(course|programme|program|degree|bachelor|master|undergraduate|postgraduate|graduate|major|study|curriculum)/i.test(combined)) continue;
+      if (/(admissions?|apply|fees?|funding|scholarships?|student-life|research|staff|contact|about|news|events?)/i.test(url.pathname)) continue;
+      const key = url.toString().toLowerCase();
+      if (found.has(key)) continue;
+      const context = textContent(html.slice(Math.max(0, match.index - 350), Math.min(html.length, match.index + match[0].length + 850))).snippet;
+      const qualification = /\\b(BAEcon|BA|BSc|BEng|MEng|MA|MSc|MSt|PGDip|PGCert|LLB|LLM|PhD|DPhil|MBBS|MBChB|BTech|MTech|MBA|MPhil|MRes|Bachelor|Master|Doctorate)\\b/i.exec(title)?.[0] || null;
+      const duration = /\\b(?:\\d\\s*(?:-|to)\\s*\\d|\\d)\\s*years?\\b/i.exec(context)?.[0] || null;
+      const levelText = (title + " " + url.pathname).toLowerCase();
+      const studyLevel = /undergraduate|undergrad|bachelor|\\bbsc\\b|\\bbeng\\b|\\bba\\b|\\bllb\\b|mbbs/.test(levelText) ? "undergraduate"
+        : /postgraduate|postgrad|graduate|master|\\bmsc\\b|\\bmba\\b|\\bmphil\\b|\\bphd\\b|dphil|\\bllm\\b|doctoral/.test(levelText) ? "postgraduate" : "other";
+      const description = context.replace(title, "").trim().slice(0, 500) || null;
+      found.set(key, { title, url: url.toString(), description, qualification, duration, studyLevel });
+      if (found.size >= 120) break;
+    } catch { /* ignore malformed course links */ }
+  }
+  return [...found.values()];
 }
 
 function textContent(html: string) {
@@ -198,6 +231,25 @@ export async function POST(request: Request) {
     ON institution_profile_enrichment (status, next_attempt_at, updated_at)
   `);
 
+  await db.execute(sql`
+    CREATE TABLE IF NOT EXISTS institution_course_catalogue_records (
+      id bigserial PRIMARY KEY,
+      institution_key text NOT NULL REFERENCES institution_catalogue(openalex_id) ON DELETE CASCADE,
+      study_level text NOT NULL DEFAULT 'other',
+      course_key text NOT NULL,
+      title text NOT NULL,
+      source_url text NOT NULL,
+      description text,
+      qualification text,
+      duration text,
+      metadata jsonb NOT NULL DEFAULT '{}'::jsonb,
+      last_seen_at timestamptz NOT NULL DEFAULT now(),
+      created_at timestamptz NOT NULL DEFAULT now(),
+      updated_at timestamptz NOT NULL DEFAULT now(),
+      UNIQUE (institution_key, course_key)
+    )
+  `);
+  await db.execute(sql`CREATE INDEX IF NOT EXISTS institution_course_catalogue_institution_idx ON institution_course_catalogue_records (institution_key, study_level, title)`);
   const pendingInstitutions = await db.execute(sql`
     SELECT i.openalex_id, i.display_name, i.country, i.homepage_url,
       COALESCE(e.attempt_count, 0)::int AS attempt_count
@@ -234,10 +286,16 @@ export async function POST(request: Request) {
   const sectionResults = await mapWithConcurrency(pageTasks, 32, async (task) => {
     try {
       const page = await fetchOfficialPage(task.link.url, task.rootHost);
-      return page ? { institutionKey: task.institution.openalex_id, topic: task.link.topic, title: page.title, snippet: page.snippet, sourceUrl: page.url } satisfies CapturedPage & { institutionKey: string } : null;
+      return page ? { institutionKey: task.institution.openalex_id, topic: task.link.topic, title: page.title, snippet: page.snippet, sourceUrl: page.url, html: page.html, rootHost: task.rootHost } satisfies CapturedPage & { institutionKey: string; html: string; rootHost: string } : null;
     } catch { return null; }
   });
 
+  const coursesByInstitution = new Map<string, GlobalCourseCandidate[]>();
+  for (const section of sectionResults) {
+    if (!section || section.topic !== "courses") continue;
+    const candidates = extractCourseCandidates(section.html, section.sourceUrl, section.rootHost);
+    if (candidates.length) coursesByInstitution.set(section.institutionKey, candidates);
+  }
   const sectionsByInstitution = new Map<string, CapturedPage[]>();
   for (const section of sectionResults) {
     if (!section) continue;
@@ -273,6 +331,26 @@ export async function POST(request: Request) {
       `);
       return { id: institution.openalex_id, status: "retry" };
     }
+    const courses = coursesByInstitution.get(institution.openalex_id) ?? [];
+    if (courses.length) {
+      const values = courses.map((course) => sql`(
+        ${institution.openalex_id}, ${course.studyLevel}, ${course.url.toLowerCase()}, ${course.title}, ${course.url},
+        ${course.description}, ${course.qualification}, ${course.duration},
+        ${JSON.stringify({ source: "official-university-course-listing", verificationStatus: "unverified", extractedAt: now.toISOString() })}::jsonb, now()
+      )`);
+      await db.execute(sql`
+        INSERT INTO institution_course_catalogue_records
+          (institution_key, study_level, course_key, title, source_url, description, qualification, duration, metadata, last_seen_at)
+        VALUES ${sql.join(values, sql`, `)}
+        ON CONFLICT (institution_key, course_key) DO UPDATE SET
+          study_level = EXCLUDED.study_level, title = EXCLUDED.title,
+          description = COALESCE(EXCLUDED.description, institution_course_catalogue_records.description),
+          qualification = COALESCE(EXCLUDED.qualification, institution_course_catalogue_records.qualification),
+          duration = COALESCE(EXCLUDED.duration, institution_course_catalogue_records.duration),
+          metadata = institution_course_catalogue_records.metadata || EXCLUDED.metadata,
+          last_seen_at = now(), updated_at = now()
+      `);
+    }
     const sections = sectionsByInstitution.get(institution.openalex_id) ?? [];
     const payload = {
       title: item.homepage.title,
@@ -293,7 +371,7 @@ export async function POST(request: Request) {
         next_attempt_at = EXCLUDED.next_attempt_at, last_attempt_at = EXCLUDED.last_attempt_at,
         data = EXCLUDED.data, last_error = NULL, updated_at = now()
     `);
-    return { id: institution.openalex_id, status, sections: sections.length };
+    return { id: institution.openalex_id, status, sections: sections.length, courses: courses.length };
     } catch (error) {
       console.warn("[profile-enrichment] global institution failed", institution.openalex_id, error);
       return { id: institution.openalex_id, status: "retry" };

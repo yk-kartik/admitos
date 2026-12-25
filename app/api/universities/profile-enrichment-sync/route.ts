@@ -249,11 +249,12 @@ export async function POST(request: Request) {
   const openAlexResults = await mapWithConcurrency(homepageResults, 12, async (item) => {
     const { institution, attemptCount } = item;
     const now = new Date();
+    try {
     if (item.status === "missing-source") {
       await db.execute(sql`
         INSERT INTO institution_profile_enrichment
           (institution_key, status, attempt_count, next_attempt_at, last_attempt_at, data, last_error, updated_at)
-        VALUES (\${institution.openalex_id}, 'missing-source', \${attemptCount}, now() + interval '90 days', \${now}, '{}'::jsonb, \${item.error}, now())
+        VALUES (${institution.openalex_id}, 'missing-source', ${attemptCount}, now() + interval '90 days', ${now}, '{}'::jsonb, ${item.error}, now())
         ON CONFLICT (institution_key) DO UPDATE SET status = EXCLUDED.status, attempt_count = EXCLUDED.attempt_count,
           next_attempt_at = EXCLUDED.next_attempt_at, last_attempt_at = EXCLUDED.last_attempt_at,
           last_error = EXCLUDED.last_error, updated_at = now()
@@ -265,7 +266,7 @@ export async function POST(request: Request) {
       await db.execute(sql`
         INSERT INTO institution_profile_enrichment
           (institution_key, status, attempt_count, next_attempt_at, last_attempt_at, data, last_error, updated_at)
-        VALUES (\${institution.openalex_id}, 'retry', \${attemptCount}, now() + (\${delayDays} * interval '1 day'), \${now}, '{}'::jsonb, \${item.error}, now())
+        VALUES (${institution.openalex_id}, 'retry', ${attemptCount}, now() + (${delayDays} * interval '1 day'), ${now}, '{}'::jsonb, ${item.error}, now())
         ON CONFLICT (institution_key) DO UPDATE SET status = EXCLUDED.status, attempt_count = EXCLUDED.attempt_count,
           next_attempt_at = EXCLUDED.next_attempt_at, last_attempt_at = EXCLUDED.last_attempt_at,
           last_error = EXCLUDED.last_error, updated_at = now()
@@ -285,14 +286,18 @@ export async function POST(request: Request) {
     await db.execute(sql`
       INSERT INTO institution_profile_enrichment
         (institution_key, status, attempt_count, next_attempt_at, last_attempt_at, data, last_error, updated_at)
-      VALUES (\${institution.openalex_id}, \${status}, \${attemptCount},
-        now() + (\${delayDays} * interval '1 day'), \${now},
-        \${JSON.stringify(payload)}::jsonb, NULL, now())
+      VALUES (${institution.openalex_id}, ${status}, ${attemptCount},
+        now() + (${delayDays} * interval '1 day'), ${now},
+        ${JSON.stringify(payload)}::jsonb, NULL, now())
       ON CONFLICT (institution_key) DO UPDATE SET status = EXCLUDED.status, attempt_count = EXCLUDED.attempt_count,
         next_attempt_at = EXCLUDED.next_attempt_at, last_attempt_at = EXCLUDED.last_attempt_at,
         data = EXCLUDED.data, last_error = NULL, updated_at = now()
     `);
     return { id: institution.openalex_id, status, sections: sections.length };
+    } catch (error) {
+      console.warn("[profile-enrichment] global institution failed", institution.openalex_id, error);
+      return { id: institution.openalex_id, status: "retry" };
+    }
   });
 
   const completed = results.filter((item): item is NonNullable<typeof item> => Boolean(item));

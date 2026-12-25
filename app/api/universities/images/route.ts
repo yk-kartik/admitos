@@ -32,14 +32,10 @@ export async function GET(request: NextRequest): Promise<Response> {
   if (name.length < 2) return Response.json({ error: "A university name is required." }, { status: 400 });
 
   const queries = [
-    name + " university campus building",
-    name + " university main building",
+    name + " university campus buildings",
+    name + " university main building architecture",
     name + " university library",
-    name + " university auditorium",
-    name + " university architecture",
-    name + " university campus aerial",
-    name + " university courtyard",
-    name + " university student centre",
+    name + " university auditorium campus",
   ];
 
   try {

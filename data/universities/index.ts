@@ -191,6 +191,40 @@ async function mergeImportedCatalogue(profile: University, slug: string, databas
   } catch { return profile; }
 }
 
+async function mergeCapturedEvidence(profile: University, slug: string, database: ReturnType<typeof getDatabase>): Promise<University> {
+  if (!database) return profile;
+  try {
+    const rows = await database.execute(sql\`
+      SELECT e.topic, e.evidence_snippet, e.evidence_reference, s.source_url, s.source_title
+      FROM evidence_records e
+      INNER JOIN universities u ON u.id = e.university_id
+      INNER JOIN official_sources s ON s.source_id = e.source_id
+      WHERE u.slug = \${slug} AND e.notes = 'profile-enrichment-crawler-v1'
+      ORDER BY e.updated_at DESC
+      LIMIT 40
+    \`) as unknown as Array<{ topic: string; evidence_snippet: string; evidence_reference: string | null; source_url: string | null; source_title: string }>;
+    const additions = (topic: string) => rows.filter((row) => row.topic === topic).map((row) => ({
+      label: "Official-source research · " + row.source_title,
+      data: {
+        value: row.evidence_snippet,
+        sourceUrl: row.evidence_reference ?? row.source_url,
+        verifiedAt: null,
+        verificationStatus: "unverified" as const,
+      },
+    }));
+    return {
+      ...profile,
+      overview: { ...profile.overview, facts: mergeFacts(profile.overview.facts, additions("overview")) },
+      admissions: { ...profile.admissions, facts: mergeFacts(profile.admissions.facts, additions("admissions")) },
+      fees: { ...profile.fees, facts: mergeFacts(profile.fees.facts, [...additions("fees"), ...additions("scholarships")]) },
+      rankings: { ...profile.rankings, facts: mergeFacts(profile.rankings.facts, additions("rankings")) },
+      campus: { ...profile.campus, facts: mergeFacts(profile.campus.facts, additions("campus")) },
+    };
+  } catch {
+    return profile;
+  }
+}
+
 export async function getUniversityProfile(slug: string): Promise<University | null> {
   let profile: University | null = profiles[slug] ?? null;
   try {
@@ -199,7 +233,10 @@ export async function getUniversityProfile(slug: string): Promise<University | n
       const repositories = createPostgresRepositories(database);
       const stored = await repositories.universityRepository.getBySlug(slug);
       if (stored && stored.source.verificationStatus !== "mock") profile = mergeWithCurated(fromStoredUniversity(stored), profiles[slug]);
-      if (profile) return mergeImportedCatalogue(profile, slug, database);
+      if (profile) {
+        const withCourses = await mergeImportedCatalogue(profile, slug, database);
+        return mergeCapturedEvidence(withCourses, slug, database);
+      }
     }
   } catch {
     // Keep public university pages available if the optional profile database is temporarily unavailable.

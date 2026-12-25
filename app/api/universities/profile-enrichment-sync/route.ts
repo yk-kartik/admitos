@@ -385,7 +385,7 @@ export async function POST(request: Request) {
   const failed = completed.length - captured;
   const openAlexCaptured = openAlexResults.filter((item) => item.status === "complete" || item.status === "partial").length;
   const openAlexFailed = openAlexResults.filter((item) => item.status === "retry" || item.status === "missing-source").length;
-  const globalCourseRecords = openAlexResults.reduce((total, item) => total + ("courses" in item ? item.courses : 0), 0);
+  const globalCourseRecords = openAlexResults.reduce((total, item) => total + ("courses" in item && typeof item.courses === "number" ? item.courses : 0), 0);
   return reply({ data: {
     processed: completed.length, captured, failed, results: completed,
     openAlexProcessed: openAlexResults.length, openAlexCaptured, openAlexFailed,

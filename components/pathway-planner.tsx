@@ -18,7 +18,17 @@ export function PathwayPlanner({ pathways }: PathwayPlannerProps) {
   }, [activePathwayId, pathways]);
   const activePathway = pathways.find((pathway) => pathway.id === activePathwayId);
 
-  if (!pathways.length) return <div className="workspace-page pathway-planner"><PageHeading eyebrow="ROUTE PLANNING" title="Pathway Planner" description="Compare common routes into international study and identify what needs confirmation." /><section className="section-card" role="status"><h2>Pathways are temporarily unavailable</h2><p>We could not load the pathway options. Please refresh the page and try again.</p></section></div>;
+  if (!pathways.length) return (
+    <div className="workspace-page pathway-planner">
+      <PageHeading eyebrow="ROUTE PLANNING" title="Pathway Planner" description="Compare common routes into international study and identify what needs confirmation." badge="REVIEWED ROUTES ONLY" />
+      <section className="section-card pathway-empty-state" role="status">
+        <span className="profile-section-icon"><Compass size={18} aria-hidden="true" /></span>
+        <h2>Reviewed pathway options are not published yet</h2>
+        <p>We are not showing generic or invented transfer routes as confirmed guidance. Entry routes and credit recognition must be checked against each university's official policy.</p>
+        <a className="secondary-button" href="/universities">Explore universities</a>
+      </section>
+    </div>
+  );
   if (!activePathway) return <div className="workspace-page pathway-planner" role="status"><p>Preparing your pathway options…</p></div>;
 
   return (

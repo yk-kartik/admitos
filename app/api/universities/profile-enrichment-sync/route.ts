@@ -122,19 +122,19 @@ export async function POST(request: Request) {
     .limit(10);
   const openAlexResults = await Promise.all(pendingInstitutions.map(async (institution) => {
     try {
-      if (!/^I\\d+$/.test(institution.openalexId) || !institution.homepageUrl) return { id: institution.openalexId, status: "skipped" };
+      if (!/^I\d+$/.test(institution.openalexId) || !institution.homepageUrl) return { id: institution.openalexId, status: "skipped" };
       const homepage = new URL(institution.homepageUrl);
       if (homepage.protocol !== "https:") return { id: institution.openalexId, status: "skipped" };
       const response = await fetch(homepage, {
         headers: { Accept: "text/html", "User-Agent": "AdmitOS University Research Bot/1.0 (+https://www.admitos.in)" },
         cache: "no-store", redirect: "follow", signal: AbortSignal.timeout(8000),
       });
-      if (!response.ok || !/text\\/html|application\\/xhtml\\+xml/i.test(response.headers.get("content-type") || "")) {
+      if (!response.ok || !/text\/html|application\/xhtml\+xml/i.test(response.headers.get("content-type") || "")) {
         throw new Error("Official homepage unavailable or not HTML.");
       }
       const finalUrl = new URL(response.url);
-      const originalHost = homepage.hostname.replace(/^www\\./, "");
-      const finalHost = finalUrl.hostname.replace(/^www\\./, "");
+      const originalHost = homepage.hostname.replace(/^www\./, "");
+      const finalHost = finalUrl.hostname.replace(/^www\./, "");
       if (finalHost !== originalHost && !finalHost.endsWith("." + originalHost)) throw new Error("Homepage redirected outside its official domain.");
       const page = textContent((await response.text()).slice(0, 800_000));
       if (page.snippet.length < 80) throw new Error("Insufficient homepage evidence.");

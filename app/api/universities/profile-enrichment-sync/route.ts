@@ -49,27 +49,33 @@ export async function POST(request: Request) {
   const db = getDatabase();
   if (!db) return reply({ error: "Database unavailable." }, 503);
 
-  let captured = 0;
-  let failed = 0;
-  const results: Array<{ slug: string; status: string; url?: string }> = [];
-  for (const slug of universityProfileSlugs) {
+  const results = await Promise.all(universityProfileSlugs.map(async (slug) => {
     try {
       const profile = await getUniversityProfile(slug);
-      if (!profile) continue;
+      if (!profile) return null;
       const base = profile.website.value;
-      if (!base) continue;
-      const baseHost = new URL(base).hostname.replace(/^www\./, "");
+      if (!base) return null;
+      const baseHost = new URL(base).hostname.replace(/^www\\./, "");
       const sources = [...collect(profile).values()].filter((item) => {
-        try { const host = new URL(item.url).hostname.replace(/^www\./, ""); return host === baseHost || host.endsWith("." + baseHost); }
-        catch { return false; }
+        try {
+          const host = new URL(item.url).hostname.replace(/^www\\./, "");
+          return host === baseHost || host.endsWith("." + baseHost);
+        } catch { return false; }
       });
-      if (!sources.length) continue;
+      if (!sources.length) return null;
       const slot = Math.floor(Date.now() / (4 * 60 * 60 * 1000));
       const selected = sources[slot % sources.length];
-      const response = await fetch(selected.url, { headers: { Accept: "text/html", "User-Agent": "AdmitOS University Research Bot/1.0 (+https://www.admitos.in)" }, cache: "no-store", redirect: "follow", signal: AbortSignal.timeout(9000) });
-      if (!response.ok || !/text\/html|application\/xhtml\+xml/i.test(response.headers.get("content-type") || "")) throw new Error("Official page unavailable or not HTML.");
+      const response = await fetch(selected.url, {
+        headers: { Accept: "text/html", "User-Agent": "AdmitOS University Research Bot/1.0 (+https://www.admitos.in)" },
+        cache: "no-store", redirect: "follow", signal: AbortSignal.timeout(9000),
+      });
+      if (!response.ok || !/text\\/html|application\\/xhtml\\+xml/i.test(response.headers.get("content-type") || "")) {
+        throw new Error("Official page unavailable or not HTML.");
+      }
       const finalUrl = new URL(response.url);
-      if (finalUrl.hostname !== baseHost && !finalUrl.hostname.endsWith("." + baseHost)) throw new Error("Redirect left official university domain.");
+      if (finalUrl.hostname !== baseHost && !finalUrl.hostname.endsWith("." + baseHost)) {
+        throw new Error("Redirect left official university domain.");
+      }
       const page = textContent((await response.text()).slice(0, 1_200_000));
       if (page.snippet.length < 80) throw new Error("Insufficient page text.");
       const [university] = await db.select({ id: universities.id }).from(universities).where(eq(universities.slug, slug)).limit(1);
@@ -92,15 +98,20 @@ export async function POST(request: Request) {
       }).onConflictDoUpdate({ target: evidenceRecords.id, set: {
         evidenceSnippet: page.snippet, verificationStatus: "unverified", updatedAt: new Date(),
       }});
-      captured += 1;
-      results.push({ slug, status: "captured-unverified", url: selected.url });
+      return { slug, status: "captured-unverified", url: selected.url };
     } catch (error) {
-      failed += 1;
-      results.push({ slug, status: "retry", url: undefined });
       console.warn("[profile-enrichment]", slug, error);
+      return { slug, status: "retry" };
     }
-  }
-  return reply({ data: { processed: results.length, captured, failed, results, evidenceStatus: "unverified until human review", sourcePolicy: "official university domains only" } });
+  }));
+  const completed = results.filter((item): item is NonNullable<typeof item> => Boolean(item));
+  const captured = completed.filter((item) => item.status === "captured-unverified").length;
+  const failed = completed.length - captured;
+  return reply({ data: {
+    processed: completed.length, captured, failed, results: completed,
+    evidenceStatus: "unverified until human review",
+    sourcePolicy: "official university domains only",
+  } });
 }
 
 export function GET(request: Request) { return POST(request); }

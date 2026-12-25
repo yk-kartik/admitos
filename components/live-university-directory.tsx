@@ -29,7 +29,6 @@ type SearchResponse = {
   hasApiKey?: boolean;
   error?: string;
   code?: string;
-  catalogue?: { initialized: boolean; completed: boolean; importedCount: number; totalCount: number; lastSyncedAt: string | null } | null;
 };
 
 const PAGE_SIZE = 50;
@@ -64,17 +63,16 @@ export function LiveUniversityDirectory() {
   const [total, setTotal] = useState<number | null>(null);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [hasApiKey, setHasApiKey] = useState(false);
-  const [catalogue, setCatalogue] = useState<SearchResponse["catalogue"]>(null);
   const [loading, setLoading] = useState(true);
-  const [loadingMore, setLoadingMore] = useState(false);
+  const [pageCursors, setPageCursors] = useState<string[]>(["*"]);
+  const [currentPage, setCurrentPage] = useState(1);
   const [error, setError] = useState("");
   const [researchingId, setResearchingId] = useState("");
   const [researchResults, setResearchResults] = useState<Record<string, ResearchResult>>({});
   const [researchErrors, setResearchErrors] = useState<Record<string, string>>({});
 
-  const load = useCallback(async (cursor: string, append: boolean, signal?: AbortSignal) => {
-    if (append) setLoadingMore(true);
-    else setLoading(true);
+  const load = useCallback(async (cursor: string, page: number, signal?: AbortSignal) => {
+    setLoading(true);
     setError("");
     try {
       const params = new URLSearchParams({ limit: String(PAGE_SIZE), cursor });
@@ -84,19 +82,19 @@ export function LiveUniversityDirectory() {
       const payload = await response.json() as SearchResponse;
       if (!response.ok) throw new Error(payload.error ?? "University catalogue is unavailable.");
       const incoming = Array.isArray(payload.data) ? payload.data : [];
-      setInstitutions((current) => append ? [...current, ...incoming] : incoming);
+      setInstitutions(incoming);
+      setCurrentPage(page);
+      setPageCursors((current) => { const next = current.slice(0, page); if (payload.nextCursor) next[page] = payload.nextCursor; return next; });
       setTotal(typeof payload.total === "number" ? payload.total : null);
       setNextCursor(payload.nextCursor ?? null);
       setHasApiKey(Boolean(payload.hasApiKey));
-      setCatalogue(payload.catalogue ?? null);
     } catch (caught) {
       if (caught instanceof Error && caught.name === "AbortError") return;
       setError(caught instanceof Error ? caught.message : "Could not load universities.");
-      if (!append) setInstitutions([]);
+      setInstitutions([]);
       setNextCursor(null);
     } finally {
       setLoading(false);
-      setLoadingMore(false);
     }
   }, [submittedQuery, country]);
 
@@ -110,7 +108,9 @@ export function LiveUniversityDirectory() {
 
   useEffect(() => {
     const controller = new AbortController();
-    void load("*", false, controller.signal);
+    setPageCursors(["*"]);
+    setCurrentPage(1);
+    void load("*", 1, controller.signal);
     return () => controller.abort();
   }, [load]);
 
@@ -138,9 +138,19 @@ export function LiveUniversityDirectory() {
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ name: institution.name, country: institution.country, website: institution.website }),
       });
-      const payload = await response.json() as { data?: ResearchResult; error?: string };
-      if (!response.ok || !payload.data) throw new Error(payload.error ?? "Research could not be completed.");
-      setResearchResults((current) => ({ ...current, [institution.id]: payload.data! }));
+      const payload = await response.json() as { data?: unknown; error?: string };
+      if (!response.ok || !payload.data || typeof payload.data !== "object") throw new Error(payload.error ?? "Research could not be completed.");
+      const raw = payload.data as Record<string, unknown>;
+      const report = typeof raw.report === "string" ? raw.report : raw.report == null ? "" : JSON.stringify(raw.report, null, 2);
+      if (!report) throw new Error("Research returned an empty report. Please try again.");
+      const result: ResearchResult = {
+        report,
+        citations: Array.isArray(raw.citations) ? raw.citations.filter((item): item is { title: string; url: string } => Boolean(item) && typeof item === "object" && typeof (item as Record<string, unknown>).title === "string" && typeof (item as Record<string, unknown>).url === "string") : [],
+        searchSuggestions: Array.isArray(raw.searchSuggestions) ? raw.searchSuggestions.filter((item): item is string => typeof item === "string") : [],
+        model: typeof raw.model === "string" ? raw.model : "Google Search",
+        generatedAt: typeof raw.generatedAt === "string" ? raw.generatedAt : new Date().toISOString(),
+      };
+      setResearchResults((current) => ({ ...current, [institution.id]: result }));
     } catch (caught) {
       setResearchErrors((current) => ({ ...current, [institution.id]: caught instanceof Error ? caught.message : "Research failed." }));
     } finally {
@@ -158,8 +168,6 @@ export function LiveUniversityDirectory() {
       <PageHeading
         eyebrow="LIVE GLOBAL INSTITUTION SEARCH"
         title="Find your university"
-        description="Search the live OpenAlex education-institution registry. Institution identity and homepage are directory data—not verified admissions requirements."
-        badge="LIVE CATALOGUE"
       />
 
       <form className="directory-toolbar" onSubmit={submitSearch}>
@@ -180,19 +188,6 @@ export function LiveUniversityDirectory() {
         <div><strong>{total === null ? "—" : total.toLocaleString()} institutions</strong><span> · {institutions.length.toLocaleString()} loaded in this search</span></div>
         <span>Source: OpenAlex / Research Organization Registry</span>
       </div>
-      {catalogue && (
-        <section className="catalogue-sync-status" aria-label="Persistent catalogue import progress">
-          <div className="catalogue-sync-heading">
-            <strong>{catalogue.initialized ? (catalogue.completed ? "Persistent catalogue is up to date" : "Persistent catalogue is refreshing") : "Preparing the persistent global catalogue"}</strong>
-            <span>{catalogue.importedCount.toLocaleString()} / {catalogue.totalCount.toLocaleString()} records in this sync</span>
-          </div>
-          <div className="catalogue-sync-track" role="progressbar" aria-label="Catalogue import progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={catalogue.totalCount > 0 ? Math.min(100, Math.round(catalogue.importedCount / catalogue.totalCount * 100)) : 0}>
-            <span style={{ width: catalogue.totalCount > 0 ? `${Math.min(100, catalogue.importedCount / catalogue.totalCount * 100)}%` : "0%" }} />
-          </div>
-          <small>{catalogue.initialized ? "Searches use the saved PostgreSQL catalogue." : "Live OpenAlex search remains active until the first complete import finishes."}{catalogue.lastSyncedAt ? ` Last sync: ${new Date(catalogue.lastSyncedAt).toLocaleString()}.` : " Waiting for the first scheduled sync."}</small>
-        </section>
-      )}
-
       {error && <div className="empty-state" role="alert"><strong>Live catalogue needs attention</strong><span>{error}</span></div>}
       {loading && <div className="empty-state" role="status"><LoaderCircle className="spinning" size={20} /><strong>Searching global institutions…</strong></div>}
 
@@ -240,16 +235,17 @@ export function LiveUniversityDirectory() {
 
       {!loading && !error && institutions.length === 0 && <div className="empty-state"><strong>No matching institutions found</strong><span>Try another name or country.</span></div>}
 
-      {nextCursor && !error && (
-        <div className="directory-load-more">
-          <button className="secondary-button" type="button" disabled={loadingMore} onClick={() => void load(nextCursor, true)}>
-            {loadingMore ? "Loading more…" : "Load more institutions"}
-          </button>
-          {!hasApiKey && <span>To load additional pages from OpenAlex, configure a free OPENALEX_API_KEY.</span>}
-        </div>
+      {total !== null && total > PAGE_SIZE && !error && (
+        <nav className="directory-pagination" aria-label="University results pages">
+          <button type="button" className="secondary-button" disabled={currentPage === 1 || loading} onClick={() => { const cursor = pageCursors[currentPage - 2]; if (cursor) void load(cursor, currentPage - 1); }}>Previous</button>
+          {Array.from({ length: Math.min(5, Math.ceil(total / PAGE_SIZE)) }, (_, index) => {
+            const page = Math.max(1, Math.min(Math.ceil(total / PAGE_SIZE) - 4, currentPage - 2)) + index;
+            const cursor = page === 1 ? "*" : pageCursors[page - 1];
+            return <button key={page} type="button" className={page === currentPage ? "page-number page-number-active" : "page-number"} aria-current={page === currentPage ? "page" : undefined} disabled={!cursor || loading} onClick={() => void load(cursor, page)}>{page}</button>;
+          })}
+          <button type="button" className="secondary-button" disabled={!nextCursor || loading} onClick={() => nextCursor && void load(nextCursor, currentPage + 1)}>Next</button>
+        </nav>
       )}
-
-      <p className="data-disclaimer">OpenAlex classifies education institutions and maps them to ROR. This registry supplies discovery metadata, not a complete course catalogue. Fees, entry requirements, scholarships, deadlines and portal links must be separately checked against each institution's official pages.</p>
     </div>
   );
 }

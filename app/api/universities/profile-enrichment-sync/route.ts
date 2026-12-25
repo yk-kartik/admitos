@@ -49,7 +49,9 @@ export async function POST(request: Request) {
   const db = getDatabase();
   if (!db) return reply({ error: "Database unavailable." }, 503);
 
-  const results = await Promise.all(universityProfileSlugs.map(async (slug) => {
+  const storedUniversities = await db.select({ slug: universities.slug }).from(universities).limit(5000);
+  const targetSlugs = [...new Set([...universityProfileSlugs, ...storedUniversities.map((row) => row.slug)])];
+  const results = await Promise.all(targetSlugs.map(async (slug) => {
     try {
       const profile = await getUniversityProfile(slug);
       if (!profile) return null;

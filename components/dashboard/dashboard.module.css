@@ -1263,3 +1263,22 @@ to{
   color: #b8d9c2;
 }
 
+
+
+/* Dashboard ambient artwork must not introduce pale patches in dark mode. */
+:global(html[data-theme="dark"]) .ambient {
+  background:
+    radial-gradient(ellipse at 65% 10%, rgb(53 78 111 / 28%), transparent 55%),
+    radial-gradient(ellipse at 90% 40%, rgb(95 71 53 / 18%), transparent 50%);
+}
+:global(html[data-theme="dark"]) .markOrbit {
+  border-color: #52647a;
+}
+:global(html[data-theme="dark"]) .markCaption {
+  color: #a5b2c2;
+}
+:global(html[data-theme="dark"]) .markCore {
+  background: #263a52;
+  color: #f3d7b9;
+  box-shadow: 0 12px 30px rgb(0 0 0 / 28%);
+}

@@ -131,9 +131,8 @@ export function LandingPage() {
                 Universities ▾
               </button>
               <div className="landing-menu" id="landing-menu">
-                <a href="#universities" onClick={() => { setTab("programs"); setMenuOpen(false); }}>Programs<small>Find your next chapter</small></a>
-                <a href="#universities" onClick={() => { setTab("feedback"); setMenuOpen(false); }}>Feedback<small>Students spilling the tea</small></a>
-                <a href="#request" onClick={() => setMenuOpen(false)}>Can&apos;t find yours?<small>Ask us to add it</small></a>
+                <a href="#universities" onClick={() => setMenuOpen(false)}>Browse universities<small>Explore the global directory</small></a>
+                <a href="#request" onClick={() => setMenuOpen(false)}>Request a university<small>Tell us what is missing</small></a>
               </div>
             </div>
             <a className="landing-nav-link landing-nav-optional" href="#about">About us</a>

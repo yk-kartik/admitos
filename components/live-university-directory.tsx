@@ -34,6 +34,20 @@ type SearchResponse = {
 
 const PAGE_SIZE = 50;
 
+function safeLabel(value: unknown, fallback: string): string {
+  if (typeof value === "string" && value.trim()) return value.trim();
+  if (typeof value === "number" && Number.isFinite(value)) return value.toLocaleString();
+  return fallback;
+}
+
+function formatUpdatedAt(value: unknown): string {
+  if (typeof value !== "string" && typeof value !== "number") return "date unavailable";
+  const date = new Date(value);
+  return Number.isNaN(date.getTime())
+    ? "date unavailable"
+    : new Intl.DateTimeFormat(undefined, { year: "numeric", month: "short", day: "numeric" }).format(date);
+}
+
 export function LiveUniversityDirectory() {
   const [query, setQuery] = useState("");
   const [submittedQuery, setSubmittedQuery] = useState("");
@@ -181,17 +195,17 @@ export function LiveUniversityDirectory() {
               <div className="university-card-mark" aria-hidden="true"><Building2 size={20} /></div>
               <div className="university-card-main">
                 <div className="university-card-heading">
-                  <div><span className="university-kind">{institution.type === "education" ? "Education institution" : institution.type}</span><h2><a className="live-university-title-link" href={"/universities/" + institution.name.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")} aria-label={`View ${institution.name} profile in AdmitOS`}>{institution.name}</a></h2></div>
+                  <div><span className="university-kind">{safeLabel(institution.type, "Education institution") === "education" ? "Education institution" : safeLabel(institution.type, "Education institution")}</span><h2><a className="live-university-title-link" href={"/universities/" + institution.name.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")} aria-label={`View ${institution.name} profile in AdmitOS`}>{institution.name}</a></h2></div>
                   <span className="record-status">DIRECTORY RECORD</span>
                 </div>
                 <div className="university-card-meta">
                   <span><Globe2 size={14} aria-hidden="true" /> {[institution.city, institution.region, institution.country].filter(Boolean).join(", ") || institution.countryCode || "Location not listed"}</span>
-                  {institution.worksCount !== null && <span>{institution.worksCount.toLocaleString()} research works indexed</span>}
+                  {typeof institution.worksCount === "number" && Number.isFinite(institution.worksCount) && <span>{institution.worksCount.toLocaleString()} research works indexed</span>}
                 </div>
                 <div className="study-area-list">
                   {institution.countryCode && <span>{institution.countryCode}</span>}
                   {institution.ror && <span>ROR linked</span>}
-                  <span>Updated {institution.updatedAt ?? "date unavailable"}</span>
+                  <span>Updated {formatUpdatedAt(institution.updatedAt)}</span>
                 </div>
               </div>
               <div className="live-university-actions">

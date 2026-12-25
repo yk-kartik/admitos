@@ -21,9 +21,14 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   );
 }
 
-export default async function UniversityProfilePage({ params }: { params: Promise<{ slug: string }> }) {
+export default async function UniversityProfilePage({ params, searchParams }: {
+  params: Promise<{ slug: string }>;
+  searchParams?: Promise<{ id?: string | string[] }>;
+}) {
   const { slug } = await params;
+  const { id } = searchParams ? await searchParams : {};
+  const institutionId = Array.isArray(id) ? id[0] ?? null : id ?? null;
   const profile = await getUniversityProfile(slug);
   if (profile) return <UniversityProfile key={slug} data={profile as University} />;
-  return <OpenAlexUniversityProfile slug={slug} />;
+  return <OpenAlexUniversityProfile slug={slug} institutionId={institutionId} />;
 }

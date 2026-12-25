@@ -112,7 +112,7 @@ export async function POST(request: NextRequest): Promise<Response> {
       const url = safeHttpUrl(web.uri);
       return url ? [{ title: web.title || url, url }] : [];
     }).filter((item, index, all) => all.findIndex((candidate) => candidate.url === item.url) === index);
-    const searchSuggestions = (grounding?.searchEntryPoint?.renderedContent ? [] : []);
+    const searchSuggestions: string[] = [];
     const generatedAt = new Date();
 
     let persisted = false;

@@ -307,7 +307,17 @@
       "licenseName": null,
       "credit": null
     },
-    "facts": []
+    "facts": [
+      {
+        "label": "QS World University Rankings 2027",
+        "data": {
+          "value": "57th globally",
+          "sourceUrl": "https://www.bristol.ac.uk/news/2026/june/university-of-bristol-ranked-8th-in-uk-in-latest-qs-world-university-rankings.html",
+          "verifiedAt": "2026-12-25",
+          "verificationStatus": "verified"
+        }
+      }
+    ]
   },
   "campus": {
     "id": "campus",

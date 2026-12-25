@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { eq, sql } from "drizzle-orm";
 import { getDatabase } from "@/db/client";
 import { institutionCatalogue, institutionCatalogueSync } from "@/db/schema";
@@ -66,7 +67,25 @@ export async function POST(request: Request): Promise<Response> {
   const apiKey = process.env.OPENALEX_API_KEY;
   if (!apiKey) return response({ error: "OPENALEX_API_KEY is not configured." }, 503);
 
+  const lockToken = randomUUID();
+  let lockAcquired = false;
   try {
+    await database.execute(sql`CREATE TABLE IF NOT EXISTS institution_catalogue_sync_lock (
+      id integer PRIMARY KEY,
+      token text NOT NULL,
+      lease_until timestamptz NOT NULL
+    )`);
+    const lockRows = await database.execute(sql`
+      INSERT INTO institution_catalogue_sync_lock (id, token, lease_until)
+      VALUES (1, ${lockToken}, now() + interval '120 seconds')
+      ON CONFLICT (id) DO UPDATE
+      SET token = EXCLUDED.token, lease_until = EXCLUDED.lease_until
+      WHERE institution_catalogue_sync_lock.lease_until < now()
+      RETURNING id
+    `) as unknown as Array<{ id: number }>;
+    if (!lockRows.length) return response({ skipped: true, reason: "another OpenAlex sync is already running" }, 202);
+    lockAcquired = true;
+
     const [savedState] = await database.select().from(institutionCatalogueSync)
       .where(eq(institutionCatalogueSync.id, "openalex-education")).limit(1);
     let cursor = savedState?.cursor ?? "*";
@@ -208,8 +227,17 @@ export async function POST(request: Request): Promise<Response> {
         nextRunContinuesFromSavedCursor: !completed,
       },
     });
-  } catch {
+  } catch (error) {
+    console.error("[openalex-catalogue-sync] failed", error);
     return response({ error: "Catalogue sync failed before its progress could be saved." }, 503);
+  } finally {
+    if (lockAcquired) {
+      try {
+        await database.execute(sql`DELETE FROM institution_catalogue_sync_lock WHERE id = 1 AND token = ${lockToken}`);
+      } catch (releaseError) {
+        console.error("[openalex-catalogue-sync] lock release failed", releaseError);
+      }
+    }
   }
 }
 

@@ -15,10 +15,10 @@ function topic(path: string): Topic {
   const p = path.toLowerCase();
   if (/scholarship|funding|financial support/.test(p)) return "scholarships";
   if (/fee|tuition|cost/.test(p)) return "fees";
-  if (/admission|entry|apply|requirement/.test(p)) return "admissions";
+  if (/admission|entry|apply|requirement|prospective|international/.test(p)) return "admissions";
   if (/rank/.test(p)) return "rankings";
-  if (/campus|accommodation|student.?life/.test(p)) return "campus";
-  if (/course|programme|program/.test(p)) return "courses";
+  if (/campus|accommodation|student.?life|access|facilit|library|housing|residence/.test(p)) return "campus";
+  if (/course|programme|program|degree|academic|study|faculty|department|catalog/.test(p)) return "courses";
   return "overview";
 }
 

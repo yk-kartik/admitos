@@ -32,10 +32,14 @@ export async function GET(request: NextRequest): Promise<Response> {
   if (name.length < 2) return Response.json({ error: "A university name is required." }, { status: 400 });
 
   const queries = [
-    name + " university campus",
-    name + " university building",
+    name + " university campus building",
+    name + " university main building",
     name + " university library",
-    name + " university students",
+    name + " university auditorium",
+    name + " university architecture",
+    name + " university campus aerial",
+    name + " university courtyard",
+    name + " university student centre",
   ];
 
   try {
@@ -75,7 +79,9 @@ export async function GET(request: NextRequest): Promise<Response> {
       const licenseName = plain(metadata.LicenseShortName?.value);
       const credit = plain(metadata.Artist?.value || metadata.Credit?.value);
       const title = plain(page.title?.replace(/^File:/, ""));
-      if (!imageUrl || !sourceUrl || !title || !mime.startsWith("image/") || width < 800 || height < 450 || !licenseName || !credit || seen.has(imageUrl)) return [];
+      const campusImage = /\\b(campus|university|college|school|faculty|library|building|hall|auditorium|gate|courtyard|quadrangle|quad|architecture|residence|dormitory|classroom|lecture|museum|student.?centre|student.?center)\\b/i.test(title);
+      const unrelatedSubject = /\\b(drone|rocket|prototype|mantis|jellyfish|insect|bottle|actuator|robot|experiment|equipment|specimen|microscope|animal|food|plant|model\\s+rocket)\\b/i.test(title);
+      if (!imageUrl || !sourceUrl || !title || !mime.startsWith("image/") || width < 800 || height < 450 || !licenseName || !credit || seen.has(imageUrl) || !campusImage || unrelatedSubject) return [];
       seen.add(imageUrl);
       return [{
         value: imageUrl,

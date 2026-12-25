@@ -1,8 +1,8 @@
 import type { MetadataRoute } from "next";
 
 export default function robots(): MetadataRoute.Robots {
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL?.trim();
-  const host = siteUrl ? new URL(siteUrl).origin : undefined;
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL?.trim() || "https://admitos.in";
+  const host = new URL(siteUrl).origin;
 
   return {
     rules: {
@@ -18,6 +18,6 @@ export default function robots(): MetadataRoute.Robots {
         "/api/",
       ],
     },
-    ...(host ? { sitemap: `${host}/sitemap.xml` } : {}),
+    sitemap: `${host}/sitemap.xml`,
   };
 }

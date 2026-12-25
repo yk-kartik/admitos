@@ -23,8 +23,11 @@ export async function GET(request: NextRequest): Promise<Response> {
   const perPage = Math.min(100, Math.max(10, Number(request.nextUrl.searchParams.get("limit") ?? 50) || 50));
   const apiKey = process.env.OPENALEX_API_KEY;
   const openAlexIdInput = (request.nextUrl.searchParams.get("id") ?? "").trim();
-  const openAlexId = openAlexIdInput.replace(/^https?:\\/\\/openalex\\.org\\//i, "");
-  if (openAlexIdInput && !/^I\\d+$/i.test(openAlexId)) {
+  const openAlexPrefix = "https://openalex.org/";
+  const openAlexId = openAlexIdInput.startsWith(openAlexPrefix)
+    ? openAlexIdInput.slice(openAlexPrefix.length)
+    : openAlexIdInput;
+  if (openAlexIdInput && !/^I\d+$/i.test(openAlexId)) {
     return json({ error: "A valid OpenAlex institution ID is required." }, 400, { "Cache-Control": "no-store" });
   }
   if (openAlexId) {

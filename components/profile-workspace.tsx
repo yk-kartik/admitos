@@ -289,6 +289,10 @@ function ProfileDocuments({ disabled }: { disabled: boolean }) {
 
   async function upload(file: File | undefined) {
     if (!file || disabled) return;
+    if (file.size > 10 * 1024 * 1024) {
+      setMessage("Choose a file smaller than 10 MB.");
+      return;
+    }
     setBusy(true);
     setMessage("");
     try {
@@ -324,7 +328,11 @@ function ProfileDocuments({ disabled }: { disabled: boolean }) {
   return <section className="section-card profile-data-section">
     <div className="profile-section-heading"><div><span className="panel-eyebrow">PRIVATE FILES</span><h2>Profile documents</h2></div></div>
     <p>Store your own PDFs, images and DOCX files in your private account. Files are encrypted at rest and limited to 10 MB each.</p>
-    <label className="profile-document-upload"> <span>{busy ? "Working…" : "Upload a document"}</span><input type="file" accept=".pdf,.jpg,.jpeg,.png,.docx,application/pdf,image/jpeg,image/png,application/vnd.openxmlformats-officedocument.wordprocessingml.document" disabled={disabled || busy} onChange={(event) => { void upload(event.target.files?.[0]); event.currentTarget.value = ""; }} /></label>
+    <label className="profile-document-upload">
+      <span>{busy ? "Working…" : "Choose a file to upload"}</span>
+      <small>PDF, JPG, PNG or DOCX · Maximum 10 MB</small>
+      <input aria-label="Choose a profile document" type="file" accept=".pdf,.jpg,.jpeg,.png,.docx,application/pdf,image/jpeg,image/png,application/vnd.openxmlformats-officedocument.wordprocessingml.document" disabled={disabled || busy} onChange={(event) => { void upload(event.target.files?.[0]); event.currentTarget.value = ""; }} />
+    </label>
     {message && <p role="status" className="profile-state-message">{message}</p>}
     {documents.length ? <ul className="profile-document-list">{documents.map((file) => <li key={file.id}><span><strong>{file.filename}</strong><small>{(file.sizeBytes / 1024).toFixed(0)} KB · {new Date(file.createdAt).toLocaleDateString()}</small></span><span><a href={"/api/profile/documents?download=" + encodeURIComponent(file.id)}>Download</a><button type="button" disabled={busy} onClick={() => void remove(file.id)}>Delete</button></span></li>)}</ul> : <p className="profile-state-message">No documents uploaded yet.</p>}
   </section>;
@@ -431,6 +439,18 @@ function EmptyList({ label }: { label: string }) {
   return <p className="profile-empty-list">No {label} added.</p>;
 }
 
+function profileText(value: unknown): string | null {
+  if (typeof value === "string" && value.trim()) return value.trim();
+  if (typeof value === "number" && Number.isFinite(value)) return String(value);
+  if (isRecord(value)) {
+    for (const key of ["name", "title", "label", "value", "role", "description"]) {
+      const candidate = value[key];
+      if (typeof candidate === "string" && candidate.trim()) return candidate.trim();
+    }
+  }
+  return null;
+}
+
 function ExperienceList({
   title,
   items,
@@ -438,10 +458,14 @@ function ExperienceList({
   title: string;
   items: { name: string; role?: string | null; description?: string | null }[];
 }) {
+  const entries = items.map((item) => ({
+    name: profileText(item.name),
+    role: profileText(item.role),
+  })).filter((item) => item.name);
   return (
     <div>
       <strong>{title}</strong>
-      {items.length ? items.map((item) => <p key={item.name}>{item.name}{item.role ? ` · ${item.role}` : ""}</p>) : <span className="empty-profile-value">Not provided</span>}
+      {entries.length ? entries.map((item, index) => <p key={`${item.name}-${index}`}>{item.name}{item.role ? ` · ${item.role}` : ""}</p>) : <span className="empty-profile-value">Not provided</span>}
     </div>
   );
 }

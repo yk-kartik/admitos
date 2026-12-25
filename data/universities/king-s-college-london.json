@@ -278,7 +278,17 @@
       "licenseName": null,
       "credit": null
     },
-    "facts": []
+    "facts": [
+      {
+        "label": "QS World University Rankings 2027",
+        "data": {
+          "value": "37th globally",
+          "sourceUrl": "https://www.kcl.ac.uk/news/kings-college-london-named-among-worlds-best-in-university-rankings",
+          "verifiedAt": "2026-12-25",
+          "verificationStatus": "verified"
+        }
+      }
+    ]
   },
   "campus": {
     "id": "campus",

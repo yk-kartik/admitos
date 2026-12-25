@@ -6200,3 +6200,149 @@ html[data-theme="dark"] textarea,
 html[data-theme="dark"] select {
   color-scheme: dark;
 }
+
+
+/* Final workspace polish: resilient university cards and complete dark surfaces. */
+.university-card {
+  grid-template-columns: 46px minmax(0, 1fr) minmax(160px, 190px);
+}
+.university-card-main,
+.university-card-heading > div {
+  min-width: 0;
+}
+.live-university-actions {
+  display: grid;
+  min-width: 0;
+  gap: 8px;
+  align-self: center;
+}
+.live-university-actions .secondary-button {
+  display: inline-flex;
+  width: 100%;
+  min-width: 0;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  white-space: normal;
+  text-align: center;
+  line-height: 1.35;
+}
+.profile-experience-grid > div {
+  display: grid;
+  min-width: 0;
+  align-content: start;
+  gap: 7px;
+}
+.profile-experience-grid > div > strong {
+  line-height: 1.4;
+}
+.profile-experience-grid > div > p {
+  margin: 0;
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+}
+.profile-experience-grid .empty-profile-value {
+  display: block;
+  line-height: 1.5;
+}
+.profile-document-upload {
+  position: relative;
+  display: inline-flex;
+  min-width: min(100%, 280px);
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  overflow: hidden;
+  background: var(--surface-muted);
+  color: var(--ink);
+}
+.profile-document-upload small {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 450;
+}
+.profile-document-upload input[type="file"] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.scholarship-empty-state,
+.pathway-empty-state {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+  padding: 22px;
+}
+.scholarship-empty-state h2,
+.pathway-empty-state h2 {
+  margin: 0;
+  color: var(--ink);
+}
+.scholarship-empty-state p,
+.pathway-empty-state p {
+  max-width: 760px;
+  margin: 0;
+  color: var(--muted);
+  line-height: 1.7;
+}
+html[data-theme="dark"] .university-card-mark,
+html[data-theme="dark"] .study-area-list span,
+html[data-theme="dark"] .record-status {
+  border-color: var(--line);
+  background: var(--surface-muted);
+  color: var(--ink);
+}
+html[data-theme="dark"] .university-card-heading h2,
+html[data-theme="dark"] .live-university-title-link {
+  color: var(--ink);
+}
+html[data-theme="dark"] .live-university-actions .secondary-button {
+  border-color: var(--line);
+  background: var(--surface-muted);
+  color: var(--ink);
+}
+html[data-theme="dark"] .data-disclaimer,
+html[data-theme="dark"] .catalogue-sync-status,
+html[data-theme="dark"] .funding-overview {
+  border-color: var(--line);
+  background: var(--surface);
+  color: var(--muted);
+}
+html[data-theme="dark"] .funding-overview > div strong,
+html[data-theme="dark"] .funding-overview > div span,
+html[data-theme="dark"] .funding-overview > p {
+  color: var(--muted);
+}
+html[data-theme="dark"] .profile-document-upload {
+  border-color: var(--line);
+  background: var(--surface-muted);
+  color: var(--ink);
+}
+html[data-theme="dark"] .profile-document-upload small {
+  color: var(--muted);
+}
+html[data-theme="dark"] .profile-experience-grid > div > strong {
+  color: var(--ink);
+}
+html[data-theme="dark"] .profile-experience-grid > div > p {
+  color: var(--muted);
+}
+@media (max-width: 760px) {
+  .university-card {
+    grid-template-columns: 38px minmax(0, 1fr);
+  }
+  .live-university-actions {
+    grid-column: 2;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 460px) {
+  .live-university-actions {
+    grid-template-columns: 1fr;
+  }
+}

@@ -40,6 +40,14 @@ function safeLabel(value: unknown, fallback: string): string {
   return fallback;
 }
 
+function formatLocation(institution: Institution): string {
+  return [
+    safeLabel(institution.city, ""),
+    safeLabel(institution.region, ""),
+    safeLabel(institution.country, ""),
+  ].filter(Boolean).join(", ") || safeLabel(institution.countryCode, "Location not listed");
+}
+
 function formatUpdatedAt(value: unknown): string {
   if (typeof value !== "string" && typeof value !== "number") return "date unavailable";
   const date = new Date(value);
@@ -199,11 +207,11 @@ export function LiveUniversityDirectory() {
                   <span className="record-status">DIRECTORY RECORD</span>
                 </div>
                 <div className="university-card-meta">
-                  <span><Globe2 size={14} aria-hidden="true" /> {[institution.city, institution.region, institution.country].filter(Boolean).join(", ") || institution.countryCode || "Location not listed"}</span>
+                  <span><Globe2 size={14} aria-hidden="true" /> {formatLocation(institution)}</span>
                   {typeof institution.worksCount === "number" && Number.isFinite(institution.worksCount) && <span>{institution.worksCount.toLocaleString()} research works indexed</span>}
                 </div>
                 <div className="study-area-list">
-                  {institution.countryCode && <span>{institution.countryCode}</span>}
+                  {typeof institution.countryCode === "string" && institution.countryCode.trim() && <span>{institution.countryCode.trim()}</span>}
                   {institution.ror && <span>ROR linked</span>}
                   <span>Updated {formatUpdatedAt(institution.updatedAt)}</span>
                 </div>

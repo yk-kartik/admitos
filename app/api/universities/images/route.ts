@@ -50,13 +50,16 @@ function safeHttpUrl(value?: string): string | null {
 
 export async function GET(request: NextRequest): Promise<Response> {
   const name = (request.nextUrl.searchParams.get("name") ?? "").trim().slice(0, 140);
+  const city = (request.nextUrl.searchParams.get("city") ?? "").trim().slice(0, 80);
+  const country = (request.nextUrl.searchParams.get("country") ?? "").trim().slice(0, 80);
+  const locationTerms = [city, country].filter(Boolean).join(" ");
   if (name.length < 2) return Response.json({ error: "A university name is required." }, { status: 400 });
 
   const queries = [
     name,
     'incategory:"' + name + '"',
-    name + " campus",
-    name + " main building",
+    [name, locationTerms, "campus"].filter(Boolean).join(" "),
+    [name, locationTerms, "main building"].filter(Boolean).join(" "),
   ];
 
   try {

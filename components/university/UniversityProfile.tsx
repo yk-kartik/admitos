@@ -80,9 +80,15 @@ export default function UniversityProfile({ data, onSave, onCompare }: Props) {
 
   useEffect(() => {
     const name = data.name.value;
-    if (!name || (photoReady(data.heroPhoto) && data.gallery.some((item) => photoReady(item.photo)))) return;
+    const existingPhotoCount = (photoReady(data.heroPhoto) ? 1 : 0) + data.gallery.filter((item) => photoReady(item.photo)).length;
+    if (!name || existingPhotoCount >= 7) return;
+    const city = data.overview.facts.find((item) => item.label.toLowerCase() === "city")?.data.value;
+    const country = data.overview.facts.find((item) => item.label.toLowerCase() === "country")?.data.value;
+    const params = new URLSearchParams({ name });
+    if (city) params.set("city", String(city));
+    if (country) params.set("country", String(country));
     const controller = new AbortController();
-    fetch("/api/universities/images?" + new URLSearchParams({ name }), { signal: controller.signal })
+    fetch("/api/universities/images?" + params, { signal: controller.signal })
       .then(async (response) => {
         const payload = await response.json() as { data?: DiscoveredPhoto[] };
         if (!response.ok) throw new Error("University photos are temporarily unavailable.");
@@ -92,7 +98,7 @@ export default function UniversityProfile({ data, onSave, onCompare }: Props) {
         if (caught instanceof Error && caught.name !== "AbortError") setDiscoveredPhotos([]);
       });
     return () => controller.abort();
-  }, [data.slug, data.name.value, data.heroPhoto, data.gallery]);
+  }, [data.slug, data.name.value, data.heroPhoto, data.gallery, data.overview.facts]);
 
   const go = useCallback(async (index: number) => {
     if (busy.current || popup || index === current || index < 0 || index >= tabs.length) return;
@@ -163,13 +169,15 @@ export default function UniversityProfile({ data, onSave, onCompare }: Props) {
   );
   const section = (index: number, item: University["overview"]) => slide(index, item.photo, <><p className="uni-eyebrow">{item.title}</p><h2>{item.title}</h2><Facts items={item.facts} />{index === 4 && <CurrencyConverter />}</>);
   const heroPhoto = photoReady(data.heroPhoto) ? data.heroPhoto : discoveredPhotos[0] ?? data.heroPhoto;
-  const galleryItems = data.gallery.some((item) => photoReady(item.photo))
-    ? data.gallery
-    : discoveredPhotos.map((photo, index) => ({
-        name: photo.alt ?? "University campus photo " + (index + 1),
-        caption: photo.caption,
-        photo,
-      }));
+  const existingGallery = data.gallery.filter((item) => photoReady(item.photo));
+  const discoveredGallery = discoveredPhotos.map((photo, index) => ({
+    name: photo.alt ?? "University campus photo " + (index + 1),
+    caption: photo.caption,
+    photo,
+  }));
+  const galleryItems = [...existingGallery, ...discoveredGallery]
+    .filter((item, index, items) => items.findIndex((candidate) => candidate.photo.value === item.photo.value) === index)
+    .slice(0, 12);
 
   const share = async () => {
     try { await navigator.clipboard.writeText(window.location.href); setPopup({ title: "Link copied" }); }

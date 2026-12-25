@@ -255,6 +255,7 @@ export function getBetterAuthSecondaryStorage() {
     }),
     set: async (key: string, value: string, ttl?: number): Promise<void> => withStorage(async (database) => {
       const { authSecondaryStorage } = await import("@/db/schema");
+      const { sql } = await import("drizzle-orm");
       const now = new Date();
       const expiresAt = typeof ttl === "number" && Number.isFinite(ttl) && ttl > 0 ? new Date(now.getTime() + Math.ceil(ttl) * 1000) : null;
       const expiresAtValue = expiresAt ? sql`${expiresAt.toISOString()}::timestamptz` : null;

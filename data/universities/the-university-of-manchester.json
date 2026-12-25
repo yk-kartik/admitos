@@ -307,7 +307,17 @@
       "licenseName": null,
       "credit": null
     },
-    "facts": []
+    "facts": [
+      {
+        "label": "QS World University Rankings 2027",
+        "data": {
+          "value": "40th globally",
+          "sourceUrl": "https://www.manchester.ac.uk/about/news/university-of-manchester-in-top-40-in-qs-world-university-rankings-2027/",
+          "verifiedAt": "2026-12-25",
+          "verificationStatus": "verified"
+        }
+      }
+    ]
   },
   "campus": {
     "id": "campus",

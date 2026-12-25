@@ -6393,3 +6393,17 @@ html[data-theme="dark"] .profile-experience-grid > div > p {
   .directory-pagination { gap: 6px; }
   .directory-pagination .page-number { min-width: 34px; min-height: 36px; }
 }
+
+
+/* Keep institution action labels readable on wide cards without clipping. */
+@media (min-width: 761px) {
+  .university-card {
+    grid-template-columns: 46px minmax(0, 1fr) minmax(220px, 240px);
+  }
+  .live-university-actions .secondary-button {
+    white-space: nowrap;
+    overflow: visible;
+    min-height: 38px;
+    padding-inline: 10px;
+  }
+}

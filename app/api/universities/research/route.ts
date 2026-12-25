@@ -91,11 +91,12 @@ export async function POST(request: NextRequest): Promise<Response> {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) return json({ error: "Google Gemini is not configured. Add GEMINI_API_KEY to the server environment." }, 503);
 
+  const configuredModel = process.env.GEMINI_MODEL?.trim();
+  // Keep the selected model in scope for safe provider-error diagnostics.
+  const model = configuredModel || "gemini-2.5-flash";
+
   try {
     const client = new GoogleGenAI({ apiKey });
-    const configuredModel = process.env.GEMINI_MODEL?.trim();
-    // Gemini 2.5 API access was retired for new projects; use the supported 3.8 Flash model.
-    const model = !configuredModel || configuredModel.startsWith("gemini-2.5-") ? "gemini-3.8-flash" : configuredModel;
     const response = await client.models.generateContent({
       model,
       contents: [

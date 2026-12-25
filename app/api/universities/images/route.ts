@@ -35,8 +35,8 @@ function matchesUniversity(name: string, title: string, categories: string): boo
     if (/^of\b/.test(suffix)) return false;
     return true;
   }
-  return categories.split("|").some((category) => normalizeWords(category) === normalizedName)
-    || tokens.every((token) => normalizedTitle.split(" ").includes(token));
+  const categoryMatch = categories.split("|").some((category) => normalizeWords(category) === normalizedName);
+  return tokens.length === 1 ? categoryMatch : categoryMatch || tokens.every((token) => normalizedTitle.split(" ").includes(token));
 }
 
 function safeHttpUrl(value?: string): string | null {
@@ -54,9 +54,9 @@ export async function GET(request: NextRequest): Promise<Response> {
 
   const queries = [
     name,
+    'incategory:"' + name + '"',
     name + " campus",
     name + " main building",
-    name + " library",
   ];
 
   try {

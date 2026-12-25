@@ -21,6 +21,7 @@ export async function GET(request: NextRequest): Promise<Response> {
   const country = (request.nextUrl.searchParams.get("country") ?? "").trim().toUpperCase();
   const cursor = request.nextUrl.searchParams.get("cursor") ?? "*";
   const perPage = Math.min(100, Math.max(10, Number(request.nextUrl.searchParams.get("limit") ?? 50) || 50));
+  const apiKey = process.env.OPENALEX_API_KEY;
   const openAlexIdInput = (request.nextUrl.searchParams.get("id") ?? "").trim();
   const openAlexId = openAlexIdInput.replace(/^https?:\\/\\/openalex\\.org\\//i, "");
   if (openAlexIdInput && !/^I\\d+$/i.test(openAlexId)) {
@@ -73,7 +74,6 @@ export async function GET(request: NextRequest): Promise<Response> {
     return json({ error: "Invalid pagination cursor." }, 400, { "Cache-Control": "no-store" });
   }
 
-  const apiKey = process.env.OPENALEX_API_KEY;
   let database: ReturnType<typeof getDatabase> = null;
   try { database = getDatabase(); } catch { database = null; }
 

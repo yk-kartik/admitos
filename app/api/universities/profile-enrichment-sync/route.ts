@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
-import { eq } from "drizzle-orm";
+import { asc, eq, isNull } from "drizzle-orm";
 import { getDatabase } from "@/db/client";
-import { evidenceRecords, officialSources, universities } from "@/db/schema";
+import { evidenceRecords, institutionCatalogue, officialSources, universities, universityResearchReports } from "@/db/schema";
 import { getUniversityProfile, universityProfileSlugs } from "@/data/universities/index";
 
 export const dynamic = "force-dynamic";
@@ -110,11 +110,60 @@ export async function POST(request: Request) {
       return { slug, status: "retry" };
     }
   }));
+  const pendingInstitutions = await db.select({
+    openalexId: institutionCatalogue.openalexId,
+    name: institutionCatalogue.displayName,
+    country: institutionCatalogue.country,
+    homepageUrl: institutionCatalogue.homepageUrl,
+  }).from(institutionCatalogue)
+    .leftJoin(universityResearchReports, eq(institutionCatalogue.openalexId, universityResearchReports.institutionKey))
+    .where(isNull(universityResearchReports.id))
+    .orderBy(asc(institutionCatalogue.displayName))
+    .limit(10);
+  const openAlexResults = await Promise.all(pendingInstitutions.map(async (institution) => {
+    try {
+      if (!/^I\\d+$/.test(institution.openalexId) || !institution.homepageUrl) return { id: institution.openalexId, status: "skipped" };
+      const homepage = new URL(institution.homepageUrl);
+      if (homepage.protocol !== "https:") return { id: institution.openalexId, status: "skipped" };
+      const response = await fetch(homepage, {
+        headers: { Accept: "text/html", "User-Agent": "AdmitOS University Research Bot/1.0 (+https://www.admitos.in)" },
+        cache: "no-store", redirect: "follow", signal: AbortSignal.timeout(8000),
+      });
+      if (!response.ok || !/text\\/html|application\\/xhtml\\+xml/i.test(response.headers.get("content-type") || "")) {
+        throw new Error("Official homepage unavailable or not HTML.");
+      }
+      const finalUrl = new URL(response.url);
+      const originalHost = homepage.hostname.replace(/^www\\./, "");
+      const finalHost = finalUrl.hostname.replace(/^www\\./, "");
+      if (finalHost !== originalHost && !finalHost.endsWith("." + originalHost)) throw new Error("Homepage redirected outside its official domain.");
+      const page = textContent((await response.text()).slice(0, 800_000));
+      if (page.snippet.length < 80) throw new Error("Insufficient homepage evidence.");
+      const report = JSON.stringify({ topic: "overview", title: page.title, snippet: page.snippet, sourceUrl: finalUrl.toString(), verificationStatus: "unverified" });
+      const reportId = "openalex-profile-" + hash(institution.openalexId).slice(0, 40);
+      await db.insert(universityResearchReports).values({
+        id: reportId, institutionKey: institution.openalexId, universityName: institution.name,
+        country: institution.country, website: finalUrl.toString(), report,
+        citations: [{ title: page.title, url: finalUrl.toString() }],
+        searchSuggestions: [], model: "official-source-crawler-v1", generatedAt: new Date(),
+      }).onConflictDoUpdate({ target: universityResearchReports.institutionKey, set: {
+        universityName: institution.name, country: institution.country, website: finalUrl.toString(),
+        report, citations: [{ title: page.title, url: finalUrl.toString() }],
+        model: "official-source-crawler-v1", generatedAt: new Date(), updatedAt: new Date(),
+      }});
+      return { id: institution.openalexId, status: "captured-unverified" };
+    } catch (error) {
+      console.warn("[profile-enrichment-openalex]", institution.openalexId, error);
+      return { id: institution.openalexId, status: "retry" };
+    }
+  }));
   const completed = results.filter((item): item is NonNullable<typeof item> => Boolean(item));
   const captured = completed.filter((item) => item.status === "captured-unverified").length;
   const failed = completed.length - captured;
+  const openAlexCaptured = openAlexResults.filter((item) => item.status === "captured-unverified").length;
+  const openAlexFailed = openAlexResults.filter((item) => item.status === "retry").length;
   return reply({ data: {
     processed: completed.length, captured, failed, results: completed,
+    openAlexProcessed: openAlexResults.length, openAlexCaptured, openAlexFailed,
     evidenceStatus: "unverified until human review",
     sourcePolicy: "official university domains only",
   } });

@@ -22,9 +22,17 @@ function normalizeWords(value: string): string {
   return value.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/&/g, " and ").replace(/[^a-z0-9]+/g, " ").trim();
 }
 
-function matchesUniversity(name: string, title: string, categories: string): boolean {
+function universityAcronym(name: string): string {
+  return normalizeWords(name).split(" ").filter((token) => !["of", "the", "and", "at", "in", "for"].includes(token)).map((token) => token[0]).join("");
+}
+function matchesUniversity(name: string, title: string, categories: string, locationTerms: string): boolean {
   const normalizedName = normalizeWords(name);
   const normalizedTitle = normalizeWords(title);
+  const normalizedCategories = normalizeWords(categories);
+  const acronym = universityAcronym(name);
+  const normalizedLocation = normalizeWords(locationTerms);
+  const titleAndCategories = normalizedTitle + " " + normalizedCategories;
+  if (acronym.length >= 3 && normalizedTitle.split(" ").includes(acronym) && normalizedLocation.split(" ").some((token) => token.length > 2 && titleAndCategories.includes(token))) return true;
   if (normalizedTitle.includes(normalizedName)) return true;
   const tokens = normalizedName.split(" ").filter((token) => !["the", "of", "and", "at", "in", "for", "university", "universities", "college", "colleges", "school", "schools", "institute", "institutes"].includes(token));
   if (!tokens.length) return false;
@@ -55,11 +63,15 @@ export async function GET(request: NextRequest): Promise<Response> {
   const locationTerms = [city, country].filter(Boolean).join(" ");
   if (name.length < 2) return Response.json({ error: "A university name is required." }, { status: 400 });
 
+  const acronym = universityAcronym(name);
+  const fourthQuery = acronym.length >= 3
+    ? [acronym, locationTerms, "campus"].filter(Boolean).join(" ")
+    : [name, locationTerms, "main building"].filter(Boolean).join(" ");
   const queries = [
     name,
     'incategory:"' + name + '"',
     [name, locationTerms, "campus"].filter(Boolean).join(" "),
-    [name, locationTerms, "main building"].filter(Boolean).join(" "),
+    fourthQuery,
   ];
 
   try {
@@ -102,7 +114,7 @@ export async function GET(request: NextRequest): Promise<Response> {
       const categories = plain(metadata.Categories?.value);
       const campusImage = /\b(campus|library|building|hall|auditorium|gate|courtyard|quadrangle|quad|architecture|residence|dormitory|classroom|lecture|museum|student.?centre|student.?center)\b/i.test(title);
       const unrelatedSubject = /\b(drone|rocket|prototype|mantis|jellyfish|insect|cat|dog|bird|bottle|actuator|robot|experiment|equipment|specimen|microscope|animal|food|plant|model\s+rocket|lecture\s+series|conference|event|pictured|portrait|visit|ceremony|workshop|speaker)\b/i.test(title);
-      if (!imageUrl || !sourceUrl || !title || !mime.startsWith("image/") || width < 800 || height < 450 || !licenseName || !credit || seen.has(imageUrl) || !campusImage || unrelatedSubject || !matchesUniversity(name, title, categories)) return [];
+      if (!imageUrl || !sourceUrl || !title || !mime.startsWith("image/") || width < 800 || height < 450 || !licenseName || !credit || seen.has(imageUrl) || !campusImage || unrelatedSubject || !matchesUniversity(name, title, categories, locationTerms)) return [];
       seen.add(imageUrl);
       return [{
         value: imageUrl,

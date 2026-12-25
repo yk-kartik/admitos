@@ -380,6 +380,30 @@ export async function POST(request: Request) {
     }
   });
 
+  const progressRows = await db.execute(sql`
+    SELECT COUNT(*)::int AS total_institutions,
+      COUNT(e.institution_key)::int AS attempted_institutions,
+      COUNT(*) FILTER (WHERE e.status = 'complete')::int AS complete_institutions,
+      COUNT(*) FILTER (WHERE e.status = 'partial')::int AS partial_institutions,
+      COUNT(*) FILTER (WHERE e.status = 'missing-source')::int AS missing_source_institutions,
+      COUNT(*) FILTER (WHERE e.status = 'retry')::int AS retry_institutions,
+      (SELECT COUNT(*)::int FROM institution_course_catalogue_records) AS course_records
+    FROM institution_catalogue i
+    LEFT JOIN institution_profile_enrichment e ON e.institution_key = i.openalex_id
+  `) as unknown as Array<Record<string, number | string>>;
+  const rawProgress = progressRows[0] ?? {};
+  const totalInstitutions = Number(rawProgress.total_institutions ?? 0);
+  const globalProgress = {
+    totalInstitutions,
+    attemptedInstitutions: Number(rawProgress.attempted_institutions ?? 0),
+    completeInstitutions: Number(rawProgress.complete_institutions ?? 0),
+    partialInstitutions: Number(rawProgress.partial_institutions ?? 0),
+    missingSourceInstitutions: Number(rawProgress.missing_source_institutions ?? 0),
+    retryInstitutions: Number(rawProgress.retry_institutions ?? 0),
+    remainingInstitutions: Math.max(0, totalInstitutions - Number(rawProgress.attempted_institutions ?? 0)),
+    courseRecords: Number(rawProgress.course_records ?? 0),
+  };
+  console.info("[profile-enrichment] global batch completed", globalProgress);
   const completed = results.filter((item): item is NonNullable<typeof item> => Boolean(item));
   const captured = completed.filter((item) => item.status === "captured-unverified").length;
   const failed = completed.length - captured;
@@ -389,7 +413,7 @@ export async function POST(request: Request) {
   return reply({ data: {
     processed: completed.length, captured, failed, results: completed,
     openAlexProcessed: openAlexResults.length, openAlexCaptured, openAlexFailed,
-    globalBatchSize: 40, globalCourseRecords, globalTopics: ["overview", "courses", "admissions", "fees", "scholarships", "rankings", "campus"],
+    globalBatchSize: 40, globalCourseRecords, globalProgress, globalTopics: ["overview", "courses", "admissions", "fees", "scholarships", "rankings", "campus"],
     evidenceStatus: "unverified until human review",
     sourcePolicy: "official university domains only",
   } });

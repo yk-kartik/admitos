@@ -16,9 +16,14 @@
       "path": "/api/cron/account-retention",
       "schedule": "0 6 * * *"
     },
-    {
+  ],
+  "schedules": {
+    "university-course-catalogue-sync": {
+      "schedule": "*/15 * * * *",
+      "timezone": "Asia/Kolkata",
       "path": "/api/universities/course-catalogue-sync",
-      "schedule": "30 4 * * *"
+      "requestMethod": "GET",
+      "jitter": 15
     }
-  ]
+  }
 }

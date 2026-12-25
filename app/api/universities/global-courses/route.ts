@@ -5,7 +5,7 @@ export const dynamic = "force-dynamic";
 
 export async function GET(request: Request): Promise<Response> {
   const id = new URL(request.url).searchParams.get("id") ?? "";
-  if (!/^I\\d+$/.test(id)) return Response.json({ error: "A valid OpenAlex institution ID is required." }, { status: 400 });
+  if (!/^I\d+$/.test(id)) return Response.json({ error: "A valid OpenAlex institution ID is required." }, { status: 400 });
   const db = getDatabase();
   if (!db) return Response.json({ data: [] }, { headers: { "Cache-Control": "no-store" } });
   try {

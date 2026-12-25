@@ -107,15 +107,15 @@ async function fetchOfficialPage(url: string, rootHost: string): Promise<{ url: 
 
 function extractCourseCandidates(html: string, baseUrl: string, rootHost: string): GlobalCourseCandidate[] {
   const found = new Map<string, GlobalCourseCandidate>();
-  for (const match of html.matchAll(/<a\\b([^>]*?)>([\\s\\S]*?)<\\/a\\s*>/gi)) {
+  for (const match of html.matchAll(/<a\b([^>]*?)>([\s\S]*?)<\/a\s*>/gi)) {
     try {
-      const href = /\\b(?:href|data-href|data-url)\\s*=\\s*(?:"([^"]+)"|'([^']+)'|([^\\s>]+))/i.exec(match[1]);
+      const href = /\b(?:href|data-href|data-url)\s*=\s*(?:"([^"]+)"|'([^']+)'|([^\s>]+))/i.exec(match[1]);
       const raw = href?.[1] || href?.[2] || href?.[3];
       if (!raw) continue;
       const url = new URL(raw, baseUrl);
       if (url.protocol !== "https:" || !officialHostMatches(url.hostname, rootHost)) continue;
-      if (/\\.(pdf|png|jpe?g|gif|svg|zip|docx?|xlsx?)$/i.test(url.pathname)) continue;
-      const title = match[2].replace(/<[^>]+>/g, " ").replace(/&amp;/g, "&").replace(/&nbsp;/g, " ").replace(/\\s+/g, " ").trim();
+      if (/\.(pdf|png|jpe?g|gif|svg|zip|docx?|xlsx?)$/i.test(url.pathname)) continue;
+      const title = match[2].replace(/<[^>]+>/g, " ").replace(/&amp;/g, "&").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim();
       if (title.length < 4 || title.length > 180 || /^(apply|apply now|admissions?|fees?|funding|scholarships?|contact|about|read more|learn more|view course|course finder|search)$/i.test(title)) continue;
       const combined = title + " " + url.pathname;
       if (!/(course|programme|program|degree|bachelor|master|undergraduate|postgraduate|graduate|major|study|curriculum)/i.test(combined)) continue;
@@ -123,11 +123,11 @@ function extractCourseCandidates(html: string, baseUrl: string, rootHost: string
       const key = url.toString().toLowerCase();
       if (found.has(key)) continue;
       const context = textContent(html.slice(Math.max(0, match.index - 350), Math.min(html.length, match.index + match[0].length + 850))).snippet;
-      const qualification = /\\b(BAEcon|BA|BSc|BEng|MEng|MA|MSc|MSt|PGDip|PGCert|LLB|LLM|PhD|DPhil|MBBS|MBChB|BTech|MTech|MBA|MPhil|MRes|Bachelor|Master|Doctorate)\\b/i.exec(title)?.[0] || null;
-      const duration = /\\b(?:\\d\\s*(?:-|to)\\s*\\d|\\d)\\s*years?\\b/i.exec(context)?.[0] || null;
+      const qualification = /\b(BAEcon|BA|BSc|BEng|MEng|MA|MSc|MSt|PGDip|PGCert|LLB|LLM|PhD|DPhil|MBBS|MBChB|BTech|MTech|MBA|MPhil|MRes|Bachelor|Master|Doctorate)\b/i.exec(title)?.[0] || null;
+      const duration = /\b(?:\d\s*(?:-|to)\s*\d|\d)\s*years?\b/i.exec(context)?.[0] || null;
       const levelText = (title + " " + url.pathname).toLowerCase();
-      const studyLevel = /undergraduate|undergrad|bachelor|\\bbsc\\b|\\bbeng\\b|\\bba\\b|\\bllb\\b|mbbs/.test(levelText) ? "undergraduate"
-        : /postgraduate|postgrad|graduate|master|\\bmsc\\b|\\bmba\\b|\\bmphil\\b|\\bphd\\b|dphil|\\bllm\\b|doctoral/.test(levelText) ? "postgraduate" : "other";
+      const studyLevel = /undergraduate|undergrad|bachelor|\bbsc\b|\bbeng\b|\bba\b|\bllb\b|mbbs/.test(levelText) ? "undergraduate"
+        : /postgraduate|postgrad|graduate|master|\bmsc\b|\bmba\b|\bmphil\b|\bphd\b|dphil|\bllm\b|doctoral/.test(levelText) ? "postgraduate" : "other";
       const description = context.replace(title, "").trim().slice(0, 500) || null;
       found.set(key, { title, url: url.toString(), description, qualification, duration, studyLevel });
       if (found.size >= 120) break;

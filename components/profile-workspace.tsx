@@ -334,7 +334,7 @@ function ProfileDocuments({ disabled }: { disabled: boolean }) {
       <input aria-label="Choose a profile document" type="file" accept=".pdf,.jpg,.jpeg,.png,.docx,application/pdf,image/jpeg,image/png,application/vnd.openxmlformats-officedocument.wordprocessingml.document" disabled={disabled || busy} onChange={(event) => { void upload(event.target.files?.[0]); event.currentTarget.value = ""; }} />
     </label>
     {message && <p role="status" className="profile-state-message">{message}</p>}
-    {documents.length ? <ul className="profile-document-list">{documents.map((file) => <li key={file.id}><span><strong>{file.filename}</strong><small>{(file.sizeBytes / 1024).toFixed(0)} KB · {new Date(file.createdAt).toLocaleDateString()}</small></span><span><a href={"/api/profile/documents?download=" + encodeURIComponent(file.id)}>Download</a><button type="button" disabled={busy} onClick={() => void remove(file.id)}>Delete</button></span></li>)}</ul> : <p className="profile-state-message">No documents uploaded yet.</p>}
+    {documents.length ? <ul className="profile-document-list">{documents.map((file) => <li key={file.id}><span><strong>{file.filename}</strong><small>{(file.sizeBytes / 1024).toFixed(0)} KB · {new Date(file.createdAt).toLocaleDateString()}</small></span><span><a href={"/api/profile/documents?download=" + encodeURIComponent(file.id)}>Download</a><button type="button" disabled={busy} onClick={() => void remove(file.id)}>Delete</button></span></li>)}</ul> : <div className="profile-documents-empty" role="status"><strong>No documents yet</strong><span>Your uploaded PDFs, images and DOCX files will appear here.</span></div>}
   </section>;
 }
 

@@ -117,3 +117,46 @@ html[data-theme="dark"] .app-frame .cycle-card {
 html[data-theme="dark"] .app-frame :is(.directory-results-heading, .data-disclaimer, .record-status) {
   color: var(--muted);
 }
+
+
+/* Dark-mode fixes for directory metadata, icon tiles, badges and compact controls. */
+html[data-theme="dark"] .app-frame .university-card-mark,
+html[data-theme="dark"] .app-frame .profile-section-icon,
+html[data-theme="dark"] .app-frame .pathway-intro-icon,
+html[data-theme="dark"] .app-frame .study-area-list span,
+html[data-theme="dark"] .app-frame .record-status,
+html[data-theme="dark"] .app-frame .profile-large-avatar,
+html[data-theme="dark"] .app-frame .directory-pagination .page-number,
+html[data-theme="dark"] .app-frame .directory-pagination .secondary-button {
+  background: var(--surface-muted) !important;
+  color: var(--ink) !important;
+  border-color: var(--line) !important;
+  box-shadow: none !important;
+}
+html[data-theme="dark"] .app-frame .university-card-mark svg,
+html[data-theme="dark"] .app-frame .profile-section-icon svg,
+html[data-theme="dark"] .app-frame .pathway-intro-icon svg {
+  color: var(--accent) !important;
+}
+html[data-theme="dark"] .app-frame .profile-documents-empty {
+  background: var(--surface-muted);
+  border-color: var(--line);
+  color: var(--ink);
+}
+html[data-theme="dark"] .app-frame .profile-documents-empty span {
+  color: var(--muted);
+}
+html[data-theme="dark"] .app-frame .directory-pagination .page-number-active {
+  background: var(--accent-soft) !important;
+  color: var(--ink) !important;
+  border-color: var(--accent) !important;
+}
+html[data-theme="dark"] .app-frame .university-card-meta,
+html[data-theme="dark"] .app-frame .university-card-meta span,
+html[data-theme="dark"] .app-frame .profile-experience-grid,
+html[data-theme="dark"] .app-frame .profile-experience-grid strong,
+html[data-theme="dark"] .app-frame .profile-experience-grid p,
+html[data-theme="dark"] .app-frame .profile-data-grid dt,
+html[data-theme="dark"] .app-frame .profile-data-grid dd {
+  color: var(--ink);
+}

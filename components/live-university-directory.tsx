@@ -62,7 +62,6 @@ export function LiveUniversityDirectory() {
   const [institutions, setInstitutions] = useState<Institution[]>([]);
   const [total, setTotal] = useState<number | null>(null);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
-  const [hasApiKey, setHasApiKey] = useState(false);
   const [loading, setLoading] = useState(true);
   const [pageCursors, setPageCursors] = useState<string[]>(["*"]);
   const [currentPage, setCurrentPage] = useState(1);
@@ -87,7 +86,6 @@ export function LiveUniversityDirectory() {
       setPageCursors((current) => { const next = current.slice(0, page); if (payload.nextCursor) next[page] = payload.nextCursor; return next; });
       setTotal(typeof payload.total === "number" ? payload.total : null);
       setNextCursor(payload.nextCursor ?? null);
-      setHasApiKey(Boolean(payload.hasApiKey));
     } catch (caught) {
       if (caught instanceof Error && caught.name === "AbortError") return;
       setError(caught instanceof Error ? caught.message : "Could not load universities.");

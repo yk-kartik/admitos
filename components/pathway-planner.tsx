@@ -20,11 +20,11 @@ export function PathwayPlanner({ pathways }: PathwayPlannerProps) {
 
   if (!pathways.length) return (
     <div className="workspace-page pathway-planner">
-      <PageHeading eyebrow="ROUTE PLANNING" title="Pathway Planner" description="Compare common routes into international study and identify what needs confirmation." badge="REVIEWED ROUTES ONLY" />
+      <PageHeading eyebrow="ROUTE PLANNING" title="Pathway Planner" description="Compare common routes into international study and identify what needs confirmation." badge="VERIFIED GUIDANCE" />
       <section className="section-card pathway-empty-state" role="status">
         <span className="profile-section-icon"><Compass size={18} aria-hidden="true" /></span>
-        <h2>Reviewed pathway options are not published yet</h2>
-        <p>We are not showing generic or invented transfer routes as confirmed guidance. Entry routes and credit recognition must be checked against each university's official policy.</p>
+        <h2>Pathway options are being prepared</h2>
+        <p>There are no reviewed route records available to display yet. We will only publish routes after checking the relevant university guidance, rather than showing unverified transfer promises.</p>
         <a className="secondary-button" href="/universities">Explore universities</a>
       </section>
     </div>

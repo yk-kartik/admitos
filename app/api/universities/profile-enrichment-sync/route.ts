@@ -29,7 +29,8 @@ function collect(value: unknown, path = "", out: Map<string, { url: string; topi
   if (typeof row.sourceUrl === "string" && row.sourceUrl.startsWith("https://")) {
     try { const url = new URL(row.sourceUrl).toString(); out.set(url, { url, topic: topic(path) }); } catch { /* ignore invalid */ }
   }
-  for (const [key, child] of Object.entries(row)) if (key !== "sourceUrl") collect(child, path + "." + key, out);
+  const context = path + " " + (typeof row.label === "string" ? row.label : "");
+  for (const [key, child] of Object.entries(row)) if (key !== "sourceUrl") collect(child, context + "." + key, out);
   return out;
 }
 

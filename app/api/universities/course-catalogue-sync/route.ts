@@ -5,7 +5,7 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
 type Level = "undergraduate" | "postgraduate";
-type Entry = { slug: string; name: string; level: Level; url: string; host: string };
+type Entry = { slug: string; name: string; level: Level; url: string; host: string; seedUrls?: string[] };
 type Candidate = { url: string; title: string; description: string | null; qualification: string | null; duration: string | null; courseCode: string | null; entryRequirements: string | null; tuition: string | null; startDate: string | null };
 
 const entries: Entry[] = [
@@ -13,20 +13,20 @@ const entries: Entry[] = [
   { slug: "university-of-cambridge", name: "University of Cambridge", level: "postgraduate", url: "https://www.postgraduate.study.cam.ac.uk/courses", host: "postgraduate.study.cam.ac.uk" },
   { slug: "king-s-college-london", name: "King's College London", level: "undergraduate", url: "https://www.kcl.ac.uk/study/undergraduate/courses", host: "kcl.ac.uk" },
   { slug: "king-s-college-london", name: "King's College London", level: "postgraduate", url: "https://www.kcl.ac.uk/study/postgraduate-taught/courses", host: "kcl.ac.uk" },
-  { slug: "imperial-college-london", name: "Imperial College London", level: "undergraduate", url: "https://www.imperial.ac.uk/study/courses/?courseType=Undergraduate&keywords=", host: "imperial.ac.uk" },
-  { slug: "imperial-college-london", name: "Imperial College London", level: "postgraduate", url: "https://www.imperial.ac.uk/study/courses/?courseType=Postgraduate&keywords=", host: "imperial.ac.uk" },
-  { slug: "university-college-london", name: "University College London", level: "undergraduate", url: "https://www.ucl.ac.uk/study/prospective-students/undergraduate/courses", host: "ucl.ac.uk" },
-  { slug: "university-college-london", name: "University College London", level: "postgraduate", url: "https://www.ucl.ac.uk/study/prospective-students/graduate/courses", host: "ucl.ac.uk" },
+  { slug: "imperial-college-london", name: "Imperial College London", level: "undergraduate", url: "https://www.imperial.ac.uk/study/courses/?courseType=Undergraduate&keywords=", host: "imperial.ac.uk", seedUrls: ["https://www.imperial.ac.uk/robots.txt"] },
+  { slug: "imperial-college-london", name: "Imperial College London", level: "postgraduate", url: "https://www.imperial.ac.uk/study/courses/?courseType=Postgraduate&keywords=", host: "imperial.ac.uk", seedUrls: ["https://www.imperial.ac.uk/robots.txt"] },
+  { slug: "university-college-london", name: "University College London", level: "undergraduate", url: "https://www.ucl.ac.uk/study/prospective-students/undergraduate/courses?page=0", host: "ucl.ac.uk", seedUrls: ["https://www.ucl.ac.uk/robots.txt"] },
+  { slug: "university-college-london", name: "University College London", level: "postgraduate", url: "https://www.ucl.ac.uk/study/prospective-students/graduate/courses?page=0", host: "ucl.ac.uk", seedUrls: ["https://www.ucl.ac.uk/robots.txt"] },
   { slug: "university-of-edinburgh", name: "University of Edinburgh", level: "undergraduate", url: "https://study.ed.ac.uk/programmes/undergraduate-a-z", host: "study.ed.ac.uk" },
   { slug: "university-of-edinburgh", name: "University of Edinburgh", level: "postgraduate", url: "https://study.ed.ac.uk/programmes/postgraduate-taught-a-z", host: "study.ed.ac.uk" },
-  { slug: "university-of-oxford", name: "University of Oxford", level: "undergraduate", url: "https://www.ox.ac.uk/admissions/undergraduate/courses/undergraduate-course-listing-a-z", host: "ox.ac.uk" },
-  { slug: "university-of-oxford", name: "University of Oxford", level: "postgraduate", url: "https://www.ox.ac.uk/admissions/graduate/courses", host: "ox.ac.uk" },
+  { slug: "university-of-oxford", name: "University of Oxford", level: "undergraduate", url: "https://www.ox.ac.uk/admissions/undergraduate/courses/undergraduate-course-listing-a-z", host: "ox.ac.uk", seedUrls: ["https://www.ox.ac.uk/robots.txt"] },
+  { slug: "university-of-oxford", name: "University of Oxford", level: "postgraduate", url: "https://www.ox.ac.uk/admissions/graduate/courses", host: "ox.ac.uk", seedUrls: ["https://www.ox.ac.uk/robots.txt"] },
   { slug: "the-university-of-manchester", name: "University of Manchester", level: "undergraduate", url: "https://www.manchester.ac.uk/study/undergraduate/courses/2027/basic/", host: "manchester.ac.uk" },
   { slug: "the-university-of-manchester", name: "University of Manchester", level: "postgraduate", url: "https://www.manchester.ac.uk/study/masters/courses/list/basic/", host: "manchester.ac.uk" },
   { slug: "london-school-of-economics-and-political-science", name: "London School of Economics", level: "undergraduate", url: "https://www.lse.ac.uk/programmes/search-courses?f.Study+Type%7Ctype=Undergraduate", host: "lse.ac.uk" },
   { slug: "london-school-of-economics-and-political-science", name: "London School of Economics", level: "postgraduate", url: "https://www.lse.ac.uk/programmes/search-courses?f.Study+Type%7Ctype=Graduate+taught", host: "lse.ac.uk" },
-  { slug: "university-of-warwick", name: "University of Warwick", level: "undergraduate", url: "https://warwick.ac.uk/study/undergraduate/courses/", host: "warwick.ac.uk" },
-  { slug: "university-of-warwick", name: "University of Warwick", level: "postgraduate", url: "https://warwick.ac.uk/study/postgraduate/courses/", host: "warwick.ac.uk" },
+  { slug: "university-of-warwick", name: "University of Warwick", level: "undergraduate", url: "https://warwick.ac.uk/study/undergraduate/courses/", host: "warwick.ac.uk", seedUrls: ["https://warwick.ac.uk/robots.txt"] },
+  { slug: "university-of-warwick", name: "University of Warwick", level: "postgraduate", url: "https://warwick.ac.uk/study/postgraduate/courses/", host: "warwick.ac.uk", seedUrls: ["https://warwick.ac.uk/robots.txt"] },
   { slug: "university-of-bristol", name: "University of Bristol", level: "undergraduate", url: "https://www.bristol.ac.uk/study/undergraduate/subjects/", host: "bristol.ac.uk" },
   { slug: "university-of-bristol", name: "University of Bristol", level: "postgraduate", url: "https://www.bristol.ac.uk/study/postgraduate/search/?page=1", host: "bristol.ac.uk" },
 ];
@@ -135,6 +135,17 @@ function isListingUrl(raw: string, entry: Entry): boolean {
 function extractChildUrls(html: string, base: string, entry: Entry): string[] {
   const source = html.replace(/<script\b[\s\S]*?<\/script>/gi, " ").replace(/<style\b[\s\S]*?<\/style>/gi, " ");
   const found = new Set<string>();
+  const sitemapLoc = /<loc>\s*([^<]+?)\s*<\/loc>/gi;
+  let sitemapMatch: RegExpExecArray | null;
+  while ((sitemapMatch = sitemapLoc.exec(html))) {
+    const url = safeUrl(sitemapMatch[1].trim(), base);
+    if (url && (isDetailUrl(url, entry) || isListingUrl(url, entry) || /\.xml(?:\.gz)?(?:\?|$)/i.test(new URL(url).pathname))) found.add(url);
+  }
+  const sitemapLine = /^\s*Sitemap:\s*(https?:\/\/\S+)/gim;
+  while ((sitemapMatch = sitemapLine.exec(html))) {
+    const url = safeUrl(sitemapMatch[1].trim(), base);
+    if (url && /\.xml(?:\.gz)?(?:\?|$)/i.test(new URL(url).pathname)) found.add(url);
+  }
   const re = /<a\b([^>]*?)>/gi;
   let match: RegExpExecArray | null;
   while ((match = re.exec(source))) {
@@ -205,7 +216,7 @@ async function fetchHtml(url: string): Promise<string | null> {
       cache: "no-store",
       signal: AbortSignal.timeout(3000),
     });
-    if (!response.ok || !/text\/html|application\/xhtml\+xml/i.test(response.headers.get("content-type") || "")) return null;
+    if (!response.ok || !/text\/html|application\/xhtml\+xml|text\/plain|application\/xml|text\/xml/i.test(response.headers.get("content-type") || "")) return null;
     return (await response.text()).slice(0, 1_500_000);
   } catch { return null; }
 }
@@ -258,18 +269,18 @@ export async function POST(request: Request) {
     for (const entry of entries) {
       await db.execute(sql`
         INSERT INTO university_course_catalogue_sync (university_slug, university_name, study_level, pending_urls)
-        VALUES (${entry.slug}, ${entry.name}, ${entry.level}, jsonb_build_array(${entry.url}::text))
+        VALUES (${entry.slug}, ${entry.name}, ${entry.level}, ${JSON.stringify([entry.url, ...(entry.seedUrls || [])])}::jsonb)
         ON CONFLICT (university_slug, study_level) DO UPDATE SET
           university_name = EXCLUDED.university_name,
           pending_urls = CASE
             WHEN university_course_catalogue_sync.complete = true
               AND university_course_catalogue_sync.last_synced_at < now() - interval '20 hours'
-              THEN jsonb_build_array(${entry.url}::text)
+              THEN ${JSON.stringify([entry.url, ...(entry.seedUrls || [])])}::jsonb
             WHEN jsonb_array_length(university_course_catalogue_sync.pending_urls) = 0
               AND university_course_catalogue_sync.complete = false
               AND (university_course_catalogue_sync.last_synced_at IS NULL
                 OR university_course_catalogue_sync.last_synced_at < now() - interval '15 minutes')
-              THEN jsonb_build_array(${entry.url}::text)
+              THEN ${JSON.stringify([entry.url, ...(entry.seedUrls || [])])}::jsonb
             ELSE university_course_catalogue_sync.pending_urls
           END,
           visited_urls = CASE
@@ -357,6 +368,7 @@ export async function POST(request: Request) {
             last_synced_at = now(), updated_at = now()
         WHERE university_slug = ${entry.slug} AND study_level = ${entry.level}
       `);
+      console.info("[university-catalogue-sync] source", { university: entry.name, level: entry.level, pages, imported, total: total[0]?.count ?? 0, queued: pending.length });
       run.push({ university: entry.name, level: entry.level, pages, imported, queued: pending.length });
     }
 
@@ -367,7 +379,8 @@ export async function POST(request: Request) {
       ORDER BY university_name, study_level
     `);
     return reply({ data: { source: "official university course catalogues", parserVersion: 9, run, coverage } });
-  } catch {
+  } catch (error) {
+    console.error("[university-catalogue-sync] failed", error);
     return reply({ error: "Catalogue sync failed. Saved crawl progress is preserved for the next run." }, 503);
   }
 }

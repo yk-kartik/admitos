@@ -106,8 +106,8 @@ function isDetailUrl(raw: string, entry: Entry): boolean {
     }
     if (entry.slug === "london-school-of-economics-and-political-science") {
       return entry.level === "undergraduate"
-        ? /\\/study-at-lse\\/undergraduate\\/[^/]+$/i.test(p)
-        : /\\/study-at-lse\\/graduate\\/[^/]+$/i.test(p);
+        ? /\/study-at-lse\/undergraduate\/[^/]+$/i.test(p)
+        : /\/study-at-lse\/graduate\/[^/]+$/i.test(p);
     }
     if (entry.slug === "university-of-warwick") {
       return entry.level === "undergraduate"

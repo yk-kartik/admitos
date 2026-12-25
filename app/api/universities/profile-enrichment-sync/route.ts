@@ -15,10 +15,11 @@ function topic(path: string): Topic {
   const p = path.toLowerCase();
   if (/scholarship|funding|financial support/.test(p)) return "scholarships";
   if (/fee|tuition|cost/.test(p)) return "fees";
+  if (/course|programme|program|degree|academic|catalog/.test(p)) return "courses";
   if (/admission|entry|apply|requirement|prospective|international/.test(p)) return "admissions";
   if (/rank/.test(p)) return "rankings";
   if (/campus|accommodation|student.?life|access|facilit|library|housing|residence/.test(p)) return "campus";
-  if (/course|programme|program|degree|academic|study|faculty|department|catalog/.test(p)) return "courses";
+  if (/undergraduate|postgraduate|graduate|study|faculty|department/.test(p)) return "courses";
   return "overview";
 }
 
@@ -286,7 +287,7 @@ export async function POST(request: Request) {
   const sectionResults = await mapWithConcurrency(pageTasks, 32, async (task) => {
     try {
       const page = await fetchOfficialPage(task.link.url, task.rootHost);
-      return page ? { institutionKey: task.institution.openalex_id, topic: task.link.topic, title: page.title, snippet: page.snippet, sourceUrl: page.url, html: page.html, rootHost: task.rootHost } satisfies CapturedPage & { institutionKey: string; html: string; rootHost: string } : null;
+      return page ? { institutionKey: task.institution.openalex_id, topic: task.link.topic, title: page.title, snippet: page.snippet, sourceUrl: page.url, html: task.link.topic === "courses" ? page.html : "", rootHost: task.rootHost } satisfies CapturedPage & { institutionKey: string; html: string; rootHost: string } : null;
     } catch { return null; }
   });
 
@@ -383,10 +384,11 @@ export async function POST(request: Request) {
   const failed = completed.length - captured;
   const openAlexCaptured = openAlexResults.filter((item) => item.status === "complete" || item.status === "partial").length;
   const openAlexFailed = openAlexResults.filter((item) => item.status === "retry" || item.status === "missing-source").length;
+  const globalCourseRecords = openAlexResults.reduce((total, item) => total + ("courses" in item ? item.courses : 0), 0);
   return reply({ data: {
     processed: completed.length, captured, failed, results: completed,
     openAlexProcessed: openAlexResults.length, openAlexCaptured, openAlexFailed,
-    globalBatchSize: 40, globalTopics: ["overview", "courses", "admissions", "fees", "scholarships", "rankings", "campus"],
+    globalBatchSize: 40, globalCourseRecords, globalTopics: ["overview", "courses", "admissions", "fees", "scholarships", "rankings", "campus"],
     evidenceStatus: "unverified until human review",
     sourcePolicy: "official university domains only",
   } });

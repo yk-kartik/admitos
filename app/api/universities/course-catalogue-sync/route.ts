@@ -16,8 +16,8 @@ const entries: Entry[] = [
   { slug: "king-s-college-london", name: "King's College London", level: "postgraduate", url: "https://www.kcl.ac.uk/study/postgraduate-taught/courses", host: "kcl.ac.uk" },
   { slug: "imperial-college-london", name: "Imperial College London", level: "undergraduate", url: "https://www.imperial.ac.uk/study/courses/?courseType=Undergraduate&keywords=", host: "imperial.ac.uk", seedUrls: ["https://www.imperial.ac.uk/robots.txt"] },
   { slug: "imperial-college-london", name: "Imperial College London", level: "postgraduate", url: "https://www.imperial.ac.uk/study/courses/?courseType=Postgraduate&keywords=", host: "imperial.ac.uk", seedUrls: ["https://www.imperial.ac.uk/robots.txt"] },
-  { slug: "university-college-london", name: "University College London", level: "undergraduate", url: "https://www.ucl.ac.uk/study/prospective-students/undergraduate/courses?page=0", host: "ucl.ac.uk", seedUrls: ["https://www.ucl.ac.uk/robots.txt"] },
-  { slug: "university-college-london", name: "University College London", level: "postgraduate", url: "https://www.ucl.ac.uk/study/prospective-students/graduate/courses?page=0", host: "ucl.ac.uk", seedUrls: ["https://www.ucl.ac.uk/robots.txt"] },
+  { slug: "university-college-london", name: "University College London", level: "undergraduate", url: "https://www.ucl.ac.uk/prospective-students/undergraduate/degrees", host: "ucl.ac.uk", seedUrls: ["https://www.ucl.ac.uk/robots.txt"] },
+  { slug: "university-college-london", name: "University College London", level: "postgraduate", url: "https://www.ucl.ac.uk/prospective-students/graduate/taught-degrees", host: "ucl.ac.uk", seedUrls: ["https://www.ucl.ac.uk/robots.txt"] },
   { slug: "university-of-edinburgh", name: "University of Edinburgh", level: "undergraduate", url: "https://study.ed.ac.uk/programmes/undergraduate-a-z", host: "study.ed.ac.uk" },
   { slug: "university-of-edinburgh", name: "University of Edinburgh", level: "postgraduate", url: "https://study.ed.ac.uk/programmes/postgraduate-taught-a-z", host: "study.ed.ac.uk" },
   { slug: "university-of-oxford", name: "University of Oxford", level: "undergraduate", url: "https://www.ox.ac.uk/admissions/undergraduate/courses/undergraduate-course-listing-a-z", host: "ox.ac.uk", seedUrls: ["https://www.ox.ac.uk/robots.txt"] },
@@ -325,6 +325,27 @@ export async function POST(request: Request) {
       `);
     }
 
+    // Re-seed only when an official catalogue source URL changes. Existing
+    // imported course records are deliberately preserved.
+    for (const entry of entries) {
+      const sourceKey = `source_url:${entry.slug}:${entry.level}`;
+      const saved = await db.execute(sql`SELECT value FROM university_course_catalogue_meta WHERE key = ${sourceKey}`) as unknown as Array<{ value: string }>;
+      if (saved[0]?.value !== entry.url) {
+        await db.execute(sql`
+          INSERT INTO university_course_catalogue_meta (key, value)
+          VALUES (${sourceKey}, ${entry.url})
+          ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value
+        `);
+        await db.execute(sql`
+          UPDATE university_course_catalogue_sync
+          SET pending_urls = ${JSON.stringify([entry.url, ...(entry.seedUrls || [])])}::jsonb,
+              visited_urls = '[]'::jsonb, complete = false,
+              last_synced_at = NULL, updated_at = now()
+          WHERE university_slug = ${entry.slug} AND study_level = ${entry.level}
+        `);
+      }
+    }
+
     const selected = await db.execute(sql`
       SELECT university_slug, university_name, study_level, pending_urls, visited_urls
       FROM university_course_catalogue_sync
@@ -337,7 +358,7 @@ export async function POST(request: Request) {
     }>;
 
     const run: Array<{ university: string; level: Level; pages: number; imported: number; queued: number }> = [];
-    for (const state of selected) {
+    await Promise.all(selected.map(async (state) => {
       const entry = entries.find((item) => item.slug === state.university_slug && item.level === state.study_level);
       if (!entry) continue;
       const pending = [...(state.pending_urls || [])];
@@ -396,7 +417,7 @@ export async function POST(request: Request) {
       `);
       console.info("[university-catalogue-sync] source", { university: entry.name, level: entry.level, pages, imported, total: total[0]?.count ?? 0, queued: pending.length });
       run.push({ university: entry.name, level: entry.level, pages, imported, queued: pending.length });
-    }
+    }));
 
     const coverage = await db.execute(sql`
       SELECT university_slug, study_level, imported_count, pages_processed, complete, last_synced_at,

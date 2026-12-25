@@ -98,7 +98,7 @@ export async function GET(request: NextRequest): Promise<Response> {
       const title = plain(page.title?.replace(/^File:/, ""));
       const categories = plain(metadata.Categories?.value);
       const campusImage = /\b(campus|library|building|hall|auditorium|gate|courtyard|quadrangle|quad|architecture|residence|dormitory|classroom|lecture|museum|student.?centre|student.?center)\b/i.test(title);
-      const unrelatedSubject = /\b(drone|rocket|prototype|mantis|jellyfish|insect|cat|dog|bird|bottle|actuator|robot|experiment|equipment|specimen|microscope|animal|food|plant|model\s+rocket)\b/i.test(title);
+      const unrelatedSubject = /\b(drone|rocket|prototype|mantis|jellyfish|insect|cat|dog|bird|bottle|actuator|robot|experiment|equipment|specimen|microscope|animal|food|plant|model\s+rocket|lecture\s+series|conference|event|pictured|portrait|visit|ceremony|workshop|speaker)\b/i.test(title);
       if (!imageUrl || !sourceUrl || !title || !mime.startsWith("image/") || width < 800 || height < 450 || !licenseName || !credit || seen.has(imageUrl) || !campusImage || unrelatedSubject || !matchesUniversity(name, title, categories)) return [];
       seen.add(imageUrl);
       return [{

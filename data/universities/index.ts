@@ -202,7 +202,7 @@ async function mergeCapturedEvidence(profile: University, slug: string, database
       WHERE u.slug = ${slug} AND e.notes = 'profile-enrichment-crawler-v1'
       ORDER BY e.updated_at DESC
       LIMIT 40
-    \`) as unknown as Array<{ topic: string; evidence_snippet: string; evidence_reference: string | null; source_url: string | null; source_title: string }>;
+    `) as unknown as Array<{ topic: string; evidence_snippet: string; evidence_reference: string | null; source_url: string | null; source_title: string }>;
     const additions = (topic: string) => rows.filter((row) => row.topic === topic).map((row) => ({
       label: "Official-source research · " + row.source_title,
       data: {

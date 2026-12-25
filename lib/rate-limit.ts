@@ -134,14 +134,18 @@ export async function enforceRateLimit(options: EnforceRateLimitOptions): Promis
       const now = new Date();
       const nextReset = new Date(now.getTime() + config.windowSeconds * 1000);
       const bucketKey = hashKey(identifier);
+      const nowIso = now.toISOString();
+      const nextResetIso = nextReset.toISOString();
       const [bucket] = await database.insert(rateLimitBuckets).values({
-        bucketKey, count: 1, resetAt: nextReset,
+        bucketKey,
+        count: 1,
+        resetAt: sql`${nextResetIso}::timestamptz`,
       }).onConflictDoUpdate({
         target: rateLimitBuckets.bucketKey,
         set: {
-          count: sql`CASE WHEN ${rateLimitBuckets.resetAt} <= ${now}::timestamptz THEN 1 ELSE ${rateLimitBuckets.count} + 1 END`,
-          resetAt: sql`CASE WHEN ${rateLimitBuckets.resetAt} <= ${now}::timestamptz THEN ${nextReset}::timestamptz ELSE ${rateLimitBuckets.resetAt} END`,
-          updatedAt: now,
+          count: sql`CASE WHEN ${rateLimitBuckets.resetAt} <= ${nowIso}::timestamptz THEN 1 ELSE ${rateLimitBuckets.count} + 1 END`,
+          resetAt: sql`CASE WHEN ${rateLimitBuckets.resetAt} <= ${nowIso}::timestamptz THEN ${nextResetIso}::timestamptz ELSE ${rateLimitBuckets.resetAt} END`,
+          updatedAt: sql`${nowIso}::timestamptz`,
         },
       }).returning({ count: rateLimitBuckets.count, resetAt: rateLimitBuckets.resetAt });
       if (!bucket) throw new Error("Neon rate-limit upsert returned no row");
@@ -230,13 +234,16 @@ export function getBetterAuthSecondaryStorage() {
       const { sql } = await import("drizzle-orm");
       const now = new Date();
       const expiresAt = new Date(now.getTime() + Math.max(1, Math.floor(ttl)) * 1000);
-      const [row] = await database.insert(authSecondaryStorage).values({ key, value: "1", expiresAt })
-        .onConflictDoUpdate({
+      const nowIso = now.toISOString();
+      const expiresAtIso = expiresAt.toISOString();
+      const [row] = await database.insert(authSecondaryStorage).values({
+        key, value: "1", expiresAt: sql`${expiresAtIso}::timestamptz`,
+      }).onConflictDoUpdate({
           target: authSecondaryStorage.key,
           set: {
-            value: sql`CASE WHEN ${authSecondaryStorage.expiresAt} IS NOT NULL AND ${authSecondaryStorage.expiresAt} <= ${now}::timestamptz THEN '1' ELSE (CAST(${authSecondaryStorage.value} AS integer) + 1)::text END`,
-            expiresAt: sql`CASE WHEN ${authSecondaryStorage.expiresAt} IS NOT NULL AND ${authSecondaryStorage.expiresAt} <= ${now}::timestamptz THEN ${expiresAt}::timestamptz ELSE ${authSecondaryStorage.expiresAt} END`,
-            updatedAt: now,
+            value: sql`CASE WHEN ${authSecondaryStorage.expiresAt} IS NOT NULL AND ${authSecondaryStorage.expiresAt} <= ${nowIso}::timestamptz THEN '1' ELSE (CAST(${authSecondaryStorage.value} AS integer) + 1)::text END`,
+            expiresAt: sql`CASE WHEN ${authSecondaryStorage.expiresAt} IS NOT NULL AND ${authSecondaryStorage.expiresAt} <= ${nowIso}::timestamptz THEN ${expiresAtIso}::timestamptz ELSE ${authSecondaryStorage.expiresAt} END`,
+            updatedAt: sql`${nowIso}::timestamptz`,
           },
         }).returning({ value: authSecondaryStorage.value });
       return Number(row?.value ?? 0);
@@ -250,8 +257,12 @@ export function getBetterAuthSecondaryStorage() {
       const { authSecondaryStorage } = await import("@/db/schema");
       const now = new Date();
       const expiresAt = typeof ttl === "number" && Number.isFinite(ttl) && ttl > 0 ? new Date(now.getTime() + Math.ceil(ttl) * 1000) : null;
-      await database.insert(authSecondaryStorage).values({ key, value, expiresAt })
-        .onConflictDoUpdate({ target: authSecondaryStorage.key, set: { value, expiresAt, updatedAt: now } });
+      const expiresAtValue = expiresAt ? sql`${expiresAt.toISOString()}::timestamptz` : null;
+      await database.insert(authSecondaryStorage).values({ key, value, expiresAt: expiresAtValue })
+        .onConflictDoUpdate({
+          target: authSecondaryStorage.key,
+          set: { value, expiresAt: expiresAtValue, updatedAt: sql`${now.toISOString()}::timestamptz` },
+        });
     }, async () => {
       const expiresAt = typeof ttl === "number" && Number.isFinite(ttl) && ttl > 0 ? Date.now() + Math.ceil(ttl) * 1000 : null;
       localAuthStorage.set(key, { value, expiresAt });

@@ -9,16 +9,6 @@ import { universityResearchReports } from "@/db/schema";
 
 export const dynamic = "force-dynamic";
 
-type GroundingChunk = { web?: { uri?: string; title?: string } };
-type GeminiGroundingResponse = {
-  candidates?: Array<{
-    groundingMetadata?: {
-      groundingChunks?: GroundingChunk[];
-      webSearchQueries?: string[];
-    };
-  }>;
-};
-
 const CACHE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
 function json(data: unknown, status = 200) {
@@ -67,7 +57,7 @@ export async function POST(request: NextRequest): Promise<Response> {
     try {
       const [cached] = await database.select().from(universityResearchReports)
         .where(eq(universityResearchReports.institutionKey, institutionKey)).limit(1);
-      if (cached && Date.now() - cached.generatedAt.getTime() < CACHE_TTL_MS) {
+      if (cached && cached.model === "gemini-helium" && Date.now() - cached.generatedAt.getTime() < CACHE_TTL_MS) {
         return json({
           data: {
             report: cached.report,
@@ -91,9 +81,8 @@ export async function POST(request: NextRequest): Promise<Response> {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) return json({ error: "Google Gemini is not configured. Add GEMINI_API_KEY to the server environment." }, 503);
 
-  const configuredModel = process.env.GEMINI_MODEL?.trim();
-  // Keep the selected model in scope for safe provider-error diagnostics.
-  const model = configuredModel || "gemini-2.5-flash";
+  // Keep the university research feature on the free-tier model until billing is explicitly enabled.
+  const model = "gemini-helium";
 
   try {
     const client = new GoogleGenAI({ apiKey });
@@ -102,29 +91,21 @@ export async function POST(request: NextRequest): Promise<Response> {
       contents: [
         "Research current undergraduate and postgraduate admissions information for " + name + (country ? " in " + country : "") + ".",
         website ? "Treat this as the institution homepage to prioritize: " + website : "",
-        "Use Google Search grounding. Prioritize official university pages and official government pages. Summarize: official admissions and application portal links; available programme/subject catalogue; international applicant requirements; English language requirements; application deadlines/intakes; tuition and living-cost pages; scholarships and financial aid; required documents; and contact details.",
+        "Do not use Google Search grounding or claim to have browsed the web. Use only information already known to the model. Summarize the categories students should check: official admissions and application portal links; available programme/subject catalogue; international applicant requirements; English language requirements; application deadlines/intakes; tuition and living-cost pages; scholarships and financial aid; required documents; and contact details. Clearly mark current facts that cannot be confirmed from model knowledge as unverified, and direct students to the institution website supplied above.",
         "For each item, distinguish confirmed facts from information not found. Include the relevant academic year when shown. Never guess or infer fees, dates, scores, or eligibility. Explicitly say when a fact could not be verified. Do not treat third-party aggregators as official confirmation.",
         "Return a concise, structured report suitable for a student. Do not ask the student to provide credentials or sensitive account data.",
       ].filter(Boolean).join("\n\n"),
       config: {
         temperature: 0.1,
         maxOutputTokens: 1600,
-        tools: [{ googleSearch: {} }],
       },
     });
 
     const report = response.text?.trim();
-    if (!report) return json({ error: "Google Search research returned no answer." }, 502);
-    const grounding = (response as unknown as GeminiGroundingResponse).candidates?.[0]?.groundingMetadata;
-    const citations = [...new Map((grounding?.groundingChunks ?? [])
-      .flatMap((chunk) => {
-        const url = chunk.web?.uri ? safeHttpUrl(chunk.web.uri) : null;
-        return url ? [[url, { title: (chunk.web?.title || url).slice(0, 300), url }] as const] : [];
-      })
-    ).values()].slice(0, 30);
-    const searchSuggestions = (grounding?.webSearchQueries ?? [])
-      .filter((query): query is string => typeof query === "string")
-      .map((query) => query.slice(0, 300)).slice(0, 5);
+    if (!report) return json({ error: "Gemini research returned no answer." }, 502);
+    // No search grounding is used on the free tier, so do not fabricate source citations.
+    const citations: Array<{ title: string; url: string }> = [];
+    const searchSuggestions: string[] = [];
     const generatedAt = new Date();
 
     let persisted = false;

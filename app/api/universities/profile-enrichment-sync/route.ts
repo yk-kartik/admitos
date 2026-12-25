@@ -119,7 +119,7 @@ export async function POST(request: Request) {
     .leftJoin(universityResearchReports, eq(institutionCatalogue.openalexId, universityResearchReports.institutionKey))
     .where(isNull(universityResearchReports.id))
     .orderBy(asc(institutionCatalogue.displayName))
-    .limit(10);
+    .limit(30);
   const openAlexResults = await Promise.all(pendingInstitutions.map(async (institution) => {
     try {
       if (!/^I\d+$/.test(institution.openalexId) || !institution.homepageUrl) return { id: institution.openalexId, status: "skipped" };

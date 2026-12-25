@@ -89,8 +89,8 @@ function isDetailUrl(raw: string, entry: Entry): boolean {
     }
     if (entry.slug === "university-college-london") {
       return entry.level === "undergraduate"
-        ? /\\/prospective-students\\/undergraduate\\/degrees\\/[^/]+$/i.test(p)
-        : /\\/prospective-students\\/graduate\\/taught-degrees\\/[^/]+$/i.test(p);
+        ? /\/prospective-students\/undergraduate\/degrees\/[^/]+$/i.test(p)
+        : /\/prospective-students\/graduate\/taught-degrees\/[^/]+$/i.test(p);
     }
     if (entry.slug === "imperial-college-london") {
       return /\/study\/courses\/(?:undergraduate|postgraduate(?:-taught)?|[^/]+)\/[^/]+$/i.test(p) && !/compare/i.test(p);
@@ -226,7 +226,7 @@ async function fetchHtml(url: string): Promise<string | null> {
       console.warn("[university-catalogue-sync] source fetch rejected", { url, status: response.status });
       return null;
     }
-    if (!/text\\/html|application\\/xhtml\\+xml|text\\/plain|application\\/xml|text\\/xml/i.test(contentType)) {
+    if (!/text\/html|application\/xhtml\+xml|text\/plain|application\/xml|text\/xml/i.test(contentType)) {
       console.warn("[university-catalogue-sync] unsupported source content type", { url, contentType });
       return null;
     }

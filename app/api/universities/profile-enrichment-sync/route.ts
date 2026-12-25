@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
-import { asc, eq, isNull } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { getDatabase } from "@/db/client";
-import { evidenceRecords, institutionCatalogue, officialSources, universities, universityResearchReports } from "@/db/schema";
+import { evidenceRecords, officialSources, universities } from "@/db/schema";
 import { getUniversityProfile, universityProfileSlugs } from "@/data/universities/index";
 
 export const dynamic = "force-dynamic";
@@ -32,6 +32,75 @@ function collect(value: unknown, path = "", out: Map<string, { url: string; topi
   const context = path + " " + (typeof row.label === "string" ? row.label : "");
   for (const [key, child] of Object.entries(row)) if (key !== "sourceUrl") collect(child, context + "." + key, out);
   return out;
+}
+
+
+
+type GlobalInstitution = {
+  openalex_id: string;
+  display_name: string;
+  country: string | null;
+  homepage_url: string | null;
+  attempt_count: number | null;
+};
+
+type CapturedPage = { topic: Topic; title: string; snippet: string; sourceUrl: string };
+
+async function mapWithConcurrency<T, R>(items: T[], limit: number, work: (item: T) => Promise<R>): Promise<R[]> {
+  const results = new Array<R>(items.length);
+  let cursor = 0;
+  const workers = Array.from({ length: Math.min(limit, items.length) }, async () => {
+    while (true) {
+      const index = cursor++;
+      if (index >= items.length) return;
+      results[index] = await work(items[index]);
+    }
+  });
+  await Promise.all(workers);
+  return results;
+}
+
+function officialHostMatches(candidate: string, rootHost: string): boolean {
+  const host = candidate.toLowerCase().replace(/^www\./, "");
+  const root = rootHost.toLowerCase().replace(/^www\./, "");
+  return host === root || host.endsWith("." + root);
+}
+
+function discoverOfficialTopicLinks(html: string, baseUrl: string): Array<{ url: string; topic: Topic }> {
+  const base = new URL(baseUrl);
+  const rootHost = base.hostname.replace(/^www\./, "");
+  const byTopic = new Map<Topic, string>();
+  for (const match of html.matchAll(/<a\b[^>]*href=["']([^"'#]+)["'][^>]*>([\s\S]*?)<\/a>/gi)) {
+    try {
+      const url = new URL(match[1], base);
+      if (url.protocol !== "https:" || !officialHostMatches(url.hostname, rootHost)) continue;
+      if (/\.(pdf|png|jpe?g|gif|svg|zip|docx?|xlsx?)$/i.test(url.pathname)) continue;
+      if (url.pathname === base.pathname && !url.search) continue;
+      const label = match[2].replace(/<[^>]+>/g, " ").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim();
+      const topicValue = topic(url.pathname + " " + label);
+      if (topicValue === "overview" || byTopic.has(topicValue)) continue;
+      url.hash = "";
+      byTopic.set(topicValue, url.toString());
+    } catch { /* ignore malformed or off-site links */ }
+  }
+  const priority: Topic[] = ["courses", "admissions", "fees", "scholarships", "rankings", "campus"];
+  return priority.filter((item) => byTopic.has(item)).slice(0, 5).map((item) => ({ topic: item, url: byTopic.get(item)! }));
+}
+
+async function fetchOfficialPage(url: string, rootHost: string): Promise<{ url: string; html: string; title: string; snippet: string } | null> {
+  const response = await fetch(url, {
+    headers: { Accept: "text/html,application/xhtml+xml", "User-Agent": "AdmitOS University Research Bot/1.0 (+https://www.admitos.in)" },
+    cache: "no-store",
+    redirect: "follow",
+    signal: AbortSignal.timeout(4500),
+  });
+  if (!response.ok || !/text\/html|application\/xhtml\+xml/i.test(response.headers.get("content-type") || "")) return null;
+  const finalUrl = new URL(response.url);
+  if (!officialHostMatches(finalUrl.hostname, rootHost)) return null;
+  const html = (await response.text()).slice(0, 900_000);
+  const page = textContent(html);
+  if (page.snippet.length < 60) return null;
+  return { url: finalUrl.toString(), html, title: page.title, snippet: page.snippet };
 }
 
 function textContent(html: string) {
@@ -110,60 +179,131 @@ export async function POST(request: Request) {
       return { slug, status: "retry" };
     }
   }));
-  const pendingInstitutions = await db.select({
-    openalexId: institutionCatalogue.openalexId,
-    name: institutionCatalogue.displayName,
-    country: institutionCatalogue.country,
-    homepageUrl: institutionCatalogue.homepageUrl,
-  }).from(institutionCatalogue)
-    .leftJoin(universityResearchReports, eq(institutionCatalogue.openalexId, universityResearchReports.institutionKey))
-    .where(isNull(universityResearchReports.id))
-    .orderBy(asc(institutionCatalogue.displayName))
-    .limit(30);
-  const openAlexResults = await Promise.all(pendingInstitutions.map(async (institution) => {
-    try {
-      if (!/^I\d+$/.test(institution.openalexId) || !institution.homepageUrl) return { id: institution.openalexId, status: "skipped" };
-      const homepage = new URL(institution.homepageUrl);
-      if (homepage.protocol !== "https:") return { id: institution.openalexId, status: "skipped" };
-      const response = await fetch(homepage, {
-        headers: { Accept: "text/html", "User-Agent": "AdmitOS University Research Bot/1.0 (+https://www.admitos.in)" },
-        cache: "no-store", redirect: "follow", signal: AbortSignal.timeout(8000),
-      });
-      if (!response.ok || !/text\/html|application\/xhtml\+xml/i.test(response.headers.get("content-type") || "")) {
-        throw new Error("Official homepage unavailable or not HTML.");
-      }
-      const finalUrl = new URL(response.url);
-      const originalHost = homepage.hostname.replace(/^www\./, "");
-      const finalHost = finalUrl.hostname.replace(/^www\./, "");
-      if (finalHost !== originalHost && !finalHost.endsWith("." + originalHost)) throw new Error("Homepage redirected outside its official domain.");
-      const page = textContent((await response.text()).slice(0, 800_000));
-      if (page.snippet.length < 80) throw new Error("Insufficient homepage evidence.");
-      const report = JSON.stringify({ topic: "overview", title: page.title, snippet: page.snippet, sourceUrl: finalUrl.toString(), verificationStatus: "unverified" });
-      const reportId = "openalex-profile-" + hash(institution.openalexId).slice(0, 40);
-      await db.insert(universityResearchReports).values({
-        id: reportId, institutionKey: institution.openalexId, universityName: institution.name,
-        country: institution.country, website: finalUrl.toString(), report,
-        citations: [{ title: page.title, url: finalUrl.toString() }],
-        searchSuggestions: [], model: "official-source-crawler-v1", generatedAt: new Date(),
-      }).onConflictDoUpdate({ target: universityResearchReports.institutionKey, set: {
-        universityName: institution.name, country: institution.country, website: finalUrl.toString(),
-        report, citations: [{ title: page.title, url: finalUrl.toString() }],
-        model: "official-source-crawler-v1", generatedAt: new Date(), updatedAt: new Date(),
-      }});
-      return { id: institution.openalexId, status: "captured-unverified" };
-    } catch (error) {
-      console.warn("[profile-enrichment-openalex]", institution.openalexId, error);
-      return { id: institution.openalexId, status: "retry" };
+
+  await db.execute(sql\`
+    CREATE TABLE IF NOT EXISTS institution_profile_enrichment (
+      institution_key text PRIMARY KEY REFERENCES institution_catalogue(openalex_id) ON DELETE CASCADE,
+      status text NOT NULL DEFAULT 'pending',
+      attempt_count integer NOT NULL DEFAULT 0,
+      next_attempt_at timestamptz,
+      last_attempt_at timestamptz,
+      data jsonb NOT NULL DEFAULT '{}'::jsonb,
+      last_error text,
+      created_at timestamptz NOT NULL DEFAULT now(),
+      updated_at timestamptz NOT NULL DEFAULT now()
+    )
+  \`);
+  await db.execute(sql\`
+    CREATE INDEX IF NOT EXISTS institution_profile_enrichment_queue_idx
+    ON institution_profile_enrichment (status, next_attempt_at, updated_at)
+  \`);
+
+  const pendingInstitutions = await db.execute(sql\`
+    SELECT i.openalex_id, i.display_name, i.country, i.homepage_url,
+      COALESCE(e.attempt_count, 0)::int AS attempt_count
+    FROM institution_catalogue i
+    LEFT JOIN institution_profile_enrichment e ON e.institution_key = i.openalex_id
+    WHERE e.institution_key IS NULL
+      OR (e.status IN ('retry', 'partial', 'missing-source') AND e.next_attempt_at <= now())
+      OR (e.status = 'complete' AND e.updated_at < now() - interval '180 days')
+    ORDER BY e.updated_at NULLS FIRST, i.display_name ASC
+    LIMIT 40
+  \`) as unknown as GlobalInstitution[];
+
+  const homepageResults = await mapWithConcurrency(pendingInstitutions, 16, async (institution) => {
+    const attemptCount = (institution.attempt_count ?? 0) + 1;
+    if (!institution.homepage_url) {
+      return { institution, attemptCount, status: "missing-source" as const, homepage: null, links: [], error: "No official homepage is recorded in the institution catalogue." };
     }
-  }));
+    try {
+      const homepage = new URL(institution.homepage_url);
+      if (homepage.protocol !== "https:") homepage.protocol = "https:";
+      const rootHost = homepage.hostname.replace(/^www\\./, "");
+      const page = await fetchOfficialPage(homepage.toString(), rootHost);
+      if (!page) throw new Error("Official homepage could not be captured or did not contain enough readable content.");
+      const links = discoverOfficialTopicLinks(page.html, page.url);
+      return { institution, attemptCount, status: "captured" as const, homepage: page, links, rootHost, error: null };
+    } catch (error) {
+      return { institution, attemptCount, status: "retry" as const, homepage: null, links: [], error: error instanceof Error ? error.message.slice(0, 500) : "Official homepage fetch failed." };
+    }
+  });
+
+  const pageTasks = homepageResults.flatMap((item) => item.status === "captured"
+    ? item.links.map((link) => ({ institution: item.institution, rootHost: item.rootHost, link }))
+    : []);
+  const sectionResults = await mapWithConcurrency(pageTasks, 28, async (task) => {
+    try {
+      const page = await fetchOfficialPage(task.link.url, task.rootHost);
+      return page ? { institutionKey: task.institution.openalex_id, topic: task.link.topic, title: page.title, snippet: page.snippet, sourceUrl: page.url } satisfies CapturedPage & { institutionKey: string } : null;
+    } catch { return null; }
+  });
+
+  const sectionsByInstitution = new Map<string, CapturedPage[]>();
+  for (const section of sectionResults) {
+    if (!section) continue;
+    const existing = sectionsByInstitution.get(section.institutionKey) ?? [];
+    existing.push({ topic: section.topic, title: section.title, snippet: section.snippet, sourceUrl: section.sourceUrl });
+    sectionsByInstitution.set(section.institutionKey, existing);
+  }
+
+  const openAlexResults = await mapWithConcurrency(homepageResults, 12, async (item) => {
+    const { institution, attemptCount } = item;
+    const now = new Date();
+    if (item.status === "missing-source") {
+      await db.execute(sql\`
+        INSERT INTO institution_profile_enrichment
+          (institution_key, status, attempt_count, next_attempt_at, last_attempt_at, data, last_error, updated_at)
+        VALUES (\${institution.openalex_id}, 'missing-source', \${attemptCount}, now() + interval '90 days', \${now}, '{}'::jsonb, \${item.error}, now())
+        ON CONFLICT (institution_key) DO UPDATE SET status = EXCLUDED.status, attempt_count = EXCLUDED.attempt_count,
+          next_attempt_at = EXCLUDED.next_attempt_at, last_attempt_at = EXCLUDED.last_attempt_at,
+          last_error = EXCLUDED.last_error, updated_at = now()
+      \`);
+      return { id: institution.openalex_id, status: "missing-source" };
+    }
+    if (item.status === "retry" || !item.homepage) {
+      const delayDays = Math.min(30, 2 ** Math.min(attemptCount, 5));
+      await db.execute(sql\`
+        INSERT INTO institution_profile_enrichment
+          (institution_key, status, attempt_count, next_attempt_at, last_attempt_at, data, last_error, updated_at)
+        VALUES (\${institution.openalex_id}, 'retry', \${attemptCount}, now() + (\${delayDays} * interval '1 day'), \${now}, '{}'::jsonb, \${item.error}, now())
+        ON CONFLICT (institution_key) DO UPDATE SET status = EXCLUDED.status, attempt_count = EXCLUDED.attempt_count,
+          next_attempt_at = EXCLUDED.next_attempt_at, last_attempt_at = EXCLUDED.last_attempt_at,
+          last_error = EXCLUDED.last_error, updated_at = now()
+      \`);
+      return { id: institution.openalex_id, status: "retry" };
+    }
+    const sections = sectionsByInstitution.get(institution.openalex_id) ?? [];
+    const payload = {
+      title: item.homepage.title,
+      snippet: item.homepage.snippet,
+      sourceUrl: item.homepage.url,
+      verificationStatus: "unverified",
+      sections,
+    };
+    const status = sections.length >= 2 ? "complete" : "partial";
+    const delayDays = status === "complete" ? 180 : 30;
+    await db.execute(sql\`
+      INSERT INTO institution_profile_enrichment
+        (institution_key, status, attempt_count, next_attempt_at, last_attempt_at, data, last_error, updated_at)
+      VALUES (\${institution.openalex_id}, \${status}, \${attemptCount},
+        now() + (\${delayDays} * interval '1 day'), \${now},
+        \${JSON.stringify(payload)}::jsonb, NULL, now())
+      ON CONFLICT (institution_key) DO UPDATE SET status = EXCLUDED.status, attempt_count = EXCLUDED.attempt_count,
+        next_attempt_at = EXCLUDED.next_attempt_at, last_attempt_at = EXCLUDED.last_attempt_at,
+        data = EXCLUDED.data, last_error = NULL, updated_at = now()
+    \`);
+    return { id: institution.openalex_id, status, sections: sections.length };
+  });
+
   const completed = results.filter((item): item is NonNullable<typeof item> => Boolean(item));
   const captured = completed.filter((item) => item.status === "captured-unverified").length;
   const failed = completed.length - captured;
-  const openAlexCaptured = openAlexResults.filter((item) => item.status === "captured-unverified").length;
-  const openAlexFailed = openAlexResults.filter((item) => item.status === "retry").length;
+  const openAlexCaptured = openAlexResults.filter((item) => item.status === "complete" || item.status === "partial").length;
+  const openAlexFailed = openAlexResults.filter((item) => item.status === "retry" || item.status === "missing-source").length;
   return reply({ data: {
     processed: completed.length, captured, failed, results: completed,
     openAlexProcessed: openAlexResults.length, openAlexCaptured, openAlexFailed,
+    globalBatchSize: 40, globalTopics: ["overview", "courses", "admissions", "fees", "scholarships", "rankings", "campus"],
     evidenceStatus: "unverified until human review",
     sourcePolicy: "official university domains only",
   } });

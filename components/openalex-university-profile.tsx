@@ -11,7 +11,7 @@ type Institution = {
   city: string | null; region: string | null; country: string | null;
   type: string; worksCount: number | null; updatedAt: string | null;
 };
-type ProfileEvidence = { title: string; snippet: string; sourceUrl: string; capturedAt: string; verificationStatus: "unverified" };
+type ProfileEvidence = { title: string; snippet: string; sourceUrl: string; capturedAt: string; verificationStatus: "unverified"; sections?: Array<{ topic: string; title: string; snippet: string; sourceUrl: string }> };
 
 function slugify(value: string) {
   return value.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
@@ -36,6 +36,8 @@ function toProfile(institution: Institution, slug: string, evidence: ProfileEvid
     { label: "OpenAlex record updated", data: toField(institution.updatedAt, source) },
   ];
   if (evidence) facts.push({ label: "Official-source homepage research (unverified)", data: toField(evidence.snippet, evidence.sourceUrl) });
+  const evidenceFacts = (topics: string[]) => (evidence?.sections ?? []).filter((item) => topics.includes(item.topic)).map((item) => ({ label: "Official-source research · " + item.title, data: toField(item.snippet, item.sourceUrl) }));
+  facts.push(...evidenceFacts(["courses"]));
   const officialWebsiteFact: Fact = {
     label: "Official website",
     data: {
@@ -55,10 +57,11 @@ function toProfile(institution: Institution, slug: string, evidence: ProfileEvid
     heroPhoto: emptyPhoto(),
     courses: { photo: emptyPhoto(), items: [] },
     overview: { ...section("overview", "Overview"), facts },
-    admissions: section("admissions", "Admissions", [officialWebsiteFact]),
-    fees: section("fees", "Fees & funding", [officialWebsiteFact]),
-    rankings: section("rankings", "Rankings"),
+    admissions: section("admissions", "Admissions", [officialWebsiteFact, ...evidenceFacts(["admissions"])]),
+    fees: section("fees", "Fees & funding", [officialWebsiteFact, ...evidenceFacts(["fees", "scholarships"])]),
+    rankings: section("rankings", "Rankings", evidenceFacts(["rankings"])),
     campus: section("campus", "Campus", [
+      ...evidenceFacts(["campus"]),
       ...facts.filter((item) => ["Country", "City", "Region"].includes(item.label)),
       officialWebsiteFact,
     ]),

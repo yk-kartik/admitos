@@ -75,7 +75,7 @@ export async function GET(request: NextRequest): Promise<Response> {
       const licenseName = plain(metadata.LicenseShortName?.value);
       const credit = plain(metadata.Artist?.value || metadata.Credit?.value);
       const title = plain(page.title?.replace(/^File:/, ""));
-      if (!imageUrl || !sourceUrl || !title || !mime.startsWith("image/") || width < 1600 || height < 900 || !licenseName || !credit || seen.has(imageUrl)) return [];
+      if (!imageUrl || !sourceUrl || !title || !mime.startsWith("image/") || width < 800 || height < 450 || !licenseName || !credit || seen.has(imageUrl)) return [];
       seen.add(imageUrl);
       return [{
         value: imageUrl,
@@ -93,7 +93,7 @@ export async function GET(request: NextRequest): Promise<Response> {
       return b4k - a4k || b.width - a.width;
     }).slice(0, 12);
 
-    return Response.json({ data: images, source: "Wikimedia Commons", minimumWidth: 1600 }, {
+    return Response.json({ data: images, source: "Wikimedia Commons", minimumWidth: 800 }, {
       headers: { "Cache-Control": "public, s-maxage=86400, stale-while-revalidate=604800" },
     });
   } catch {

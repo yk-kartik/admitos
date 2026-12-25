@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { getDatabase } from "@/db/client";
 import { universityResearchReports } from "@/db/schema";
 
@@ -10,6 +10,25 @@ export async function GET(request: Request): Promise<Response> {
   const db = getDatabase();
   if (!db) return Response.json({ error: "University research data is unavailable." }, { status: 503 });
   try {
+    let globalProfile: { data: { title?: string; snippet?: string; sourceUrl?: string; sections?: Array<{ topic: string; title: string; snippet: string; sourceUrl: string }> }; updated_at: Date | string } | undefined;
+    try {
+      const enriched = await db.execute(sql`
+        SELECT data, updated_at FROM institution_profile_enrichment WHERE institution_key = ${id} LIMIT 1
+      `) as unknown as Array<{ data: { title?: string; snippet?: string; sourceUrl?: string; sections?: Array<{ topic: string; title: string; snippet: string; sourceUrl: string }> }; updated_at: Date | string }>;
+      globalProfile = enriched[0];
+    } catch {
+      // The first scheduled enrichment run creates the queue table; use legacy research evidence until then.
+    }
+    if (globalProfile?.data?.snippet && globalProfile.data.sourceUrl) {
+      return Response.json({ data: {
+        title: globalProfile.data.title ?? "Official university homepage",
+        snippet: globalProfile.data.snippet,
+        sourceUrl: globalProfile.data.sourceUrl,
+        sections: globalProfile.data.sections ?? [],
+        capturedAt: globalProfile.updated_at instanceof Date ? globalProfile.updated_at.toISOString() : String(globalProfile.updated_at),
+        verificationStatus: "unverified",
+      } }, { headers: { "Cache-Control": "no-store" } });
+    }
     const [row] = await db.select({
       report: universityResearchReports.report,
       citations: universityResearchReports.citations,

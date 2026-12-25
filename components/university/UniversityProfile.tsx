@@ -78,15 +78,16 @@ export default function UniversityProfile({ data, onSave, onCompare }: Props) {
   const slides = useRef<(HTMLElement | null)[]>([]);
   const busy = useRef(false);
 
+  const photoCity = data.overview.facts.find((item) => item.label.toLowerCase() === "city")?.data.value;
+  const photoCountry = data.overview.facts.find((item) => item.label.toLowerCase() === "country")?.data.value;
+  const existingPhotoCount = (photoReady(data.heroPhoto) ? 1 : 0) + data.gallery.filter((item) => photoReady(item.photo)).length;
+
   useEffect(() => {
     const name = data.name.value;
-    const existingPhotoCount = (photoReady(data.heroPhoto) ? 1 : 0) + data.gallery.filter((item) => photoReady(item.photo)).length;
     if (!name || existingPhotoCount >= 7) return;
-    const city = data.overview.facts.find((item) => item.label.toLowerCase() === "city")?.data.value;
-    const country = data.overview.facts.find((item) => item.label.toLowerCase() === "country")?.data.value;
     const params = new URLSearchParams({ name });
-    if (city) params.set("city", String(city));
-    if (country) params.set("country", String(country));
+    if (photoCity) params.set("city", String(photoCity));
+    if (photoCountry) params.set("country", String(photoCountry));
     const controller = new AbortController();
     fetch("/api/universities/images?" + params, { signal: controller.signal })
       .then(async (response) => {
@@ -98,7 +99,7 @@ export default function UniversityProfile({ data, onSave, onCompare }: Props) {
         if (caught instanceof Error && caught.name !== "AbortError") setDiscoveredPhotos([]);
       });
     return () => controller.abort();
-  }, [data.slug, data.name.value, data.heroPhoto, data.gallery, data.overview.facts]);
+  }, [data.slug, data.name.value, existingPhotoCount, photoCity, photoCountry]);
 
   const go = useCallback(async (index: number) => {
     if (busy.current || popup || index === current || index < 0 || index >= tabs.length) return;

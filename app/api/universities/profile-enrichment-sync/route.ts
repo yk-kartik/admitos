@@ -1,0 +1,106 @@
+import { createHash } from "node:crypto";
+import { eq } from "drizzle-orm";
+import { getDatabase } from "@/db/client";
+import { evidenceRecords, officialSources, universities } from "@/db/schema";
+import { getUniversityProfile, universityProfileSlugs } from "@/data/universities";
+
+export const dynamic = "force-dynamic";
+export const maxDuration = 60;
+
+type Topic = "overview" | "courses" | "admissions" | "fees" | "scholarships" | "rankings" | "campus";
+const hash = (value: string) => createHash("sha256").update(value).digest("hex");
+const reply = (data: unknown, status = 200) => Response.json(data, { status, headers: { "Cache-Control": "no-store" } });
+
+function topic(path: string): Topic {
+  const p = path.toLowerCase();
+  if (/scholarship|funding|financial support/.test(p)) return "scholarships";
+  if (/fee|tuition|cost/.test(p)) return "fees";
+  if (/admission|entry|apply|requirement/.test(p)) return "admissions";
+  if (/rank/.test(p)) return "rankings";
+  if (/campus|accommodation|student.?life/.test(p)) return "campus";
+  if (/course|programme|program/.test(p)) return "courses";
+  return "overview";
+}
+
+function collect(value: unknown, path = "", out: Map<string, { url: string; topic: Topic }> = new Map()) {
+  if (Array.isArray(value)) { for (const item of value) collect(item, path, out); return out; }
+  if (!value || typeof value !== "object") return out;
+  const row = value as Record<string, unknown>;
+  if (typeof row.sourceUrl === "string" && row.sourceUrl.startsWith("https://")) {
+    try { const url = new URL(row.sourceUrl).toString(); out.set(url, { url, topic: topic(path) }); } catch { /* ignore invalid */ }
+  }
+  for (const [key, child] of Object.entries(row)) if (key !== "sourceUrl") collect(child, path + "." + key, out);
+  return out;
+}
+
+function textContent(html: string) {
+  const strip = (s: string) => s.replace(/<script\b[\s\S]*?<\/script>/gi, " ").replace(/<style\b[\s\S]*?<\/style>/gi, " ").replace(/<[^>]+>/g, " ").replace(/&amp;/g, "&").replace(/&nbsp;/g, " ").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/\s+/g, " ").trim();
+  const title = strip(/<title\b[^>]*>([\s\S]*?)<\/title>/i.exec(html)?.[1] || "") || "Official university information";
+  const desc = strip(/<meta\b[^>]*name=["']description["'][^>]*content=["']([^"']+)["']/i.exec(html)?.[1] || "");
+  const headings = [...html.matchAll(/<h[1-3]\b[^>]*>([\s\S]*?)<\/h[1-3]>/gi)].map(x => strip(x[1])).filter(x => x.length > 3).slice(0, 10);
+  const paragraphs = [...html.matchAll(/<p\b[^>]*>([\s\S]*?)<\/p>/gi)].map(x => strip(x[1])).filter(x => x.length > 70).slice(0, 6);
+  return { title, snippet: [desc, ...headings, ...paragraphs].filter(Boolean).join("\n").slice(0, 4500) };
+}
+
+export async function POST(request: Request) {
+  const secret = process.env.CRON_SECRET;
+  if (!secret) return reply({ error: "CRON_SECRET is not configured." }, 503);
+  if (request.headers.get("authorization") !== `Bearer ${secret}`) return reply({ error: "Unauthorized." }, 401);
+  const db = getDatabase();
+  if (!db) return reply({ error: "Database unavailable." }, 503);
+
+  let captured = 0;
+  let failed = 0;
+  const results: Array<{ slug: string; status: string; url?: string }> = [];
+  for (const slug of universityProfileSlugs) {
+    try {
+      const profile = await getUniversityProfile(slug);
+      if (!profile) continue;
+      const base = profile.website.value;
+      if (!base) continue;
+      const baseHost = new URL(base).hostname.replace(/^www\./, "");
+      const sources = [...collect(profile).values()].filter((item) => {
+        try { const host = new URL(item.url).hostname.replace(/^www\./, ""); return host === baseHost || host.endsWith("." + baseHost); }
+        catch { return false; }
+      });
+      if (!sources.length) continue;
+      const slot = Math.floor(Date.now() / (4 * 60 * 60 * 1000));
+      const selected = sources[slot % sources.length];
+      const response = await fetch(selected.url, { headers: { Accept: "text/html", "User-Agent": "AdmitOS University Research Bot/1.0 (+https://www.admitos.in)" }, cache: "no-store", redirect: "follow", signal: AbortSignal.timeout(9000) });
+      if (!response.ok || !/text\/html|application\/xhtml\+xml/i.test(response.headers.get("content-type") || "")) throw new Error("Official page unavailable or not HTML.");
+      const finalUrl = new URL(response.url);
+      if (finalUrl.hostname !== baseHost && !finalUrl.hostname.endsWith("." + baseHost)) throw new Error("Redirect left official university domain.");
+      const page = textContent((await response.text()).slice(0, 1_200_000));
+      if (page.snippet.length < 80) throw new Error("Insufficient page text.");
+      const [university] = await db.select({ id: universities.id }).from(universities).where(eq(universities.slug, slug)).limit(1);
+      if (!university) throw new Error("University missing from persistent university store.");
+      const sourceId = "profile-src-" + hash(selected.url).slice(0, 40);
+      const evidenceId = "profile-ev-" + hash(slug + "|" + selected.url).slice(0, 40);
+      await db.insert(officialSources).values({
+        sourceId, sourceUrl: selected.url, sourceTitle: page.title.slice(0, 500),
+        sourceType: selected.topic === "scholarships" ? "official-scholarship" : "institutional-page",
+        academicYear: "2027/28", lastVerified: null, evidenceReference: selected.url,
+        verificationStatus: "unverified", notes: "Automated official-source capture; human verification required.",
+      }).onConflictDoUpdate({ target: officialSources.sourceId, set: {
+        sourceTitle: page.title.slice(0, 500), evidenceReference: selected.url,
+        verificationStatus: "unverified", lastVerified: null, updatedAt: new Date(),
+      }});
+      await db.insert(evidenceRecords).values({
+        id: evidenceId, sourceId, universityId: university.id, topic: selected.topic,
+        academicYear: "2027/28", evidenceSnippet: page.snippet, evidenceReference: selected.url,
+        isRequired: null, verificationStatus: "unverified", notes: "profile-enrichment-crawler-v1",
+      }).onConflictDoUpdate({ target: evidenceRecords.id, set: {
+        evidenceSnippet: page.snippet, verificationStatus: "unverified", updatedAt: new Date(),
+      }});
+      captured += 1;
+      results.push({ slug, status: "captured-unverified", url: selected.url });
+    } catch (error) {
+      failed += 1;
+      results.push({ slug, status: "retry", url: undefined });
+      console.warn("[profile-enrichment]", slug, error);
+    }
+  }
+  return reply({ data: { processed: results.length, captured, failed, results, evidenceStatus: "unverified until human review", sourcePolicy: "official university domains only" } });
+}
+
+export function GET(request: Request) { return POST(request); }

@@ -11,6 +11,9 @@ function proxyPolicy(pathname: string, method: string): "auth" | "otp" | "genera
   // Keep an external fail-closed IP guard in front of Better Auth. Better Auth's
   // own counters remain an additional per-endpoint defence, not the only one.
   if (pathname === "/api/auth/sign-in/email" || pathname === "/api/auth/request-password-reset" || pathname === "/api/auth/reset-password") return null;
+  // Session polling is read-only and frequent; keep it on the degraded general bucket
+  // so a temporary rate-limit-store issue cannot make every page appear signed out.
+  if (pathname === "/api/auth/get-session") return "general";
   if (pathname.startsWith("/api/auth/")) {
     return pathname.includes("otp") || pathname.includes("verification") ? "otp" : "auth";
   }

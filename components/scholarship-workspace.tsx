@@ -10,10 +10,9 @@ type ScholarshipWorkspaceProps = {
 };
 
 export function ScholarshipWorkspace({ opportunities }: ScholarshipWorkspaceProps) {
-  const verifiedOpportunities = opportunities.filter((item) => {
-    const candidate = item as ScholarshipOpportunity & { isMock?: boolean; sourceVerified?: boolean };
-    return candidate.isMock !== true && candidate.sourceVerified !== false;
-  });
+  const verifiedOpportunities = opportunities.filter(
+    (item) => item.isMock === false && Boolean(item.sourceUrl) && Boolean(item.lastVerifiedAt),
+  );
   const focusAreas = [...new Set(verifiedOpportunities.flatMap((item) => item.focusAreas))];
 
   return (
@@ -62,6 +61,8 @@ export function ScholarshipWorkspace({ opportunities }: ScholarshipWorkspaceProp
                 <strong>{opportunity.award}</strong>
                 <span className="opportunity-deadline">{opportunity.deadline}</span>
                 <span className="opportunity-destination">{opportunity.eligibleRegions.join(" · ")}</span>
+                <a className="secondary-button" href={opportunity.sourceUrl!} target="_blank" rel="noreferrer">Official source</a>
+                <small>Last checked {opportunity.lastVerifiedAt ? new Date(opportunity.lastVerifiedAt).toLocaleDateString() : "not recorded"}</small>
               </aside>
             </article>
           ))}

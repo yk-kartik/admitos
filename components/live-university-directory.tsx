@@ -214,16 +214,16 @@ export function LiveUniversityDirectory() {
                 {institution.website ? <a href={institution.website} target="_blank" rel="noreferrer" className="secondary-button">Official website <ArrowUpRight size={14} /></a> : null}
                 <button type="button" className="secondary-button" disabled={researchingId === institution.id} onClick={() => void researchInstitution(institution)}>
                   {researchingId === institution.id ? <LoaderCircle size={14} className="spinning" /> : <Sparkles size={14} />}
-                  {researchingId === institution.id ? "Researching…" : "Google AI research"}
+                  {researchingId === institution.id ? "Researching…" : "AdmitOS AI research"}
                 </button>
               </div>
               {researchErrors[institution.id] && <p className="error-message" role="alert">{researchErrors[institution.id]}</p>}
               {researchResults[institution.id] && (
-                <section className="live-research-result" aria-label={`Google-grounded research for ${institution.name}`}>
-                  <div className="live-research-heading"><strong>Google-grounded admissions research</strong><span>{researchResults[institution.id].model}</span></div>
+                <section className="live-research-result" aria-label={`AdmitOS AI research for ${institution.name}`}>
+                  <div className="live-research-heading"><strong>AdmitOS AI research</strong><span>{researchResults[institution.id].model}</span></div>
                   <p>{researchResults[institution.id].report}</p>
                   {researchResults[institution.id].citations.length > 0 && <div className="live-research-sources"><strong>Sources</strong>{researchResults[institution.id].citations.map((citation) => <a key={citation.url} href={citation.url} target="_blank" rel="noreferrer">{citation.title}</a>)}</div>}
-                  {researchResults[institution.id].searchSuggestions.length > 0 && <div className="live-research-suggestions"><strong>Google Search suggestions</strong>{researchResults[institution.id].searchSuggestions.map((suggestion) => <a key={suggestion} href={`https://www.google.com/search?q=${encodeURIComponent(suggestion)}`} target="_blank" rel="noreferrer">{suggestion}</a>)}</div>}
+                  {researchResults[institution.id].searchSuggestions.length > 0 && <div className="live-research-suggestions"><strong>Search suggestions</strong>{researchResults[institution.id].searchSuggestions.map((suggestion) => <a key={suggestion} href={`https://www.google.com/search?q=${encodeURIComponent(suggestion)}`} target="_blank" rel="noreferrer">{suggestion}</a>)}</div>}
                   <small>Generated {new Date(researchResults[institution.id].generatedAt).toLocaleString()}. Confirm critical facts on official sources before applying.</small>
                 </section>
               )}

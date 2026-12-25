@@ -31,6 +31,13 @@
       "path": "/api/universities/sync",
       "requestMethod": "GET",
       "jitter": 15
+    },
+    "university-profile-enrichment": {
+      "schedule": "0 */4 * * *",
+      "timezone": "Asia/Kolkata",
+      "path": "/api/universities/profile-enrichment-sync",
+      "requestMethod": "GET",
+      "jitter": 15
     }
   }
 }

@@ -117,13 +117,14 @@ function extractCourseCandidates(html: string, baseUrl: string, rootHost: string
       if (url.protocol !== "https:" || !officialHostMatches(url.hostname, rootHost)) continue;
       if (/\.(pdf|png|jpe?g|gif|svg|zip|docx?|xlsx?)$/i.test(url.pathname)) continue;
       const title = match[2].replace(/<[^>]+>/g, " ").replace(/&amp;/g, "&").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim();
-      if (title.length < 4 || title.length > 180 || /^(apply|apply now|admissions?|fees?|funding|scholarships?|contact|about|read more|learn more|view course|course finder|search)$/i.test(title)) continue;
+      if (title.length < 4 || title.length > 180 || /^(apply|apply now|admissions?|fees?|funding|scholarships?|contact|about|read more|learn more|view course|course finder|search)$/i.test(title) || /^(?:all\\s+)?(?:undergraduate|postgraduate|graduate|degree|course|program|programme|study)?\\s*(?:courses?|degrees?|programmes?|programs?|catalog(?:ue)?|finder|list|search)$/i.test(title)) continue;
       const combined = title + " " + url.pathname;
       if (!/(course|programme|program|degree|bachelor|master|undergraduate|postgraduate|graduate|major|study|curriculum)/i.test(combined)) continue;
       if (/(admissions?|apply|fees?|funding|scholarships?|student-life|research|staff|contact|about|news|events?)/i.test(url.pathname)) continue;
       const key = url.toString().toLowerCase();
       if (found.has(key)) continue;
-      const context = textContent(html.slice(Math.max(0, match.index - 350), Math.min(html.length, match.index + match[0].length + 850))).snippet;
+      const matchIndex = match.index ?? 0;
+      const context = textContent(html.slice(Math.max(0, matchIndex - 350), Math.min(html.length, matchIndex + match[0].length + 850))).snippet;
       const qualification = /\b(BAEcon|BA|BSc|BEng|MEng|MA|MSc|MSt|PGDip|PGCert|LLB|LLM|PhD|DPhil|MBBS|MBChB|BTech|MTech|MBA|MPhil|MRes|Bachelor|Master|Doctorate)\b/i.exec(title)?.[0] || null;
       const duration = /\b(?:\d\s*(?:-|to)\s*\d|\d)\s*years?\b/i.exec(context)?.[0] || null;
       const levelText = (title + " " + url.pathname).toLowerCase();

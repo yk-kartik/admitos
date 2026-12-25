@@ -33,7 +33,7 @@
       "jitter": 15
     },
     "university-profile-enrichment": {
-      "schedule": "0 */4 * * *",
+      "schedule": "0 */2 * * *",
       "timezone": "Asia/Kolkata",
       "path": "/api/universities/profile-enrichment-sync",
       "requestMethod": "GET",

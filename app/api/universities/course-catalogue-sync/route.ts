@@ -89,8 +89,8 @@ function isDetailUrl(raw: string, entry: Entry): boolean {
     }
     if (entry.slug === "university-college-london") {
       return entry.level === "undergraduate"
-        ? /\/study\/prospective-students\/undergraduate\/courses\/[^/]+$/i.test(p)
-        : /\/study\/prospective-students\/graduate\/courses\/[^/]+$/i.test(p);
+        ? /\\/prospective-students\\/undergraduate\\/degrees\\/[^/]+$/i.test(p)
+        : /\\/prospective-students\\/graduate\\/taught-degrees\\/[^/]+$/i.test(p);
     }
     if (entry.slug === "imperial-college-london") {
       return /\/study\/courses\/(?:undergraduate|postgraduate(?:-taught)?|[^/]+)\/[^/]+$/i.test(p) && !/compare/i.test(p);
@@ -214,13 +214,30 @@ function extractPageMeta(html: string, url: string, entry: Entry): Candidate | n
 async function fetchHtml(url: string): Promise<string | null> {
   try {
     const response = await fetch(url, {
-      headers: { Accept: "text/html,application/xhtml+xml", "User-Agent": "AdmitOS-CatalogueBot/2.0 (+https://admitos.in)" },
+      headers: {
+        Accept: "text/html,application/xhtml+xml,application/xml,text/xml,text/plain;q=0.9,*/*;q=0.1",
+        "User-Agent": "AdmitOS-CatalogueBot/2.0 (+https://admitos.in)",
+      },
       cache: "no-store",
-      signal: AbortSignal.timeout(3000),
+      signal: AbortSignal.timeout(10_000),
     });
-    if (!response.ok || !/text\/html|application\/xhtml\+xml|text\/plain|application\/xml|text\/xml/i.test(response.headers.get("content-type") || "")) return null;
+    const contentType = response.headers.get("content-type") || "";
+    if (!response.ok) {
+      console.warn("[university-catalogue-sync] source fetch rejected", { url, status: response.status });
+      return null;
+    }
+    if (!/text\\/html|application\\/xhtml\\+xml|text\\/plain|application\\/xml|text\\/xml/i.test(contentType)) {
+      console.warn("[university-catalogue-sync] unsupported source content type", { url, contentType });
+      return null;
+    }
     return (await response.text()).slice(0, 1_500_000);
-  } catch { return null; }
+  } catch (error) {
+    console.warn("[university-catalogue-sync] source fetch failed", {
+      url,
+      reason: error instanceof Error ? error.name : "unknown",
+    });
+    return null;
+  }
 }
 
 async function saveCourses(db: NonNullable<ReturnType<typeof getDatabase>>, entry: Entry, courses: Candidate[]) {
@@ -360,7 +377,7 @@ export async function POST(request: Request) {
     const run: Array<{ university: string; level: Level; pages: number; imported: number; queued: number }> = [];
     await Promise.all(selected.map(async (state) => {
       const entry = entries.find((item) => item.slug === state.university_slug && item.level === state.study_level);
-      if (!entry) continue;
+      if (!entry) return;
       const pending = [...(state.pending_urls || [])];
       const visited = new Set(state.visited_urls || []);
       let pages = 0;

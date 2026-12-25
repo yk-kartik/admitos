@@ -51,7 +51,10 @@ export async function POST(request: Request) {
   if (!db) return reply({ error: "Database unavailable." }, 503);
 
   const storedUniversities = await db.select({ slug: universities.slug }).from(universities).limit(5000);
-  const targetSlugs = [...new Set([...universityProfileSlugs, ...storedUniversities.map((row) => row.slug)])];
+  const allSlugs = [...new Set([...universityProfileSlugs, ...storedUniversities.map((row) => row.slug)])];
+  const batchSize = 10;
+  const batchStart = (Math.floor(Date.now() / (4 * 60 * 60 * 1000)) * batchSize) % Math.max(allSlugs.length, 1);
+  const targetSlugs = Array.from({ length: Math.min(batchSize, allSlugs.length) }, (_, index) => allSlugs[(batchStart + index) % allSlugs.length]);
   const results = await Promise.all(targetSlugs.map(async (slug) => {
     try {
       const profile = await getUniversityProfile(slug);
@@ -64,7 +67,7 @@ export async function POST(request: Request) {
           const host = new URL(item.url).hostname.replace(/^www\./, "");
           return host === baseHost || host.endsWith("." + baseHost);
         } catch { return false; }
-      });
+      }).slice(0, 80);
       if (!sources.length) return null;
       const slot = Math.floor(Date.now() / (4 * 60 * 60 * 1000));
       const selected = sources[slot % sources.length];

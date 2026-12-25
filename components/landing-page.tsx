@@ -3,43 +3,41 @@
 import Link from "next/link";
 import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from "react";
 
-const universities = [
-  {
-    name: "Northbridge University",
-    country: "Canada",
-    programs: [["Computer Science", "BSc · 4 yrs"], ["Business Analytics", "MSc · 1 yr"], ["Psychology", "BA · 4 yrs"], ["Data Science", "MSc · 2 yrs"]],
-    feedback: [["Campus is huge but the people are chill.", "Aisha, CS '25"], ["Admin replies fast. Shocking, I know.", "Marco, MSc"], ["Winters are a personality test.", "Priya, BA"]],
-  },
-  {
-    name: "Lakeshore Institute",
-    country: "Germany",
-    programs: [["Mechanical Engineering", "BEng · 3.5 yrs"], ["Robotics", "MSc · 2 yrs"], ["Architecture", "BA · 3 yrs"]],
-    feedback: [["Cheap tuition, big brain energy.", "Jonas, MEng"], ["German paperwork builds character.", "Leila, MSc"], ["Labs are genuinely elite.", "Sam, BEng"]],
-  },
-  {
-    name: "Harbourview College",
-    country: "UK",
-    programs: [["Economics", "BSc · 3 yrs"], ["International Relations", "BA · 3 yrs"], ["Law", "LLB · 3 yrs"], ["Film Studies", "BA · 3 yrs"]],
-    feedback: [["Seminars are small, nowhere to hide.", "Tom, Econ"], ["Society fair is chaos. Love it.", "Zara, IR"], ["Rent is not a joke tho.", "Chen, Law"]],
-  },
-  {
-    name: "Summit State University",
-    country: "USA",
-    programs: [["Biology", "BS · 4 yrs"], ["Public Health", "MPH · 2 yrs"], ["Design", "BFA · 4 yrs"]],
-    feedback: [["Sports games are an entire religion.", "Riley, Bio"], ["Great scholarships if you apply early.", "Nadia, MPH"], ["Dorm food: it's trying its best.", "Ben, Design"]],
-  },
-] as const;
+type DirectoryInstitution = {
+  id: string;
+  name: string;
+  country: string | null;
+  city: string | null;
+};
 
-type Tab = "programs" | "feedback";
+function slugify(value: string) {
+  return value.toLowerCase().normalize("NFKD").replace(/[\\u0300-\\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+}
 
 export function LandingPage() {
   const [menuOpen, setMenuOpen] = useState(false);
-  const [universityIndex, setUniversityIndex] = useState(0);
-  const [tab, setTab] = useState<Tab>("programs");
+  const [universities, setUniversities] = useState<DirectoryInstitution[]>([]);
+  const [directoryLoading, setDirectoryLoading] = useState(true);
   const dropdownRef = useRef<HTMLDivElement>(null);
   const landingRef = useRef<HTMLDivElement>(null);
   const heroRef = useRef<HTMLDivElement>(null);
-  const university = universities[universityIndex];
+
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch("/api/universities/search?limit=10&cursor=*", { cache: "no-store", signal: controller.signal })
+      .then(async (response) => {
+        const payload = await response.json() as { data?: DirectoryInstitution[] };
+        if (!response.ok) throw new Error("University directory unavailable");
+        setUniversities(Array.isArray(payload.data) ? payload.data.slice(0, 4) : []);
+      })
+      .catch((error) => {
+        if (!(error instanceof Error && error.name === "AbortError")) setUniversities([]);
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setDirectoryLoading(false);
+      });
+    return () => controller.abort();
+  }, []);
 
   useEffect(() => {
     function closeDropdown(event: MouseEvent) {
@@ -92,8 +90,6 @@ export function LandingPage() {
 
   const [requestPending, setRequestPending] = useState(false);
   const [requestMessage, setRequestMessage] = useState("");
-  const [feedbackPending, setFeedbackPending] = useState(false);
-  const [feedbackMessage, setFeedbackMessage] = useState("");
 
   async function submitRequest(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -123,35 +119,6 @@ export function LandingPage() {
     }
   }
 
-  async function submitFeedback(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const form = event.currentTarget;
-    const values = new FormData(form);
-    setFeedbackPending(true);
-    setFeedbackMessage("");
-    try {
-      const response = await fetch("/api/community-submissions", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          type: "feedback",
-          universityName: university.name,
-          country: university.country,
-          submitterName: values.get("submitterName"),
-          submitterEmail: values.get("submitterEmail"),
-          feedback: values.get("feedback"),
-        }),
-      });
-      const result = await response.json();
-      if (!response.ok) throw new Error(result.error?.message || "Could not submit feedback.");
-      form.reset();
-      setFeedbackMessage("Thanks! Your feedback has been sent to the AdmitOS team.");
-    } catch (error) {
-      setFeedbackMessage(error instanceof Error ? error.message : "Could not submit feedback. Please try again.");
-    } finally {
-      setFeedbackPending(false);
-    }
-  }
 
   return (
     <div className="landing-page" ref={landingRef}>
@@ -169,7 +136,6 @@ export function LandingPage() {
                 <a href="#request" onClick={() => setMenuOpen(false)}>Can&apos;t find yours?<small>Ask us to add it</small></a>
               </div>
             </div>
-            <a className="landing-nav-link landing-nav-optional" href="#partners">Partners</a>
             <a className="landing-nav-link landing-nav-optional" href="#about">About us</a>
             <Link className="landing-login" href="/sign-in" aria-label="Log in or sign up" title="Log in / Sign up">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7" /></svg>
@@ -207,42 +173,29 @@ export function LandingPage() {
 
         <section id="universities" data-reveal="section">
           <div className="landing-wrap">
-            <h2 data-reveal="heading">Pick your campus</h2>
-            <p className="landing-sub" data-reveal="heading">Tap a university to see its programs, or read what students actually said about it.</p>
-            <div className="landing-explore">
-              <div className="landing-unis" role="group" aria-label="Universities" data-reveal="universities">
+            <h2 data-reveal="heading">Explore universities</h2>
+            <p className="landing-sub" data-reveal="heading">Start with real institution records from the AdmitOS global directory. Open a profile to review the information and available sources.</p>
+            {directoryLoading ? (
+              <p className="landing-muted" role="status">Loading universities…</p>
+            ) : universities.length ? (
+              <div className="landing-unis" role="list" aria-label="Universities from the global directory" data-reveal="universities">
                 {universities.map((item, index) => (
-                  <button className="landing-uni" style={{ "--reveal-index": index } as CSSProperties} key={item.name} type="button" aria-pressed={index === universityIndex} onClick={() => setUniversityIndex(index)}>
-                    {item.name}<small>{item.country}</small>
-                  </button>
+                  <Link
+                    className="landing-uni"
+                    style={{ "--reveal-index": index } as CSSProperties}
+                    key={item.id}
+                    href={`/universities/${slugify(item.name)}?id=${encodeURIComponent(item.id)}`}
+                  >
+                    {item.name}
+                    <small>{[item.city, item.country].filter(Boolean).join(", ") || "Location not listed"}</small>
+                  </Link>
                 ))}
               </div>
-              <div className="landing-panel" aria-live="polite" data-reveal="panel">
-                <h3>{university.name}</h3><span className="landing-muted">{university.country}</span>
-                <div className="landing-tabs" role="tablist">
-                  <button className="landing-tab" type="button" role="tab" aria-selected={tab === "programs"} onClick={() => setTab("programs")}>Programs</button>
-                  <button className="landing-tab" type="button" role="tab" aria-selected={tab === "feedback"} onClick={() => setTab("feedback")}>Feedback</button>
-                </div>
-                {tab === "programs" ? (
-                  <ul className="landing-programs">{university.programs.map(([name, details]) => <li key={name}>{name}<small>{details}</small></li>)}</ul>
-                ) : (
-                  <>
-                    {university.feedback.map(([quote, author]) => <div className="landing-feedback" key={author}><p>{quote}</p><cite>{author}</cite></div>)}
-                    <span className="landing-tag">Sample feedback</span>
-                    <form className="landing-card landing-feedback-form" onSubmit={submitFeedback}>
-                      <h4>Share your experience</h4>
-                      <label htmlFor="landing-feedback-name">Your name (optional)</label>
-                      <input id="landing-feedback-name" name="submitterName" maxLength={120} placeholder="Your name" />
-                      <label htmlFor="landing-feedback-email">Email (optional)</label>
-                      <input id="landing-feedback-email" name="submitterEmail" type="email" maxLength={320} placeholder="you@email.com" />
-                      <label htmlFor="landing-feedback-text">Your feedback</label>
-                      <textarea id="landing-feedback-text" name="feedback" required minLength={10} maxLength={3000} rows={4} placeholder="What should other students know?" />
-                      <button className="landing-btn landing-btn-main" type="submit" disabled={feedbackPending}>{feedbackPending ? "Sending..." : "Send feedback"}</button>
-                      {feedbackMessage && <p className="landing-ok" role="status">{feedbackMessage}</p>}
-                    </form>
-                  </>
-                )}
-              </div>
+            ) : (
+              <p className="landing-muted" role="status">The directory preview is temporarily unavailable. You can still search the full directory.</p>
+            )}
+            <div className="landing-ctas">
+              <Link className="landing-btn landing-btn-main" href="/universities">Explore all universities</Link>
             </div>
           </div>
         </section>
@@ -263,7 +216,7 @@ export function LandingPage() {
           </div>
         </section>
 
-        <section id="partners" data-reveal="section"><div className="landing-wrap"><h2 data-reveal="heading">Partners</h2><p className="landing-sub" data-reveal="heading">Universities, counsellors and student groups who keep the info real.</p><div className="landing-chips" data-reveal="chips"><div>Partner one</div><div>Partner two</div><div>Partner three</div><div>Want to be here?</div></div></div></section>
+
         <section className="landing-about-section" id="about" data-reveal="section"><div className="landing-wrap landing-about"><div data-reveal="heading"><h2>About us</h2></div><div data-reveal="about-copy"><p>AdmitOS is built for students applying to universities abroad. We keep your profile, requirements and deadlines in one place, and we back what we tell you with real evidence instead of vibes.</p><p>AI helps with the wording. You make the calls, always. We never submit anything for you.</p></div></div></section>
       </main>
       <footer className="landing-footer"><div className="landing-wrap">AdmitOS · made with caffeine and mild panic.</div></footer>

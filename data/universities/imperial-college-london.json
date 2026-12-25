@@ -222,7 +222,17 @@
       "licenseName": null,
       "credit": null
     },
-    "facts": []
+    "facts": [
+      {
+        "label": "QS World University Rankings 2027",
+        "data": {
+          "value": "2nd globally",
+          "sourceUrl": "https://www.imperial.ac.uk/study/student-life/reputation/",
+          "verifiedAt": "2026-12-25",
+          "verificationStatus": "verified"
+        }
+      }
+    ]
   },
   "campus": {
     "id": "campus",

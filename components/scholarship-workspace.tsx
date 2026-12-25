@@ -1,7 +1,6 @@
 "use client";
 
-import { CalendarDays, CircleHelp, GraduationCap } from "lucide-react";
-import { useState } from "react";
+import { CircleHelp, GraduationCap } from "lucide-react";
 import type { ScholarshipOpportunity } from "@/types";
 import { PageHeading } from "@/components/ui/page-heading";
 import { PanelHeading } from "@/components/ui/panel-heading";
@@ -11,73 +10,69 @@ type ScholarshipWorkspaceProps = {
 };
 
 export function ScholarshipWorkspace({ opportunities }: ScholarshipWorkspaceProps) {
-  const [focusArea, setFocusArea] = useState("All areas");
-  const focusAreas = [...new Set(opportunities.flatMap((item) => item.focusAreas))];
-  const visibleOpportunities = opportunities.filter(
-    (item) => focusArea === "All areas" || item.focusAreas.includes(focusArea),
-  );
+  const verifiedOpportunities = opportunities.filter((item) => {
+    const candidate = item as ScholarshipOpportunity & { isMock?: boolean; sourceVerified?: boolean };
+    return candidate.isMock !== true && candidate.sourceVerified !== false;
+  });
+  const focusAreas = [...new Set(verifiedOpportunities.flatMap((item) => item.focusAreas))];
 
   return (
     <div className="workspace-page scholarship-workspace">
       <PageHeading
         eyebrow="FUNDING DISCOVERY"
         title="Scholarship shortlist"
-        description="Track potential funding alongside your study plans and application deadlines."
-        badge="MOCK OPPORTUNITIES"
+        description="Explore funding only when its provider, eligibility, deadline, and official source can be checked."
+        badge="SOURCE-VERIFIED LISTINGS"
       />
-
-      <section className="funding-overview" aria-label="Funding overview">
-        <div><span>Sample opportunities</span><strong>{opportunities.length}</strong></div>
-        <div><span>Source verified</span><strong>0</strong></div>
-        <div><span>Next sample deadline</span><strong>Nov 30, 2026</strong></div>
-        <p><CircleHelp size={14} aria-hidden="true" /> All awards and deadlines are illustrative; no official sources are attached.</p>
+      <section className="funding-overview" aria-label="Funding data status">
+        <div><span>Verified opportunities</span><strong>{verifiedOpportunities.length}</strong></div>
+        <div><span>Unverified sample data</span><strong>Hidden</strong></div>
+        <p><CircleHelp size={14} aria-hidden="true" /> AdmitOS does not invent award amounts or deadlines. Check each provider's official page before applying.</p>
       </section>
-
       <div className="scholarship-toolbar">
         <div>
           <PanelHeading eyebrow="OPPORTUNITY CATALOG" title="Explore awards" />
-          <span className="toolbar-caption">{visibleOpportunities.length} sample records</span>
+          <span className="toolbar-caption">{verifiedOpportunities.length} verified records</span>
         </div>
-        <label className="select-control">
+        {focusAreas.length > 0 && <label className="select-control">
           <span>Study area</span>
-          <select value={focusArea} onChange={(event) => setFocusArea(event.target.value)}>
+          <select defaultValue="All areas">
             <option>All areas</option>
             {focusAreas.map((area) => <option key={area}>{area}</option>)}
           </select>
-        </label>
+        </label>}
       </div>
-
-      <div className="scholarship-opportunity-list">
-        {visibleOpportunities.map((opportunity) => (
-          <article className="scholarship-opportunity" key={opportunity.id}>
-            <div className="scholarship-opportunity-main">
-              <div className="scholarship-opportunity-topline">
-                <span className="opportunity-category"><GraduationCap size={13} aria-hidden="true" /> {opportunity.degreeLevels.join(" · ")}</span>
-                <span className="record-status">Mock · unverified</span>
+      {verifiedOpportunities.length ? (
+        <div className="scholarship-opportunity-list">
+          {verifiedOpportunities.map((opportunity) => (
+            <article className="scholarship-opportunity" key={opportunity.id}>
+              <div className="scholarship-opportunity-main">
+                <div className="scholarship-opportunity-topline">
+                  <span className="opportunity-category"><GraduationCap size={13} aria-hidden="true" /> {opportunity.degreeLevels.join(" · ")}</span>
+                  <span className="record-status">Source checked</span>
+                </div>
+                <h2>{opportunity.name}</h2>
+                <span className="opportunity-provider">{opportunity.provider}</span>
+                <p>{opportunity.summary}</p>
+                <div className="study-area-list">{opportunity.focusAreas.map((area) => <span key={area}>{area}</span>)}</div>
+                <div className="eligibility-summary"><strong>Eligibility</strong><ul>{opportunity.eligibility.map((item) => <li key={item}>{item}</li>)}</ul></div>
               </div>
-              <h2>{opportunity.name}</h2>
-              <span className="opportunity-provider">{opportunity.provider}</span>
-              <p>{opportunity.summary}</p>
-              <div className="study-area-list">
-                {opportunity.focusAreas.map((area) => <span key={area}>{area}</span>)}
-              </div>
-              <div className="eligibility-summary">
-                <strong>Eligibility to confirm</strong>
-                <ul>{opportunity.eligibility.map((item) => <li key={item}>{item}</li>)}</ul>
-              </div>
-            </div>
-            <aside className="opportunity-side">
-              <span className="award-label">Illustrative award</span>
-              <strong>{opportunity.award}</strong>
-              <span className="opportunity-deadline"><CalendarDays size={14} aria-hidden="true" /> {opportunity.deadline}</span>
-              <span className="opportunity-destination">{opportunity.eligibleRegions.join(" · ")}</span>
-              <span className="source-unavailable">No verified source</span>
-            </aside>
-          </article>
-        ))}
-      </div>
-
-      <p className="data-disclaimer">Award names, values, deadlines, and eligibility shown here are mock data and are not real scholarship listings.</p>
+              <aside className="opportunity-side">
+                <span className="award-label">Award</span>
+                <strong>{opportunity.award}</strong>
+                <span className="opportunity-deadline">{opportunity.deadline}</span>
+                <span className="opportunity-destination">{opportunity.eligibleRegions.join(" · ")}</span>
+              </aside>
+            </article>
+          ))}
+        </div>
+      ) : (
+        <section className="section-card scholarship-empty-state" role="status">
+          <span className="profile-section-icon"><GraduationCap size={18} aria-hidden="true" /></span>
+          <h2>No source-verified scholarships published yet</h2>
+          <p>There are currently no scholarship records in the verified catalogue. We have hidden sample awards and fictional deadlines rather than risk misleading your applications.</p>
+        </section>
+      )}
     </div>
   );
 }

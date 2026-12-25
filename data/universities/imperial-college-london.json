@@ -7,10 +7,10 @@
     "verificationStatus": "unverified"
   },
   "tagline": {
-    "value": "Official courses, admissions and funding information. Check the linked university sources for the latest programme-specific details.",
+    "value": null,
     "sourceUrl": "https://www.imperial.ac.uk",
-    "verifiedAt": "2026-12-23",
-    "verificationStatus": "verified"
+    "verifiedAt": null,
+    "verificationStatus": "missing-source"
   },
   "website": {
     "value": "https://www.imperial.ac.uk",
@@ -108,26 +108,6 @@
             }
           }
         ]
-      },
-      {
-        "name": "Browse official undergraduate course catalogue",
-        "officialUrl": {
-          "value": "https://www.imperial.ac.uk/study/undergraduate/",
-          "sourceUrl": "https://www.imperial.ac.uk/study/undergraduate/",
-          "verifiedAt": "2026-12-23",
-          "verificationStatus": "verified"
-        },
-        "facts": [
-          {
-            "label": "Course information",
-            "data": {
-              "value": "Use the university's official course finder for current programmes, entry requirements, course structure and availability.",
-              "sourceUrl": "https://www.imperial.ac.uk/study/undergraduate/",
-              "verifiedAt": "2026-12-23",
-              "verificationStatus": "verified"
-            }
-          }
-        ]
       }
     ]
   },
@@ -156,10 +136,10 @@
       {
         "label": "Course catalogue",
         "data": {
-          "value": "Browse current undergraduate programmes.",
+          "value": null,
           "sourceUrl": "https://www.imperial.ac.uk/study/undergraduate/",
-          "verifiedAt": "2026-12-23",
-          "verificationStatus": "verified"
+          "verifiedAt": null,
+          "verificationStatus": "missing-source"
         }
       }
     ]
@@ -180,19 +160,19 @@
       {
         "label": "Application guidance",
         "data": {
-          "value": "Open the official application guidance.",
+          "value": null,
           "sourceUrl": "https://www.imperial.ac.uk/study/help-centre/undergraduate-admissions/how-do-i-apply-for-undergraduate-study.php",
-          "verifiedAt": "2026-12-23",
-          "verificationStatus": "verified"
+          "verifiedAt": null,
+          "verificationStatus": "missing-source"
         }
       },
       {
         "label": "International requirements",
         "data": {
-          "value": "Check country-specific and course-specific entry requirements on the university website.",
+          "value": null,
           "sourceUrl": "https://www.imperial.ac.uk/study/undergraduate/",
-          "verifiedAt": "2026-12-23",
-          "verificationStatus": "verified"
+          "verifiedAt": null,
+          "verificationStatus": "missing-source"
         }
       }
     ]
@@ -213,19 +193,19 @@
       {
         "label": "Tuition fees",
         "data": {
-          "value": "Open the official tuition fee information. Fees vary by course and entry year.",
+          "value": null,
           "sourceUrl": "https://www.imperial.ac.uk/study/fees-and-funding/undergraduate/tuition-fees/",
-          "verifiedAt": "2026-12-23",
-          "verificationStatus": "verified"
+          "verifiedAt": null,
+          "verificationStatus": "missing-source"
         }
       },
       {
         "label": "Scholarships & funding",
         "data": {
-          "value": "Open the university's official funding and scholarship information.",
+          "value": null,
           "sourceUrl": "https://www.imperial.ac.uk/study/apply/undergraduate/offer-holders/fees-and-funding/",
-          "verifiedAt": "2026-12-23",
-          "verificationStatus": "verified"
+          "verifiedAt": null,
+          "verificationStatus": "missing-source"
         }
       }
     ]
@@ -260,10 +240,10 @@
       {
         "label": "University website",
         "data": {
-          "value": "Visit the official university website for campus, accommodation and student-life information.",
+          "value": null,
           "sourceUrl": "https://www.imperial.ac.uk",
-          "verifiedAt": "2026-12-23",
-          "verificationStatus": "verified"
+          "verifiedAt": null,
+          "verificationStatus": "missing-source"
         }
       }
     ]

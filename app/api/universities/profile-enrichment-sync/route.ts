@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { getDatabase } from "@/db/client";
 import { evidenceRecords, officialSources, universities } from "@/db/schema";
-import { getUniversityProfile, universityProfileSlugs } from "@/data/universities";
+import { getUniversityProfile, universityProfileSlugs } from "@/data/universities/index";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;

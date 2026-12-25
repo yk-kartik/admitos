@@ -180,7 +180,7 @@ export async function POST(request: Request) {
     }
   }));
 
-  await db.execute(sql\`
+  await db.execute(sql`
     CREATE TABLE IF NOT EXISTS institution_profile_enrichment (
       institution_key text PRIMARY KEY REFERENCES institution_catalogue(openalex_id) ON DELETE CASCADE,
       status text NOT NULL DEFAULT 'pending',
@@ -192,13 +192,13 @@ export async function POST(request: Request) {
       created_at timestamptz NOT NULL DEFAULT now(),
       updated_at timestamptz NOT NULL DEFAULT now()
     )
-  \`);
-  await db.execute(sql\`
+  `);
+  await db.execute(sql`
     CREATE INDEX IF NOT EXISTS institution_profile_enrichment_queue_idx
     ON institution_profile_enrichment (status, next_attempt_at, updated_at)
-  \`);
+  `);
 
-  const pendingInstitutions = await db.execute(sql\`
+  const pendingInstitutions = await db.execute(sql`
     SELECT i.openalex_id, i.display_name, i.country, i.homepage_url,
       COALESCE(e.attempt_count, 0)::int AS attempt_count
     FROM institution_catalogue i
@@ -208,7 +208,7 @@ export async function POST(request: Request) {
       OR (e.status = 'complete' AND e.updated_at < now() - interval '180 days')
     ORDER BY e.updated_at NULLS FIRST, i.display_name ASC
     LIMIT 40
-  \`) as unknown as GlobalInstitution[];
+  `) as unknown as GlobalInstitution[];
 
   const homepageResults = await mapWithConcurrency(pendingInstitutions, 16, async (institution) => {
     const attemptCount = (institution.attempt_count ?? 0) + 1;
@@ -218,7 +218,7 @@ export async function POST(request: Request) {
     try {
       const homepage = new URL(institution.homepage_url);
       if (homepage.protocol !== "https:") homepage.protocol = "https:";
-      const rootHost = homepage.hostname.replace(/^www\\./, "");
+      const rootHost = homepage.hostname.replace(/^www\./, "");
       const page = await fetchOfficialPage(homepage.toString(), rootHost);
       if (!page) throw new Error("Official homepage could not be captured or did not contain enough readable content.");
       const links = discoverOfficialTopicLinks(page.html, page.url);
@@ -231,7 +231,7 @@ export async function POST(request: Request) {
   const pageTasks = homepageResults.flatMap((item) => item.status === "captured"
     ? item.links.map((link) => ({ institution: item.institution, rootHost: item.rootHost, link }))
     : []);
-  const sectionResults = await mapWithConcurrency(pageTasks, 28, async (task) => {
+  const sectionResults = await mapWithConcurrency(pageTasks, 32, async (task) => {
     try {
       const page = await fetchOfficialPage(task.link.url, task.rootHost);
       return page ? { institutionKey: task.institution.openalex_id, topic: task.link.topic, title: page.title, snippet: page.snippet, sourceUrl: page.url } satisfies CapturedPage & { institutionKey: string } : null;
@@ -250,26 +250,26 @@ export async function POST(request: Request) {
     const { institution, attemptCount } = item;
     const now = new Date();
     if (item.status === "missing-source") {
-      await db.execute(sql\`
+      await db.execute(sql`
         INSERT INTO institution_profile_enrichment
           (institution_key, status, attempt_count, next_attempt_at, last_attempt_at, data, last_error, updated_at)
         VALUES (\${institution.openalex_id}, 'missing-source', \${attemptCount}, now() + interval '90 days', \${now}, '{}'::jsonb, \${item.error}, now())
         ON CONFLICT (institution_key) DO UPDATE SET status = EXCLUDED.status, attempt_count = EXCLUDED.attempt_count,
           next_attempt_at = EXCLUDED.next_attempt_at, last_attempt_at = EXCLUDED.last_attempt_at,
           last_error = EXCLUDED.last_error, updated_at = now()
-      \`);
+      `);
       return { id: institution.openalex_id, status: "missing-source" };
     }
     if (item.status === "retry" || !item.homepage) {
       const delayDays = Math.min(30, 2 ** Math.min(attemptCount, 5));
-      await db.execute(sql\`
+      await db.execute(sql`
         INSERT INTO institution_profile_enrichment
           (institution_key, status, attempt_count, next_attempt_at, last_attempt_at, data, last_error, updated_at)
         VALUES (\${institution.openalex_id}, 'retry', \${attemptCount}, now() + (\${delayDays} * interval '1 day'), \${now}, '{}'::jsonb, \${item.error}, now())
         ON CONFLICT (institution_key) DO UPDATE SET status = EXCLUDED.status, attempt_count = EXCLUDED.attempt_count,
           next_attempt_at = EXCLUDED.next_attempt_at, last_attempt_at = EXCLUDED.last_attempt_at,
           last_error = EXCLUDED.last_error, updated_at = now()
-      \`);
+      `);
       return { id: institution.openalex_id, status: "retry" };
     }
     const sections = sectionsByInstitution.get(institution.openalex_id) ?? [];
@@ -282,7 +282,7 @@ export async function POST(request: Request) {
     };
     const status = sections.length >= 2 ? "complete" : "partial";
     const delayDays = status === "complete" ? 180 : 30;
-    await db.execute(sql\`
+    await db.execute(sql`
       INSERT INTO institution_profile_enrichment
         (institution_key, status, attempt_count, next_attempt_at, last_attempt_at, data, last_error, updated_at)
       VALUES (\${institution.openalex_id}, \${status}, \${attemptCount},
@@ -291,7 +291,7 @@ export async function POST(request: Request) {
       ON CONFLICT (institution_key) DO UPDATE SET status = EXCLUDED.status, attempt_count = EXCLUDED.attempt_count,
         next_attempt_at = EXCLUDED.next_attempt_at, last_attempt_at = EXCLUDED.last_attempt_at,
         data = EXCLUDED.data, last_error = NULL, updated_at = now()
-    \`);
+    `);
     return { id: institution.openalex_id, status, sections: sections.length };
   });
 

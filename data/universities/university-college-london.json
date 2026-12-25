@@ -287,7 +287,17 @@
       "licenseName": null,
       "credit": null
     },
-    "facts": []
+    "facts": [
+      {
+        "label": "QS World University Rankings 2027",
+        "data": {
+          "value": "Joint 8th globally",
+          "sourceUrl": "https://www.ucl.ac.uk/news/2026/jun/ucl-ranked-joint-eighth-qs-world-university-rankings-2027",
+          "verifiedAt": "2026-12-25",
+          "verificationStatus": "verified"
+        }
+      }
+    ]
   },
   "campus": {
     "id": "campus",

@@ -165,7 +165,7 @@ export function LiveUniversityDirectory() {
               <div className="university-card-mark" aria-hidden="true"><Building2 size={20} /></div>
               <div className="university-card-main">
                 <div className="university-card-heading">
-                  <div><span className="university-kind">{safeLabel(institution.type, "Education institution") === "education" ? "Education institution" : safeLabel(institution.type, "Education institution")}</span><h2><a className="live-university-title-link" href={"/universities/" + institution.name.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")} aria-label={`View ${institution.name} profile in AdmitOS`}>{institution.name}</a></h2></div>
+                  <div><span className="university-kind">{safeLabel(institution.type, "Education institution") === "education" ? "Education institution" : safeLabel(institution.type, "Education institution")}</span><h2><a className="live-university-title-link" href={"/universities/" + institution.name.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + "?id=" + encodeURIComponent(institution.id)} aria-label={`View ${institution.name} profile in AdmitOS`}>{institution.name}</a></h2></div>
                   <span className="record-status">INSTITUTION LISTED</span>
                 </div>
                 <div className="university-card-meta">

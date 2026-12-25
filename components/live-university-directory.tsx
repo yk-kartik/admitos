@@ -203,7 +203,7 @@ export function LiveUniversityDirectory() {
                 <div className="university-card-meta">
                   <span className="university-location"><Globe2 size={14} aria-hidden="true" /> {formatLocation(institution)}</span>
                 </div>
-                {typeof institution.worksCount === "number" && Number.isFinite(institution.worksCount) && <div className="university-research-count">{institution.worksCount.toLocaleString()} research works indexed</div>}
+                {typeof institution.worksCount === "number" && Number.isFinite(institution.worksCount) && <div className="university-research-count">{institution.worksCount.toLocaleString()} research publications indexed</div>}
                 <div className="study-area-list">
                   {typeof institution.countryCode === "string" && institution.countryCode.trim() && <span>{institution.countryCode.trim()}</span>}
                   {institution.ror && <span>ROR linked</span>}

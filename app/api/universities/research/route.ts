@@ -93,7 +93,9 @@ export async function POST(request: NextRequest): Promise<Response> {
 
   try {
     const client = new GoogleGenAI({ apiKey });
-    const model = process.env.GEMINI_MODEL || "gemini-2.5-flash";
+    const configuredModel = process.env.GEMINI_MODEL?.trim();
+    // Gemini 2.5 API access was retired for new projects; use the supported 3.8 Flash model.
+    const model = !configuredModel || configuredModel.startsWith("gemini-2.5-") ? "gemini-3.8-flash" : configuredModel;
     const response = await client.models.generateContent({
       model,
       contents: [
@@ -170,7 +172,21 @@ export async function POST(request: NextRequest): Promise<Response> {
         persisted,
       },
     });
-  } catch {
-    return json({ error: "Google-grounded university research is temporarily unavailable." }, 502);
+  } catch (error) {
+    const candidate = error && typeof error === "object" ? error as { name?: unknown; message?: unknown; status?: unknown; code?: unknown } : {};
+    const errorName = typeof candidate.name === "string" ? candidate.name.slice(0, 100) : "UnknownError";
+    const errorMessage = typeof candidate.message === "string"
+      ? candidate.message.replace(/AIza[0-9A-Za-z_-]{20,}/g, "[redacted]").slice(0, 500)
+      : "No provider message";
+    const status = typeof candidate.status === "number" ? candidate.status : undefined;
+    const code = typeof candidate.code === "string" ? candidate.code.slice(0, 80) : undefined;
+    console.error("[university-research] Gemini request failed", { model, errorName, status, code, message: errorMessage });
+    if (status === 429) {
+      return json({ error: "Google AI research has reached its current usage limit. Please try again later." }, 429);
+    }
+    if (status === 401 || status === 403) {
+      return json({ error: "Google AI research is not authorised. The service configuration needs attention." }, 503);
+    }
+    return json({ error: "Google AI research could not complete this request. Please try again shortly." }, 502);
   }
 }

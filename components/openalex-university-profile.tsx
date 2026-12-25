@@ -64,7 +64,7 @@ function toProfile(institution: Institution, slug: string): University {
   };
 }
 
-export function OpenAlexUniversityProfile({ slug }: { slug: string }) {
+export function OpenAlexUniversityProfile({ slug, institutionId }: { slug: string; institutionId?: string | null }) {
   const [institution, setInstitution] = useState<Institution | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -74,7 +74,10 @@ export function OpenAlexUniversityProfile({ slug }: { slug: string }) {
     async function load() {
       try {
         const query = slug.replace(/-/g, " ");
-        const response = await fetch("/api/universities/search?" + new URLSearchParams({ q: query, limit: "100", cursor: "*" }), { cache: "no-store", signal: controller.signal });
+        const params = institutionId
+          ? new URLSearchParams({ id: institutionId })
+          : new URLSearchParams({ q: query, limit: "100", cursor: "*" });
+        const response = await fetch("/api/universities/search?" + params.toString(), { cache: "no-store", signal: controller.signal });
         const payload = await response.json() as { data?: Institution[]; error?: string };
         if (!response.ok) throw new Error(payload.error ?? "University directory is unavailable.");
         const match = (payload.data ?? []).find((item) => slugify(item.name) === slug);
@@ -89,7 +92,7 @@ export function OpenAlexUniversityProfile({ slug }: { slug: string }) {
     }
     void load();
     return () => controller.abort();
-  }, [slug]);
+  }, [slug, institutionId]);
 
   if (loading) return <main className="workspace-page university-detail"><div className="empty-state" role="status">Loading university profile…</div></main>;
   if (error || !institution) return <main className="workspace-page university-detail">

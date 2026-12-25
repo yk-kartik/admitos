@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { sql } from "drizzle-orm";
 import { getDatabase } from "@/db/client";
 
@@ -249,7 +250,26 @@ export async function POST(request: Request) {
   const db = getDatabase();
   if (!db) return reply({ error: "Persistent database is not configured." }, 503);
 
+  const lockToken = randomUUID();
+  let lockAcquired = false;
+
   try {
+    await db.execute(sql`CREATE TABLE IF NOT EXISTS university_course_catalogue_lock (
+      id integer PRIMARY KEY,
+      token text NOT NULL,
+      lease_until timestamptz NOT NULL
+    )`);
+    const lockRows = await db.execute(sql`
+      INSERT INTO university_course_catalogue_lock (id, token, lease_until)
+      VALUES (1, ${lockToken}, now() + interval '3 minutes')
+      ON CONFLICT (id) DO UPDATE
+      SET token = EXCLUDED.token, lease_until = EXCLUDED.lease_until
+      WHERE university_course_catalogue_lock.lease_until < now()
+      RETURNING id
+    `) as unknown as Array<{ id: number }>;
+    if (!lockRows.length) return reply({ skipped: true, reason: "another catalogue sync is already running" }, 202);
+    lockAcquired = true;
+
     await db.execute(sql`CREATE TABLE IF NOT EXISTS university_course_catalogue_meta (key text PRIMARY KEY, value text NOT NULL, created_at timestamptz NOT NULL DEFAULT now())`);
     await db.execute(sql`
       WITH bumped AS (
@@ -382,6 +402,14 @@ export async function POST(request: Request) {
   } catch (error) {
     console.error("[university-catalogue-sync] failed", error);
     return reply({ error: "Catalogue sync failed. Saved crawl progress is preserved for the next run." }, 503);
+  } finally {
+    if (lockAcquired) {
+      try {
+        await db.execute(sql`DELETE FROM university_course_catalogue_lock WHERE id = 1 AND token = ${lockToken}`);
+      } catch (releaseError) {
+        console.error("[university-catalogue-sync] lock release failed", releaseError);
+      }
+    }
   }
 }
 

@@ -79,8 +79,8 @@ export async function GET(request: NextRequest): Promise<Response> {
       const licenseName = plain(metadata.LicenseShortName?.value);
       const credit = plain(metadata.Artist?.value || metadata.Credit?.value);
       const title = plain(page.title?.replace(/^File:/, ""));
-      const campusImage = /\\b(campus|university|college|school|faculty|library|building|hall|auditorium|gate|courtyard|quadrangle|quad|architecture|residence|dormitory|classroom|lecture|museum|student.?centre|student.?center)\\b/i.test(title);
-      const unrelatedSubject = /\\b(drone|rocket|prototype|mantis|jellyfish|insect|bottle|actuator|robot|experiment|equipment|specimen|microscope|animal|food|plant|model\\s+rocket)\\b/i.test(title);
+      const campusImage = /\b(campus|university|college|school|faculty|library|building|hall|auditorium|gate|courtyard|quadrangle|quad|architecture|residence|dormitory|classroom|lecture|museum|student.?centre|student.?center)\b/i.test(title);
+      const unrelatedSubject = /\b(drone|rocket|prototype|mantis|jellyfish|insect|bottle|actuator|robot|experiment|equipment|specimen|microscope|animal|food|plant|model\s+rocket)\b/i.test(title);
       if (!imageUrl || !sourceUrl || !title || !mime.startsWith("image/") || width < 800 || height < 450 || !licenseName || !credit || seen.has(imageUrl) || !campusImage || unrelatedSubject) return [];
       seen.add(imageUrl);
       return [{

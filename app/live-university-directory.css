@@ -17,3 +17,78 @@
 .catalogue-sync-track{height:7px;overflow:hidden;border-radius:999px;background:var(--line)}
 .catalogue-sync-track span{display:block;height:100%;border-radius:inherit;background:var(--accent,#28744f);transition:width .2s ease}
 .catalogue-sync-status small{line-height:1.5}
+
+
+.directory-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 24px 0 12px;
+}
+.directory-pagination .page-number {
+  min-width: 38px;
+  min-height: 38px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.directory-pagination .page-number-active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  font-weight: 700;
+}
+.directory-pagination button:disabled {
+  cursor: not-allowed;
+  opacity: .45;
+}
+.profile-documents-empty {
+  display: grid;
+  gap: 5px;
+  margin-top: 14px;
+  padding: 15px 16px;
+  border: 1px dashed var(--line);
+  border-radius: 11px;
+  background: var(--surface-muted);
+}
+.profile-documents-empty strong { font-size: 13px; }
+.profile-documents-empty span { color: var(--muted); font-size: 12px; line-height: 1.5; }
+.profile-data-grid > div {
+  display: grid;
+  min-width: 0;
+  gap: 6px;
+  align-content: start;
+}
+.profile-data-grid dt {
+  line-height: 1.4;
+}
+.profile-data-grid dt::after { content: ":"; }
+.profile-data-grid dd {
+  display: block;
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+}
+.profile-experience-grid > div {
+  display: grid;
+  min-width: 0;
+  gap: 7px;
+  align-content: start;
+}
+.profile-experience-grid > div > strong { line-height: 1.4; }
+.profile-experience-grid > div > p,
+.profile-experience-grid > div > span { margin: 0; line-height: 1.5; overflow-wrap: anywhere; }
+.profile-document-upload { gap: 6px; padding: 14px 16px; }
+.profile-document-upload > span { line-height: 1.4; }
+.profile-document-upload > small { line-height: 1.5; }
+@media (max-width: 560px) {
+  .directory-pagination { gap: 6px; }
+  .directory-pagination .page-number { min-width: 34px; min-height: 36px; }
+}

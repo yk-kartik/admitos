@@ -104,11 +104,17 @@ export function OpenAlexUniversityProfile({ slug, institutionId }: { slug: strin
         setInstitution(match);
         void fetch("/api/universities/global-courses?id=" + encodeURIComponent(match.id), { cache: "no-store", signal: controller.signal })
           .then(async (courseResponse) => courseResponse.ok ? await courseResponse.json() as { data?: GlobalCourse[] } : null)
-          .then((coursePayload) => setGlobalCourses(Array.isArray(coursePayload?.data) ? coursePayload.data : []))
-          .catch(() => setGlobalCourses([]));
+          .then((coursePayload) => {
+            if (!controller.signal.aborted) setGlobalCourses(Array.isArray(coursePayload?.data) ? coursePayload.data : []);
+          })
+          .catch((caught) => {
+            if (!controller.signal.aborted && !(caught instanceof Error && caught.name === "AbortError")) setGlobalCourses([]);
+          });
         void fetch("/api/universities/profile-evidence?id=" + encodeURIComponent(match.id), { cache: "no-store", signal: controller.signal })
           .then(async (evidenceResponse) => evidenceResponse.ok ? await evidenceResponse.json() as { data?: ProfileEvidence | null } : null)
-          .then((evidencePayload) => setEvidence(evidencePayload?.data ?? null))
+          .then((evidencePayload) => {
+            if (!controller.signal.aborted) setEvidence(evidencePayload?.data ?? null);
+          })
           .catch(() => undefined);
       } catch (caught) {
         if (caught instanceof Error && caught.name === "AbortError") return;

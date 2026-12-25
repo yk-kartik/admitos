@@ -199,8 +199,9 @@ function extractPageMeta(html: string, url: string, entry: Entry): Candidate | n
   const description = decode(/<meta\b[^>]*name=["']description["'][^>]*content=["']([^"']+)["']/i.exec(html)?.[1] || "");
   const qualification = qualificationRe.exec(title)?.[0] || qualificationRe.exec(text)?.[0] || null;
   const duration = durationRe.exec(text)?.[0] || null;
-  const hasCourseSignals = Boolean(qualification || duration || /\b(UCAS code|course overview|programme overview|degree programme|course details|study mode|entry requirements|course length|duration)\b/i.test(text));
-  if (!hasCourseSignals) return null;
+  // The URL has already passed a university-specific course-detail path check.
+  // Do not discard valid course pages merely because a university omits the
+  // particular English-language signals understood by this lightweight parser.
   const courseCode = /\b(?:UCAS code|course code)\s*:?\s*([A-Z0-9-]{3,14})/i.exec(text)?.[1] || null;
   const requirementHtml = /<h[1-6]\b[^>]*>\s*Entry requirements\s*<\/h[1-6]>([\s\S]{0,6000}?)(?=<h[1-6]\b|$)/i.exec(html)?.[1] || "";
   const entryRequirements = clean(requirementHtml).slice(0, 900) || /(?:typical offer|entry requirements)\s*[:：]?\s*([^.!?]{12,500})/i.exec(text)?.[1]?.trim() || null;
@@ -347,10 +348,15 @@ export async function POST(request: Request) {
       for (let page = 0; page < 2 && pending.length; page += 1) {
         const url = pending.shift();
         if (!url || visited.has(url)) continue;
-        visited.add(url);
         const html = await fetchHtml(url);
         pages += 1;
-        if (!html) continue;
+        if (!html) {
+          // Keep temporarily unavailable official pages in the crawl queue.
+          // Marking them visited before a successful fetch silently lost data.
+          pending.push(url);
+          break;
+        }
+        visited.add(url);
 
         const childUrls = extractChildUrls(html, entry.url, entry);
         for (const childUrl of childUrls) {

@@ -269,7 +269,26 @@
       "licenseName": null,
       "credit": null
     },
-    "facts": []
+    "facts": [
+      {
+        "label": "QS World University Rankings 2027",
+        "data": {
+          "value": "68th globally",
+          "sourceUrl": "https://warwick.ac.uk/about/reputation/",
+          "verifiedAt": "2026-12-25",
+          "verificationStatus": "verified"
+        }
+      },
+      {
+        "label": "Times Higher Education World University Rankings 2027",
+        "data": {
+          "value": "113th globally",
+          "sourceUrl": "https://warwick.ac.uk/about/reputation/",
+          "verifiedAt": "2026-12-25",
+          "verificationStatus": "verified"
+        }
+      }
+    ]
   },
   "campus": {
     "id": "campus",

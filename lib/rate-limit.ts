@@ -132,17 +132,15 @@ export async function enforceRateLimit(options: EnforceRateLimitOptions): Promis
     let reset = resetFallback;
     for (const identifier of identifiers) {
       const now = new Date();
-      const nowIso = now.toISOString();
       const nextReset = new Date(now.getTime() + config.windowSeconds * 1000);
-      const nextResetIso = nextReset.toISOString();
       const bucketKey = hashKey(identifier);
       const [bucket] = await database.insert(rateLimitBuckets).values({
         bucketKey, count: 1, resetAt: nextReset,
       }).onConflictDoUpdate({
         target: rateLimitBuckets.bucketKey,
         set: {
-          count: sql`CASE WHEN ${rateLimitBuckets.resetAt} <= ${nowIso} THEN 1 ELSE ${rateLimitBuckets.count} + 1 END`,
-          resetAt: sql`CASE WHEN ${rateLimitBuckets.resetAt} <= ${nowIso} THEN ${nextResetIso} ELSE ${rateLimitBuckets.resetAt} END`,
+          count: sql`CASE WHEN ${rateLimitBuckets.resetAt} <= ${now}::timestamptz THEN 1 ELSE ${rateLimitBuckets.count} + 1 END`,
+          resetAt: sql`CASE WHEN ${rateLimitBuckets.resetAt} <= ${now}::timestamptz THEN ${nextReset}::timestamptz ELSE ${rateLimitBuckets.resetAt} END`,
           updatedAt: now,
         },
       }).returning({ count: rateLimitBuckets.count, resetAt: rateLimitBuckets.resetAt });
@@ -155,7 +153,15 @@ export async function enforceRateLimit(options: EnforceRateLimitOptions): Promis
     }
     return { allowed: true, remaining, reset, limit: config.max };
   } catch (error) {
-    console.warn("Neon rate limiter unavailable", { policy, reason: error instanceof Error ? error.message : "unknown" });
+    const cause = error && typeof error === "object" ? (error as { cause?: unknown }).cause : undefined;
+    const dbError = cause && typeof cause === "object" ? cause as { code?: unknown; message?: unknown; detail?: unknown } : null;
+    console.warn("Neon rate limiter unavailable", {
+      policy,
+      code: typeof dbError?.code === "string" ? dbError.code : undefined,
+      reason: error instanceof Error ? error.message.split("\\n")[0].slice(0, 240) : "unknown",
+      databaseMessage: typeof dbError?.message === "string" ? dbError.message.slice(0, 240) : undefined,
+      detail: typeof dbError?.detail === "string" ? dbError.detail.slice(0, 240) : undefined,
+    });
     if (config.failureMode === "fail_closed") {
       return { allowed: false, remaining: 0, reset: resetFallback, limit: config.max, reason: "unavailable" };
     }
@@ -223,15 +229,13 @@ export function getBetterAuthSecondaryStorage() {
       const { authSecondaryStorage } = await import("@/db/schema");
       const { sql } = await import("drizzle-orm");
       const now = new Date();
-      const nowIso = now.toISOString();
       const expiresAt = new Date(now.getTime() + Math.max(1, Math.floor(ttl)) * 1000);
-      const expiresAtIso = expiresAt.toISOString();
       const [row] = await database.insert(authSecondaryStorage).values({ key, value: "1", expiresAt })
         .onConflictDoUpdate({
           target: authSecondaryStorage.key,
           set: {
-            value: sql`CASE WHEN ${authSecondaryStorage.expiresAt} IS NOT NULL AND ${authSecondaryStorage.expiresAt} <= ${nowIso} THEN '1' ELSE (CAST(${authSecondaryStorage.value} AS integer) + 1)::text END`,
-            expiresAt: sql`CASE WHEN ${authSecondaryStorage.expiresAt} IS NOT NULL AND ${authSecondaryStorage.expiresAt} <= ${nowIso} THEN ${expiresAtIso} ELSE ${authSecondaryStorage.expiresAt} END`,
+            value: sql`CASE WHEN ${authSecondaryStorage.expiresAt} IS NOT NULL AND ${authSecondaryStorage.expiresAt} <= ${now}::timestamptz THEN '1' ELSE (CAST(${authSecondaryStorage.value} AS integer) + 1)::text END`,
+            expiresAt: sql`CASE WHEN ${authSecondaryStorage.expiresAt} IS NOT NULL AND ${authSecondaryStorage.expiresAt} <= ${now}::timestamptz THEN ${expiresAt}::timestamptz ELSE ${authSecondaryStorage.expiresAt} END`,
             updatedAt: now,
           },
         }).returning({ value: authSecondaryStorage.value });

@@ -57,7 +57,7 @@ export async function POST(request: NextRequest): Promise<Response> {
     try {
       const [cached] = await database.select().from(universityResearchReports)
         .where(eq(universityResearchReports.institutionKey, institutionKey)).limit(1);
-      if (cached && cached.model === "gemini-helium" && Date.now() - cached.generatedAt.getTime() < CACHE_TTL_MS) {
+      if (cached && cached.model === "gemini-2.5-flash-lite" && Date.now() - cached.generatedAt.getTime() < CACHE_TTL_MS) {
         return json({
           data: {
             report: cached.report,
@@ -81,8 +81,9 @@ export async function POST(request: NextRequest): Promise<Response> {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) return json({ error: "Google Gemini is not configured. Add GEMINI_API_KEY to the server environment." }, 503);
 
-  // Keep the university research feature on the free-tier model until billing is explicitly enabled.
-  const model = "gemini-helium";
+  // Use the legacy Flash-Lite model because Google Search grounding is not available
+  // on the Gemini 3+ API free tier. This model may be unavailable to newly created projects.
+  const model = "gemini-2.5-flash-lite";
 
   try {
     const client = new GoogleGenAI({ apiKey });
@@ -91,11 +92,12 @@ export async function POST(request: NextRequest): Promise<Response> {
       contents: [
         "Research current undergraduate and postgraduate admissions information for " + name + (country ? " in " + country : "") + ".",
         website ? "Treat this as the institution homepage to prioritize: " + website : "",
-        "Do not use Google Search grounding or claim to have browsed the web. Use only information already known to the model. Summarize the categories students should check: official admissions and application portal links; available programme/subject catalogue; international applicant requirements; English language requirements; application deadlines/intakes; tuition and living-cost pages; scholarships and financial aid; required documents; and contact details. Clearly mark current facts that cannot be confirmed from model knowledge as unverified, and direct students to the institution website supplied above.",
+        "Use Google Search grounding to verify current information. Prioritize official university domains and cite the pages that support each important claim. Summarize the categories students should check: official admissions and application portal links; available programme/subject catalogue; international applicant requirements; English language requirements; application deadlines/intakes; tuition and living-cost pages; scholarships and financial aid; required documents; and contact details. Clearly mark current facts that cannot be confirmed from model knowledge as unverified, and direct students to the institution website supplied above.",
         "For each item, distinguish confirmed facts from information not found. Include the relevant academic year when shown. Never guess or infer fees, dates, scores, or eligibility. Explicitly say when a fact could not be verified. Do not treat third-party aggregators as official confirmation.",
         "Return a concise, structured report suitable for a student. Do not ask the student to provide credentials or sensitive account data.",
       ].filter(Boolean).join("\n\n"),
       config: {
+        tools: [{ googleSearch: {} }],
         temperature: 0.1,
         maxOutputTokens: 1600,
       },
@@ -103,9 +105,14 @@ export async function POST(request: NextRequest): Promise<Response> {
 
     const report = response.text?.trim();
     if (!report) return json({ error: "Gemini research returned no answer." }, 502);
-    // No search grounding is used on the free tier, so do not fabricate source citations.
-    const citations: Array<{ title: string; url: string }> = [];
-    const searchSuggestions: string[] = [];
+    const grounding = response.candidates?.[0]?.groundingMetadata;
+    const citations = (grounding?.groundingChunks ?? []).flatMap((chunk) => {
+      const web = chunk.web;
+      if (!web?.uri) return [];
+      const url = safeHttpUrl(web.uri);
+      return url ? [{ title: web.title || url, url }] : [];
+    }).filter((item, index, all) => all.findIndex((candidate) => candidate.url === item.url) === index);
+    const searchSuggestions = (grounding?.searchEntryPoint?.renderedContent ? [] : []);
     const generatedAt = new Date();
 
     let persisted = false;
@@ -164,11 +171,11 @@ export async function POST(request: NextRequest): Promise<Response> {
     const code = typeof candidate.code === "string" ? candidate.code.slice(0, 80) : undefined;
     console.error("[university-research] Gemini request failed", { model, errorName, status, code, message: errorMessage });
     if (status === 429) {
-      return json({ error: "Google AI research has reached its current usage limit. Please try again later." }, 429);
+      return json({ error: "AdmitOS AI research has reached its current usage limit. Please try again later." }, 429);
     }
     if (status === 401 || status === 403) {
-      return json({ error: "Google AI research is not authorised. The service configuration needs attention." }, 503);
+      return json({ error: "AdmitOS AI research is not authorised. The service configuration needs attention." }, 503);
     }
-    return json({ error: "Google AI research could not complete this request. Please try again shortly." }, 502);
+    return json({ error: "AdmitOS AI research could not complete this request. Please try again shortly." }, 502);
   }
 }

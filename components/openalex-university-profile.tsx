@@ -85,6 +85,7 @@ export function OpenAlexUniversityProfile({ slug, institutionId }: { slug: strin
         if (!response.ok) throw new Error(payload.error ?? "University directory is unavailable.");
         const match = (payload.data ?? []).find((item) => slugify(item.name) === slug);
         if (!match) throw new Error("This university is not currently present in the searchable directory.");
+        setEvidence(null);
         setInstitution(match);
         void fetch("/api/universities/profile-evidence?id=" + encodeURIComponent(match.id), { cache: "no-store", signal: controller.signal })
           .then(async (evidenceResponse) => evidenceResponse.ok ? await evidenceResponse.json() as { data?: ProfileEvidence | null } : null)

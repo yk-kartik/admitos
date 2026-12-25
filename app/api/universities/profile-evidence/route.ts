@@ -5,7 +5,8 @@ import { universityResearchReports } from "@/db/schema";
 export const dynamic = "force-dynamic";
 
 export async function GET(request: Request): Promise<Response> {
-  const id = new URL(request.url).searchParams.get("id")?.trim() ?? "";
+  const rawId = new URL(request.url).searchParams.get("id")?.trim() ?? "";
+  const id = rawId.startsWith("https://openalex.org/") ? rawId.slice("https://openalex.org/".length) : rawId;
   if (!/^I\d+$/.test(id)) return Response.json({ error: "A valid OpenAlex institution ID is required." }, { status: 400 });
   const db = getDatabase();
   if (!db) return Response.json({ error: "University research data is unavailable." }, { status: 503 });

@@ -213,7 +213,17 @@
       "licenseName": null,
       "credit": null
     },
-    "facts": []
+    "facts": [
+      {
+        "label": "QS World University Rankings 2027",
+        "data": {
+          "value": "6th globally",
+          "sourceUrl": "https://www.alumni.cam.ac.uk/stories-and-successes/cambridge-ranks-sixth-in-the-world",
+          "verifiedAt": "2026-12-25",
+          "verificationStatus": "verified"
+        }
+      }
+    ]
   },
   "campus": {
     "id": "campus",

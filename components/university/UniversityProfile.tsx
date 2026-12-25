@@ -22,7 +22,7 @@ function Value({ field }: { field?: Field }) {
   return <span className="uni-value">{field.value}<small>{source ? <a href={source} target="_blank" rel="noopener noreferrer">Source</a> : "Source not recorded"}{" · "}{verificationLabel}</small></span>;
 }
 function Facts({ items }: { items: Fact[] }) {
-  if (!items.length) return <p className="uni-na">{NA}</p>;
+  if (!items.length) return <p className="uni-na">No sourced information is available in AdmitOS for this section yet.</p>;
   return <dl className="uni-facts">{items.map((item) => <div key={item.label}><dt>{item.label}</dt><dd><Value field={item.data} /></dd></div>)}</dl>;
 }
 
@@ -205,7 +205,7 @@ export default function UniversityProfile({ data, onSave, onCompare }: Props) {
     {section(1, data.overview)}
     {slide(2, data.courses.photo, <>
       <p className="uni-eyebrow">STUDY OPTIONS</p><h2>Courses</h2>
-      {!data.courses.items.length && <p className="uni-na">{NA}</p>}
+      {!data.courses.items.length && <div className="uni-empty-data"><p className="uni-na">Course listings have not been imported for this institution yet. Check the university’s official catalogue for current programmes.</p><ExternalLink field={data.website}>Official university website</ExternalLink></div>}
       {data.courses.items.map((course) => <article className="uni-course" key={course.name}>
         <button className="uni-course-title" onClick={() => setPopup({ title: course.name, facts: course.facts })}>{course.name}</button>
         <ExternalLink field={course.officialUrl}>Official course page</ExternalLink>

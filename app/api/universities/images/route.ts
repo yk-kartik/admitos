@@ -18,6 +18,35 @@ function plain(value?: string): string {
   return (value ?? "").replace(/<[^>]*>/g, " ").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/\s+/g, " ").trim();
 }
 
+function normalizeWords(value: string): string {
+  return value.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/&/g, " and ").replace(/[^a-z0-9]+/g, " ").trim();
+}
+
+function matchesUniversity(name: string, title: string, categories: string): boolean {
+  const normalizedName = normalizeWords(name);
+  const normalizedTitle = normalizeWords(title);
+  const normalizedCategories = normalizeWords(categories);
+  if (normalizedCategories.includes(normalizedName) || normalizedTitle.includes(normalizedName)) return true;
+  const tokens = normalizedName.split(" ").filter((token) => !["the", "of", "and", "at", "in", "for", "university", "universities", "college", "colleges", "school", "schools", "institute", "institutes"].includes(token));
+  if (!tokens.length) return false;
+  if (tokens.length === 1) {
+    const token = tokens[0];
+    if (normalizedTitle.includes("university of " + token)) return true;
+    const alias = token + " university";
+    const aliasIndex = normalizedTitle.indexOf(alias);
+    if (aliasIndex < 0) return false;
+    const suffix = normalizedTitle.slice(aliasIndex + alias.length).trim();
+    return !/^(of|for) (agriculture|technology|arts|science|medicine|engineering|business|commerce|law|design|management)\b/.test(suffix);
+  }
+  const alias = tokens.join(" ") + " university";
+  const aliasIndex = normalizedTitle.indexOf(alias);
+  if (aliasIndex >= 0) {
+    const suffix = normalizedTitle.slice(aliasIndex + alias.length).trim();
+    if (/^(of|for) (agriculture|technology|arts|science|medicine|engineering|business|commerce|law|design|management)\b/.test(suffix)) return false;
+    return true;
+  }
+  return tokens.every((token) => normalizedTitle.split(" ").includes(token));
+}
 function safeHttpUrl(value?: string): string | null {
   try {
     const url = value ? new URL(value) : null;
@@ -32,10 +61,10 @@ export async function GET(request: NextRequest): Promise<Response> {
   if (name.length < 2) return Response.json({ error: "A university name is required." }, { status: 400 });
 
   const queries = [
-    name + " university campus buildings",
-    name + " university main building architecture",
-    name + " university library",
-    name + " university auditorium campus",
+    name,
+    name + " campus",
+    name + " main building",
+    name + " library",
   ];
 
   try {
@@ -45,7 +74,7 @@ export async function GET(request: NextRequest): Promise<Response> {
       url.searchParams.set("generator", "search");
       url.searchParams.set("gsrsearch", query);
       url.searchParams.set("gsrnamespace", "6");
-      url.searchParams.set("gsrlimit", "18");
+      url.searchParams.set("gsrlimit", "50");
       url.searchParams.set("prop", "imageinfo");
       url.searchParams.set("iiprop", "url|size|mime|extmetadata");
       url.searchParams.set("format", "json");
@@ -75,9 +104,10 @@ export async function GET(request: NextRequest): Promise<Response> {
       const licenseName = plain(metadata.LicenseShortName?.value);
       const credit = plain(metadata.Artist?.value || metadata.Credit?.value);
       const title = plain(page.title?.replace(/^File:/, ""));
-      const campusImage = /\b(campus|university|college|school|faculty|library|building|hall|auditorium|gate|courtyard|quadrangle|quad|architecture|residence|dormitory|classroom|lecture|museum|student.?centre|student.?center)\b/i.test(title);
-      const unrelatedSubject = /\b(drone|rocket|prototype|mantis|jellyfish|insect|bottle|actuator|robot|experiment|equipment|specimen|microscope|animal|food|plant|model\s+rocket)\b/i.test(title);
-      if (!imageUrl || !sourceUrl || !title || !mime.startsWith("image/") || width < 800 || height < 450 || !licenseName || !credit || seen.has(imageUrl) || !campusImage || unrelatedSubject) return [];
+      const categories = plain(metadata.Categories?.value);
+      const campusImage = /\b(campus|library|building|hall|auditorium|gate|courtyard|quadrangle|quad|architecture|residence|dormitory|classroom|lecture|museum|student.?centre|student.?center)\b/i.test(title);
+      const unrelatedSubject = /\b(drone|rocket|prototype|mantis|jellyfish|insect|cat|dog|bird|bottle|actuator|robot|experiment|equipment|specimen|microscope|animal|food|plant|model\s+rocket)\b/i.test(title);
+      if (!imageUrl || !sourceUrl || !title || !mime.startsWith("image/") || width < 800 || height < 450 || !licenseName || !credit || seen.has(imageUrl) || !campusImage || unrelatedSubject || !matchesUniversity(name, title, categories)) return [];
       seen.add(imageUrl);
       return [{
         value: imageUrl,

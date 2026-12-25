@@ -194,12 +194,12 @@ async function mergeImportedCatalogue(profile: University, slug: string, databas
 async function mergeCapturedEvidence(profile: University, slug: string, database: ReturnType<typeof getDatabase>): Promise<University> {
   if (!database) return profile;
   try {
-    const rows = await database.execute(sql\`
+    const rows = await database.execute(sql`
       SELECT e.topic, e.evidence_snippet, e.evidence_reference, s.source_url, s.source_title
       FROM evidence_records e
       INNER JOIN universities u ON u.id = e.university_id
       INNER JOIN official_sources s ON s.source_id = e.source_id
-      WHERE u.slug = \${slug} AND e.notes = 'profile-enrichment-crawler-v1'
+      WHERE u.slug = ${slug} AND e.notes = 'profile-enrichment-crawler-v1'
       ORDER BY e.updated_at DESC
       LIMIT 40
     \`) as unknown as Array<{ topic: string; evidence_snippet: string; evidence_reference: string | null; source_url: string | null; source_title: string }>;

@@ -25,28 +25,20 @@ function normalizeWords(value: string): string {
 function matchesUniversity(name: string, title: string, categories: string): boolean {
   const normalizedName = normalizeWords(name);
   const normalizedTitle = normalizeWords(title);
-  const normalizedCategories = normalizeWords(categories);
-  if (categories.split("|").some((category) => normalizeWords(category) === normalizedName) || normalizedTitle.includes(normalizedName)) return true;
+  if (normalizedTitle.includes(normalizedName)) return true;
   const tokens = normalizedName.split(" ").filter((token) => !["the", "of", "and", "at", "in", "for", "university", "universities", "college", "colleges", "school", "schools", "institute", "institutes"].includes(token));
   if (!tokens.length) return false;
-  if (tokens.length === 1) {
-    const token = tokens[0];
-    if (normalizedTitle.includes("university of " + token)) return true;
-    const alias = token + " university";
-    const aliasIndex = normalizedTitle.indexOf(alias);
-    if (aliasIndex < 0) return false;
-    const suffix = normalizedTitle.slice(aliasIndex + alias.length).trim();
-    return !/^(of|for) (agriculture|technology|arts|science|medicine|engineering|business|commerce|law|design|management|literature)\b/.test(suffix);
-  }
   const alias = tokens.join(" ") + " university";
   const aliasIndex = normalizedTitle.indexOf(alias);
   if (aliasIndex >= 0) {
     const suffix = normalizedTitle.slice(aliasIndex + alias.length).trim();
-    if (/^(of|for) (agriculture|technology|arts|science|medicine|engineering|business|commerce|law|design|management|literature)\b/.test(suffix)) return false;
+    if (/^of\\b/.test(suffix)) return false;
     return true;
   }
-  return tokens.every((token) => normalizedTitle.split(" ").includes(token));
+  return categories.split("|").some((category) => normalizeWords(category) === normalizedName)
+    || tokens.every((token) => normalizedTitle.split(" ").includes(token));
 }
+
 function safeHttpUrl(value?: string): string | null {
   try {
     const url = value ? new URL(value) : null;

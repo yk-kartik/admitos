@@ -11,6 +11,7 @@ type Institution = {
   city: string | null; region: string | null; country: string | null;
   type: string; worksCount: number | null; updatedAt: string | null;
 };
+type ProfileEvidence = { title: string; snippet: string; sourceUrl: string; capturedAt: string; verificationStatus: "unverified" };
 
 function slugify(value: string) {
   return value.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
@@ -24,7 +25,7 @@ function emptyPhoto(): PhotoField {
   return { ...toField(null, null), alt: null, licenseName: null, credit: null };
 }
 
-function toProfile(institution: Institution, slug: string): University {
+function toProfile(institution: Institution, slug: string, evidence: ProfileEvidence | null): University {
   const source = institution.id;
   const facts: Fact[] = [
     { label: "Country", data: toField(institution.country, source) },
@@ -34,11 +35,12 @@ function toProfile(institution: Institution, slug: string): University {
     { label: "Research works indexed", data: toField(institution.worksCount === null ? null : institution.worksCount.toLocaleString(), source) },
     { label: "OpenAlex record updated", data: toField(institution.updatedAt, source) },
   ];
+  if (evidence) facts.push({ label: "Official-source homepage research (unverified)", data: toField(evidence.snippet, evidence.sourceUrl) });
   const officialWebsiteFact: Fact = {
-    label: "Official university information",
+    label: "Official website",
     data: {
-      ...toField(institution.website ? "Visit the university's official website for current details." : null, institution.website),
-      verificationStatus: institution.website ? "verified" : "missing-source",
+      ...toField(institution.website ? "Open the official university website." : null, institution.website),
+      verificationStatus: institution.website ? "unverified" : "missing-source",
     },
   };
   const section = (id: string, title: string, sectionFacts: Fact[] = []) => ({
@@ -66,6 +68,7 @@ function toProfile(institution: Institution, slug: string): University {
 
 export function OpenAlexUniversityProfile({ slug, institutionId }: { slug: string; institutionId?: string | null }) {
   const [institution, setInstitution] = useState<Institution | null>(null);
+  const [evidence, setEvidence] = useState<ProfileEvidence | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -83,6 +86,10 @@ export function OpenAlexUniversityProfile({ slug, institutionId }: { slug: strin
         const match = (payload.data ?? []).find((item) => slugify(item.name) === slug);
         if (!match) throw new Error("This university is not currently present in the searchable directory.");
         setInstitution(match);
+        void fetch("/api/universities/profile-evidence?id=" + encodeURIComponent(match.id), { cache: "no-store", signal: controller.signal })
+          .then(async (evidenceResponse) => evidenceResponse.ok ? await evidenceResponse.json() as { data?: ProfileEvidence | null } : null)
+          .then((evidencePayload) => setEvidence(evidencePayload?.data ?? null))
+          .catch(() => undefined);
       } catch (caught) {
         if (caught instanceof Error && caught.name === "AbortError") return;
         setError(caught instanceof Error ? caught.message : "Could not load this university profile.");
@@ -99,5 +106,5 @@ export function OpenAlexUniversityProfile({ slug, institutionId }: { slug: strin
     <Link className="text-action" href="/universities"><ArrowLeft size={14} aria-hidden="true" /> Back to universities</Link>
     <div className="empty-state" role="alert"><strong>University profile unavailable</strong><span>{error || "No matching institution was found."}</span></div>
   </main>;
-  return <UniversityProfile data={toProfile(institution, slug)} />;
+  return <UniversityProfile data={toProfile(institution, slug, evidence)} />;
 }

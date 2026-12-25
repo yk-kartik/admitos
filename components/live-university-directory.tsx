@@ -166,6 +166,7 @@ export function LiveUniversityDirectory() {
       <PageHeading
         eyebrow="LIVE GLOBAL INSTITUTION SEARCH"
         title="Find your university"
+        description="Explore universities and colleges worldwide."
       />
 
       <form className="directory-toolbar" onSubmit={submitSearch}>

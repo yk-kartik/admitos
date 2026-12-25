@@ -253,7 +253,17 @@
       "licenseName": null,
       "credit": null
     },
-    "facts": []
+    "facts": [
+      {
+        "label": "Times Higher Education World University Rankings 2027",
+        "data": {
+          "value": "47th globally",
+          "sourceUrl": "https://www.lse.ac.uk/news/the-world-university-rankings-2027",
+          "verifiedAt": "2026-12-25",
+          "verificationStatus": "verified"
+        }
+      }
+    ]
   },
   "campus": {
     "id": "campus",

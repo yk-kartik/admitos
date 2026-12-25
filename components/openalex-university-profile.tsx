@@ -52,7 +52,7 @@ function toProfile(institution: Institution, slug: string, evidence: ProfileEvid
   return {
     slug,
     name: toField(institution.name, source),
-    tagline: toField(null, null),
+    tagline: toField([institution.city, institution.country].filter(Boolean).length ? `Institution directory record · ${[institution.city, institution.country].filter(Boolean).join(", ")}` : "Institution directory record in the AdmitOS global catalogue.", source),
     website: toField(institution.website, institution.website),
     applyUrl: toField(null, null),
     heroPhoto: emptyPhoto(),

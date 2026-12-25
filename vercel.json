@@ -15,7 +15,7 @@
     {
       "path": "/api/cron/account-retention",
       "schedule": "0 6 * * *"
-    },
+    }
   ],
   "schedules": {
     "university-course-catalogue-sync": {

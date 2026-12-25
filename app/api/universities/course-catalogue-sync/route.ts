@@ -268,14 +268,16 @@ export async function POST(request: Request) {
             WHEN jsonb_array_length(university_course_catalogue_sync.pending_urls) = 0
               AND university_course_catalogue_sync.complete = false
               AND (university_course_catalogue_sync.last_synced_at IS NULL
-                OR university_course_catalogue_sync.last_synced_at < now() - interval '20 hours')
+                OR university_course_catalogue_sync.last_synced_at < now() - interval '15 minutes')
               THEN jsonb_build_array(${entry.url}::text)
             ELSE university_course_catalogue_sync.pending_urls
           END,
           visited_urls = CASE
-            WHEN university_course_catalogue_sync.last_synced_at < now() - interval '20 hours'
-              AND (university_course_catalogue_sync.complete = true
-                OR jsonb_array_length(university_course_catalogue_sync.pending_urls) = 0)
+            WHEN (university_course_catalogue_sync.complete = true
+                AND university_course_catalogue_sync.last_synced_at < now() - interval '20 hours')
+              OR (university_course_catalogue_sync.complete = false
+                AND jsonb_array_length(university_course_catalogue_sync.pending_urls) = 0
+                AND university_course_catalogue_sync.last_synced_at < now() - interval '15 minutes')
               THEN '[]'::jsonb
             WHEN university_course_catalogue_sync.last_synced_at IS NULL
               AND jsonb_array_length(university_course_catalogue_sync.pending_urls) = 0
@@ -364,7 +366,7 @@ export async function POST(request: Request) {
       FROM university_course_catalogue_sync
       ORDER BY university_name, study_level
     `);
-    return reply({ data: { source: "official university course catalogues", parserVersion: 7, run, coverage } });
+    return reply({ data: { source: "official university course catalogues", parserVersion: 9, run, coverage } });
   } catch {
     return reply({ error: "Catalogue sync failed. Saved crawl progress is preserved for the next run." }, 503);
   }

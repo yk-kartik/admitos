@@ -6346,3 +6346,50 @@ html[data-theme="dark"] .profile-experience-grid > div > p {
     grid-template-columns: 1fr;
   }
 }
+
+
+/* Profile labels, empty states and upload spacing. */
+.profile-documents-empty {
+  display: grid;
+  gap: 5px;
+  margin-top: 14px;
+  padding: 15px 16px;
+  border: 1px dashed var(--line);
+  border-radius: 11px;
+  background: var(--surface-muted);
+}
+.profile-documents-empty strong { font-size: 13px; }
+.profile-documents-empty span { color: var(--muted); font-size: 12px; line-height: 1.5; }
+.profile-data-grid > div {
+  display: grid;
+  min-width: 0;
+  gap: 6px;
+  align-content: start;
+}
+.profile-data-grid dt {
+  line-height: 1.4;
+}
+.profile-data-grid dt::after { content: ":"; }
+.profile-data-grid dd {
+  display: block;
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+}
+.profile-experience-grid > div {
+  display: grid;
+  min-width: 0;
+  gap: 7px;
+  align-content: start;
+}
+.profile-experience-grid > div > strong { line-height: 1.4; }
+.profile-experience-grid > div > p,
+.profile-experience-grid > div > span { margin: 0; line-height: 1.5; overflow-wrap: anywhere; }
+.profile-document-upload { gap: 6px; padding: 14px 16px; }
+.profile-document-upload > span { line-height: 1.4; }
+.profile-document-upload > small { line-height: 1.5; }
+@media (max-width: 560px) {
+  .directory-pagination { gap: 6px; }
+  .directory-pagination .page-number { min-width: 34px; min-height: 36px; }
+}

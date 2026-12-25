@@ -1,5 +1,5 @@
 import { NextRequest } from "next/server";
-import { and, asc, count, eq, ilike, type SQL } from "drizzle-orm";
+import { and, asc, count, eq, ilike, notInArray, type SQL } from "drizzle-orm";
 import { getDatabase } from "@/db/client";
 import { institutionCatalogue, institutionCatalogueSync } from "@/db/schema";
 
@@ -89,7 +89,12 @@ export async function GET(request: NextRequest): Promise<Response> {
         .where(eq(institutionCatalogueSync.id, "openalex-education")).limit(1);
 
       if (syncState?.initialized) {
-        const conditions: SQL[] = [eq(institutionCatalogue.institutionType, "education")];
+        // ROR/OpenAlex currently misclassify these known commercial organizations as education.
+        // Exclude them from the student-facing university directory until source classification is corrected.
+        const conditions: SQL[] = [
+          eq(institutionCatalogue.institutionType, "education"),
+          notInArray(institutionCatalogue.openalexId, ["I144588462", "I4210118430"]),
+        ];
         if (search) conditions.push(ilike(institutionCatalogue.displayName, "%" + search + "%"));
         if (country) conditions.push(eq(institutionCatalogue.countryCode, country));
         const where = conditions.length ? and(...conditions) : undefined;

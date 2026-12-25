@@ -21,6 +21,50 @@ export async function GET(request: NextRequest): Promise<Response> {
   const country = (request.nextUrl.searchParams.get("country") ?? "").trim().toUpperCase();
   const cursor = request.nextUrl.searchParams.get("cursor") ?? "*";
   const perPage = Math.min(100, Math.max(10, Number(request.nextUrl.searchParams.get("limit") ?? 50) || 50));
+  const openAlexIdInput = (request.nextUrl.searchParams.get("id") ?? "").trim();
+  const openAlexId = openAlexIdInput.replace(/^https?:\\/\\/openalex\\.org\\//i, "");
+  if (openAlexIdInput && !/^I\\d+$/i.test(openAlexId)) {
+    return json({ error: "A valid OpenAlex institution ID is required." }, 400, { "Cache-Control": "no-store" });
+  }
+  if (openAlexId) {
+    const directUrl = new URL(OPENALEX_ENDPOINT + "/" + openAlexId);
+    directUrl.searchParams.set("select", FIELDS);
+    directUrl.searchParams.set("mailto", "support@admitos.in");
+    if (apiKey) directUrl.searchParams.set("api_key", apiKey);
+    try {
+      const upstream = await fetch(directUrl, {
+        headers: { Accept: "application/json" },
+        next: { revalidate: 300 },
+        signal: AbortSignal.timeout(12_000),
+      });
+      if (upstream.status === 404) return json({ data: [], total: 0, nextCursor: null, source: "OpenAlex institution record" }, 404);
+      if (!upstream.ok) return json({ error: "The requested university record is temporarily unavailable.", code: "INSTITUTION_LOOKUP_FAILED" }, 502, { "Cache-Control": "no-store" });
+      const item = await upstream.json() as {
+        id?: string; display_name?: string; ror?: string | null; homepage_url?: string | null;
+        country_code?: string | null; geo?: { city?: string | null; region?: string | null; country?: string | null } | null;
+        type?: string | null; updated_date?: string | null; works_count?: number | null;
+      };
+      if (!item.id || !item.display_name) return json({ data: [], total: 0, nextCursor: null, source: "OpenAlex institution record" }, 404);
+      let website: string | null = null;
+      try {
+        const candidate = item.homepage_url ? new URL(item.homepage_url) : null;
+        if (candidate && (candidate.protocol === "https:" || candidate.protocol === "http:")) website = candidate.toString();
+      } catch { website = null; }
+      return json({
+        data: [{
+          id: item.id, name: item.display_name, ror: item.ror ?? null, website,
+          countryCode: item.country_code ?? null, city: item.geo?.city ?? null,
+          region: item.geo?.region ?? null, country: item.geo?.country ?? null,
+          type: item.type ?? "education", worksCount: item.works_count ?? null,
+          updatedAt: item.updated_date ?? null, source: "OpenAlex institution record",
+        }],
+        total: 1, nextCursor: null, source: "OpenAlex institution record", hasApiKey: Boolean(apiKey),
+      });
+    } catch {
+      return json({ error: "Could not reach the requested university record.", code: "INSTITUTION_LOOKUP_UNAVAILABLE" }, 503, { "Cache-Control": "no-store" });
+    }
+  }
+
 
   if (country && !/^[A-Z]{2}$/.test(country)) {
     return json({ error: "Country must be a two-letter ISO country code." }, 400, { "Cache-Control": "no-store" });

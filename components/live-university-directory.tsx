@@ -19,8 +19,6 @@ type Institution = {
   source: string;
 };
 
-type ResearchResult = { report: string; citations: { title: string; url: string }[]; searchSuggestions: string[]; model: string; generatedAt: string };
-
 type SearchResponse = {
   data?: Institution[];
   total?: number | null;
@@ -66,9 +64,7 @@ export function LiveUniversityDirectory() {
   const [pageCursors, setPageCursors] = useState<string[]>(["*"]);
   const [currentPage, setCurrentPage] = useState(1);
   const [error, setError] = useState("");
-  const [researchingId, setResearchingId] = useState("");
-  const [researchResults, setResearchResults] = useState<Record<string, ResearchResult>>({});
-  const [researchErrors, setResearchErrors] = useState<Record<string, string>>({});
+  const [expandedInstitutionId, setExpandedInstitutionId] = useState<string | null>(null);
 
   const load = useCallback(async (cursor: string, page: number, signal?: AbortSignal) => {
     setLoading(true);
@@ -127,34 +123,6 @@ export function LiveUniversityDirectory() {
     ["SG", "Singapore"],
   ], []);
 
-  async function researchInstitution(institution: Institution) {
-    setResearchingId(institution.id);
-    setResearchErrors((current) => ({ ...current, [institution.id]: "" }));
-    try {
-      const response = await fetch("/api/universities/research", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ name: institution.name, country: institution.country, website: institution.website }),
-      });
-      const payload = await response.json() as { data?: unknown; error?: string };
-      if (!response.ok || !payload.data || typeof payload.data !== "object") throw new Error(payload.error ?? "Research could not be completed.");
-      const raw = payload.data as Record<string, unknown>;
-      const report = typeof raw.report === "string" ? raw.report : raw.report == null ? "" : JSON.stringify(raw.report, null, 2);
-      if (!report) throw new Error("Research returned an empty report. Please try again.");
-      const result: ResearchResult = {
-        report,
-        citations: Array.isArray(raw.citations) ? raw.citations.filter((item): item is { title: string; url: string } => Boolean(item) && typeof item === "object" && typeof (item as Record<string, unknown>).title === "string" && typeof (item as Record<string, unknown>).url === "string") : [],
-        searchSuggestions: Array.isArray(raw.searchSuggestions) ? raw.searchSuggestions.filter((item): item is string => typeof item === "string") : [],
-        model: typeof raw.model === "string" ? raw.model : "Google Search",
-        generatedAt: typeof raw.generatedAt === "string" ? raw.generatedAt : new Date().toISOString(),
-      };
-      setResearchResults((current) => ({ ...current, [institution.id]: result }));
-    } catch (caught) {
-      setResearchErrors((current) => ({ ...current, [institution.id]: caught instanceof Error ? caught.message : "Research failed." }));
-    } finally {
-      setResearchingId("");
-    }
-  }
 
   function submitSearch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -212,19 +180,37 @@ export function LiveUniversityDirectory() {
               </div>
               <div className="live-university-actions">
                 {institution.website ? <a href={institution.website} target="_blank" rel="noreferrer" className="secondary-button">Official website <ArrowUpRight size={14} /></a> : null}
-                <button type="button" className="secondary-button" disabled={researchingId === institution.id} onClick={() => void researchInstitution(institution)}>
-                  {researchingId === institution.id ? <LoaderCircle size={14} className="spinning" /> : <Sparkles size={14} />}
-                  {researchingId === institution.id ? "Researching…" : "AdmitOS AI research"}
+                <button
+                  type="button"
+                  className="secondary-button"
+                  aria-expanded={expandedInstitutionId === institution.id}
+                  aria-controls={`institution-overview-${institution.id.replace(/[^a-zA-Z0-9_-]/g, "-")}`}
+                  onClick={() => setExpandedInstitutionId((current) => current === institution.id ? null : institution.id)}
+                >
+                  <Sparkles size={14} />
+                  {expandedInstitutionId === institution.id ? "Hide university overview" : "AdmitOS AI research"}
                 </button>
               </div>
-              {researchErrors[institution.id] && <p className="error-message" role="alert">{researchErrors[institution.id]}</p>}
-              {researchResults[institution.id] && (
-                <section className="live-research-result" aria-label={`AdmitOS AI research for ${institution.name}`}>
-                  <div className="live-research-heading"><strong>AdmitOS AI research</strong><span>{researchResults[institution.id].model}</span></div>
-                  <p>{researchResults[institution.id].report}</p>
-                  {researchResults[institution.id].citations.length > 0 && <div className="live-research-sources"><strong>Sources</strong>{researchResults[institution.id].citations.map((citation) => <a key={citation.url} href={citation.url} target="_blank" rel="noreferrer">{citation.title}</a>)}</div>}
-                  {researchResults[institution.id].searchSuggestions.length > 0 && <div className="live-research-suggestions"><strong>Search suggestions</strong>{researchResults[institution.id].searchSuggestions.map((suggestion) => <a key={suggestion} href={`https://www.google.com/search?q=${encodeURIComponent(suggestion)}`} target="_blank" rel="noreferrer">{suggestion}</a>)}</div>}
-                  <small>Generated {new Date(researchResults[institution.id].generatedAt).toLocaleString()}. Confirm critical facts on official sources before applying.</small>
+              {expandedInstitutionId === institution.id && (
+                <section
+                  id={`institution-overview-${institution.id.replace(/[^a-zA-Z0-9_-]/g, "-")}`}
+                  className="live-research-result"
+                  aria-label={`University overview for ${institution.name}`}
+                >
+                  <div className="live-research-heading"><strong>{institution.name} — University overview</strong><span>Directory information</span></div>
+                  <p>
+                    {institution.name} is listed in the AdmitOS global institution directory
+                    {institution.type ? ` as a ${institution.type.toLowerCase()} institution` : ""}
+                    {formatLocation(institution) !== "Location not listed" ? ` based in ${formatLocation(institution)}` : ""}.
+                    {typeof institution.worksCount === "number" && Number.isFinite(institution.worksCount)
+                      ? ` The directory records ${institution.worksCount.toLocaleString()} research publications indexed for this institution.`
+                      : ""}
+                    {institution.website
+                      ? " Visit its official website for its history, academic departments, programmes, admissions and campus information."
+                      : " Official website and further institutional details are not currently listed."}
+                  </p>
+                  {institution.website && <div className="live-research-sources"><strong>Official university website</strong><a href={institution.website} target="_blank" rel="noreferrer">{institution.website}</a></div>}
+                  <small>This overview uses available directory metadata; it is not live AI-generated research. Check the university's official website for current details.</small>
                 </section>
               )}
             </article>

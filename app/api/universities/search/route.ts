@@ -89,7 +89,7 @@ export async function GET(request: NextRequest): Promise<Response> {
         .where(eq(institutionCatalogueSync.id, "openalex-education")).limit(1);
 
       if (syncState?.initialized) {
-        const conditions: SQL[] = [];
+        const conditions: SQL[] = [eq(institutionCatalogue.institutionType, "education")];
         if (search) conditions.push(ilike(institutionCatalogue.displayName, "%" + search + "%"));
         if (country) conditions.push(eq(institutionCatalogue.countryCode, country));
         const where = conditions.length ? and(...conditions) : undefined;

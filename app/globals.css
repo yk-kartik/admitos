@@ -6407,3 +6407,18 @@ html[data-theme="dark"] .profile-experience-grid > div > p {
     padding-inline: 10px;
   }
 }
+
+
+/* Keep the research-work metric consistently beneath the institution location. */
+.university-card-meta .university-location {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.university-research-count {
+  margin-top: 5px;
+  color: var(--muted-foreground, #8b929d);
+  font-size: 0.82rem;
+  line-height: 1.4;
+}

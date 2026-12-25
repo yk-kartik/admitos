@@ -198,12 +198,12 @@ export function LiveUniversityDirectory() {
               <div className="university-card-main">
                 <div className="university-card-heading">
                   <div><span className="university-kind">{safeLabel(institution.type, "Education institution") === "education" ? "Education institution" : safeLabel(institution.type, "Education institution")}</span><h2><a className="live-university-title-link" href={"/universities/" + institution.name.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")} aria-label={`View ${institution.name} profile in AdmitOS`}>{institution.name}</a></h2></div>
-                  <span className="record-status">DIRECTORY RECORD</span>
+                  <span className="record-status">INSTITUTION LISTED</span>
                 </div>
                 <div className="university-card-meta">
-                  <span><Globe2 size={14} aria-hidden="true" /> {formatLocation(institution)}</span>
-                  {typeof institution.worksCount === "number" && Number.isFinite(institution.worksCount) && <span>{institution.worksCount.toLocaleString()} research works indexed</span>}
+                  <span className="university-location"><Globe2 size={14} aria-hidden="true" /> {formatLocation(institution)}</span>
                 </div>
+                {typeof institution.worksCount === "number" && Number.isFinite(institution.worksCount) && <div className="university-research-count">{institution.worksCount.toLocaleString()} research works indexed</div>}
                 <div className="study-area-list">
                   {typeof institution.countryCode === "string" && institution.countryCode.trim() && <span>{institution.countryCode.trim()}</span>}
                   {institution.ror && <span>ROR linked</span>}

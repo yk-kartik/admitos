@@ -32,7 +32,7 @@ function matchesUniversity(name: string, title: string, categories: string): boo
   const aliasIndex = normalizedTitle.indexOf(alias);
   if (aliasIndex >= 0) {
     const suffix = normalizedTitle.slice(aliasIndex + alias.length).trim();
-    if (/^of\\b/.test(suffix)) return false;
+    if (/^of\b/.test(suffix)) return false;
     return true;
   }
   return categories.split("|").some((category) => normalizeWords(category) === normalizedName)

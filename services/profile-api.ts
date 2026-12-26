@@ -1,6 +1,7 @@
 import type { ProfileRepository, StudentProfileRepository } from "../repositories/contracts.ts";
 import { createProfileAccessService } from "./profile-access.ts";
 import { readJsonBody } from "./request-validation.ts";
+import { awardReferralCompletion } from "@/lib/referrals";
 
 type IdentityResult =
   | { status: "unavailable" }
@@ -58,6 +59,11 @@ export function createProfileApiHandlers(dependencies: Dependencies) {
         const result = await createProfileAccessService(repositories.profileRepository).update(identity.user.id, identity.user.email, body.value);
         if (result.status === "invalid") {
           return Response.json({ error: { code: "INVALID_PROFILE", message: "Review the highlighted profile fields.", fields: result.fields } }, { status: 400 });
+        }
+        try {
+          await awardReferralCompletion(identity.user.id, identity.user.email, result.profile);
+        } catch (error) {
+          console.error("Referral qualification could not be processed after profile save.", error instanceof Error ? error.message : "unknown");
         }
         return successResponse(result.profile, repositories.dataSource, "ready");
       } catch {

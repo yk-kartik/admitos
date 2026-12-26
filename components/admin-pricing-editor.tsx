@@ -35,12 +35,29 @@ export function AdminPricingEditor() {
   const [error,setError] = useState("");
   const [notice,setNotice] = useState("");
   const [persisted,setPersisted] = useState(false);
+  const [fxRates,setFxRates] = useState<Record<string,number>>({INR:1});
 
   useEffect(() => {
     fetch("/api/admin/pricing",{credentials:"same-origin",cache:"no-store"})
       .then(async r=>{const b=await r.json();if(!r.ok||!b.data)throw new Error(b.error?.message||"Could not load pricing.");setConfig(b.data);setPersisted(Boolean(b.persisted));})
       .catch(e=>setError(e instanceof Error?e.message:"Could not load pricing."))
       .finally(()=>setLoading(false));
+  },[]);
+
+  useEffect(() => {
+    fetch("/api/currency-rates?base=INR",{cache:"no-store"})
+      .then(async response => { if(!response.ok) throw new Error("FX rates unavailable"); return response.json(); })
+      .then((data: {rates?:Record<string,number>}) => {
+        if(!data.rates) return;
+        setFxRates(data.rates);
+        setConfig(current => ({...current,countries:current.countries.map(country => {
+          const rate=data.rates?.[country.currency];
+          if(!rate || !Number.isFinite(rate) || rate<=0) return country;
+          const localPrices={...(country.localPrices||{})};
+          for(const id of packageIds) if(!(localPrices[id]>0)) localPrices[id]=Math.max(0.01,Math.round(current.baseReferencePricesINR[id]*country.multiplier*rate*100)/100);
+          return {...country,localPrices};
+        })}));
+      }).catch(()=>{});
   },[]);
 
   const filtered = useMemo(()=>config.countries.filter(c=>
@@ -55,7 +72,7 @@ export function AdminPricingEditor() {
     if(!Number.isFinite(n)||n<=0||n>10)return;
     setConfig(current=>({...current,pricingMultipliers:{...current.pricingMultipliers,[tier]:n},
       countries:current.countries.map(country=>country.incomeTier===tier
-        ? {...country,multiplier:n,referencePricesINR:Object.fromEntries(packageIds.map(id=>[id,Math.round(current.baseReferencePricesINR[id]*n)])) as Record<PackageId,number>,priceStatus:"PROPOSED"}
+        ? {...country,multiplier:n,referencePricesINR:Object.fromEntries(packageIds.map(id=>[id,Math.round(current.baseReferencePricesINR[id]*n)])) as Record<PackageId,number>,localPrices:Object.fromEntries(packageIds.map(id=>[id,fxRates[country.currency]?Math.max(0.01,Math.round(current.baseReferencePricesINR[id]*n*fxRates[country.currency]*100)/100):(country.localPrices?.[id]??0)]).filter(([,v])=>Number(v)>0)) as Partial<Record<PackageId,number>>,priceStatus:"PROPOSED"}
         : country)}));
   }
   function updateBasePrice(id:PackageId,value:string) {
@@ -63,12 +80,13 @@ export function AdminPricingEditor() {
     if(!Number.isSafeInteger(n)||n<=0||n>100000000)return;
     setConfig(current=>({...current,baseReferencePricesINR:{...current.baseReferencePricesINR,[id]:n},
       packages:current.packages.map(p=>p.id===id?{...p,basePriceINR:n}:p),
-      countries:current.countries.map(c=>({...c,referencePricesINR:{...c.referencePricesINR,[id]:Math.round(n*c.multiplier)}}))}));
+      countries:current.countries.map(c=>({...c,referencePricesINR:{...c.referencePricesINR,[id]:Math.round(n*c.multiplier)},localPrices:{...(c.localPrices||{}),...(fxRates[c.currency]?{[id]:Math.max(0.01,Math.round(n*c.multiplier*fxRates[c.currency]*100)/100)}:{})}}))}));
   }
   function updateCountryTier(code:string,tier:Tier) {
     setConfig(current=>({...current,countries:current.countries.map(c=>c.code!==code?c:{
       ...c,incomeTier:tier,multiplier:current.pricingMultipliers[tier],
       referencePricesINR:Object.fromEntries(packageIds.map(id=>[id,Math.round(current.baseReferencePricesINR[id]*current.pricingMultipliers[tier])])) as Record<PackageId,number>,
+      localPrices:Object.fromEntries(packageIds.map(id=>[id,fxRates[c.currency]?Math.max(0.01,Math.round(current.baseReferencePricesINR[id]*current.pricingMultipliers[tier]*fxRates[c.currency]*100)/100):(c.localPrices?.[id]??0)]).filter(([,v])=>Number(v)>0)) as Partial<Record<PackageId,number>>,
       priceStatus:"PROPOSED",
     })}));
   }
@@ -76,7 +94,7 @@ export function AdminPricingEditor() {
     const n=Number(value);
     if(!Number.isSafeInteger(n)||n<=0||n>100000000)return;
     setConfig(current=>({...current,countries:current.countries.map(c=>c.code!==code?c:{
-      ...c,referencePricesINR:{...c.referencePricesINR,[id]:n},priceStatus:"ADMIN_EDITED",
+      ...c,localPrices:{...(c.localPrices||{}),[id]:n},priceStatus:"ADMIN_EDITED",
     })}));
   }
   function updatePackage(id:PackageId,field:"applications"|"tokens",value:string) {
@@ -97,7 +115,7 @@ export function AdminPricingEditor() {
 
   return <section style={{...panelStyle,display:"grid",gap:16}} aria-label="Pricing settings">
     <div style={{display:"flex",justifyContent:"space-between",gap:12,flexWrap:"wrap",alignItems:"center"}}>
-      <div><h2 style={{fontSize:19,fontWeight:800,margin:0}}>Pricing management</h2><p style={{fontSize:13,opacity:.7,margin:"5px 0 0"}}>Edit package prices, application/token allowances, income multipliers and individual country reference prices.</p></div>
+      <div><h2 style={{fontSize:19,fontWeight:800,margin:0}}>Pricing management</h2><p style={{fontSize:13,opacity:.7,margin:"5px 0 0"}}>Edit package allowances, admin-only income multipliers and each country’s individual local-currency prices.</p></div>
       <button type="button" onClick={save} disabled={loading||saving||!config.countries.length} style={{border:0,borderRadius:9,padding:"10px 15px",background:"#276b4a",color:"#fff",fontWeight:750,opacity:saving ? 0.65 : 1}}>{saving?"Saving…":"Save all pricing"}</button>
     </div>
     {loading?<p style={{fontSize:13,opacity:.7}}>Loading pricing…</p>:null}
@@ -122,7 +140,7 @@ export function AdminPricingEditor() {
     </div>
     <div style={{display:"grid",gap:10}}>
       <div style={{display:"flex",justifyContent:"space-between",gap:12,flexWrap:"wrap",alignItems:"end"}}>
-        <div><h3 style={{fontSize:14,fontWeight:750,margin:0}}>Country-wise prices ({filtered.length})</h3><small style={{opacity:.65}}>Prices are INR-equivalent reference amounts, not converted local-currency checkout amounts.</small></div>
+        <div><h3 style={{fontSize:14,fontWeight:750,margin:0}}>Country-wise prices ({filtered.length})</h3><small style={{opacity:.65}}>Set Starter, Basic, Plus and Pro prices in each country’s own currency. Frankfurter rates prefill supported currencies; you can override every value.</small></div>
         <input aria-label="Search countries" placeholder="Search country or currency…" value={query} onChange={e=>{setQuery(e.target.value);setPage(0)}} style={{...inputStyle,maxWidth:260}}/>
       </div>
       <div style={{display:"grid",gap:9}}>
@@ -134,9 +152,9 @@ export function AdminPricingEditor() {
             </select>
           </div>
           <div style={{display:"grid",gridTemplateColumns:"repeat(4,minmax(0,1fr))",gap:7}}>
-            {packageIds.map(id=><label key={id} style={{fontSize:10,opacity:.8}}>{id.toUpperCase()} ₹<input aria-label={country.name+" "+id+" INR reference price"} type="number" min="1" step="1" value={country.referencePricesINR[id]} onChange={e=>updateCountryPrice(country.code,id,e.target.value)} style={{...inputStyle,minWidth:0,padding:"7px 6px"}}/></label>)}
+            {packageIds.map(id=><label key={id} style={{fontSize:10,opacity:.8}}>{id.toUpperCase()} {country.currency}<input aria-label={country.name+" "+id+" "+country.currency+" price"} type="number" min="0.01" step="0.01" value={country.localPrices?.[id]??""} onChange={e=>updateCountryPrice(country.code,id,e.target.value)} style={{...inputStyle,minWidth:0,padding:"7px 6px"}}/></label>)}
           </div>
-          <small style={{opacity:.55}}>Multiplier {country.multiplier}× · {country.priceStatus}</small>
+          <small style={{opacity:.55}}>Admin tier {country.incomeTier} · {country.multiplier}× · {country.priceStatus}{!fxRates[country.currency]?" · FX unavailable — enter local prices manually":""}</small>
         </div>)}
         {!visible.length?<p style={{fontSize:13,opacity:.65}}>No matching country.</p>:null}
       </div>

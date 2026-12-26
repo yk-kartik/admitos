@@ -52,3 +52,12 @@ The migration adds unique Cashfree order/payment identifiers and payment audit f
 - [ ] Production webhook is registered and tested.
 - [ ] `CASHFREE_ENV=production` and `CASHFREE_ENABLED=true` are set only after all checks pass.
 - [ ] One controlled low-value live payment is reconciled in Cashfree and AdmitOS.
+
+
+## AdmitOS support payments
+
+The separate voluntary-support checkout is implemented but remains disabled until Cashfree confirms that the merchant account is approved for this use case. Set `CASHFREE_SUPPORT_ENABLED=true` for Production only after receiving that approval. Support transactions are recorded as donations and verified by the signed webhook / Cashfree order lookup; they do not credit the donor's AdmitOS wallet. Funds settle to the merchant's registered settlement bank account under the Cashfree settlement schedule. They are not routed to a personal bank account directly by the website.
+
+## Withdrawals
+
+User wallet withdrawals are intentionally unavailable until a separate Cashfree Payouts account is activated for the registered business, KYC is completed, a payout funding source is linked, and Payouts V2 production credentials and webhook configuration are provisioned. Payment Gateway credentials alone do not authorize payouts. Do not set a payout feature flag or expose live transfers until these checks and reconciliation tests are complete.

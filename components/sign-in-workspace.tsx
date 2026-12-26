@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { PageHeading } from "@/components/ui/page-heading";
 import { authClient } from "@/lib/auth-client";
 import { TurnstileWidget } from "@/components/turnstile-widget";
+import countryCurrency from "@/config/country-currency.json";
 
 type AuthMode = "sign-in" | "sign-up";
 
@@ -51,6 +52,10 @@ export function SignInWorkspace({
   const callbackURL = safeReturnPath(returnTo);
   const router = useRouter();
   const [name, setName] = useState("");
+  const [nationality, setNationality] = useState("");
+  const countries = countryCurrency as { code: string; name: string; currency: string }[];
+  const selectedCountry = countries.find((country) => country.name === nationality);
+  const preferredCurrency = selectedCountry?.currency ?? "";
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -123,7 +128,8 @@ export function SignInWorkspace({
         router.refresh();
         return;
       }
-      const authPayload = { name: name.trim(), email, password, callbackURL, turnstileToken } as Parameters<typeof authClient.signUp.email>[0];
+      if (!selectedCountry) { setMessage("Select your nationality from the country list."); return; }
+      const authPayload = { name: name.trim(), email, password, callbackURL, turnstileToken, nationality: selectedCountry.name, preferredCurrency } as Parameters<typeof authClient.signUp.email>[0];
       const result = await authClient.signUp.email(authPayload);
       if (result.error) {
         setMessage(responseMessage(result.error));
@@ -274,6 +280,14 @@ export function SignInWorkspace({
                 <label>
                   Name
                   <input autoComplete="name" maxLength={120} required value={name} onChange={(event) => setName(event.target.value)} />
+                </label>
+                <label>
+                  Nationality
+                  <input autoComplete="country-name" list="admitos-nationality-options" required value={nationality} onChange={(event) => setNationality(event.target.value)} placeholder="Search and select your country" />
+                  <datalist id="admitos-nationality-options">
+                    {countries.map((country) => <option key={country.code} value={country.name}>{country.currency}</option>)}
+                  </datalist>
+                  {selectedCountry && <small className="auth-field-hint">Your default display currency will be {preferredCurrency}.</small>}
                 </label>
               )}
               <label>

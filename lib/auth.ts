@@ -85,6 +85,12 @@ export const auth = database && secret && origin.baseURL
         },
       }),
       secret,
+      user: {
+        additionalFields: {
+          nationality: { type: "string", required: true, input: true },
+          preferredCurrency: { type: "string", required: true, input: true },
+        },
+      },
       baseURL: origin.baseURL,
       trustedOrigins: origin.trustedOrigins,
       advanced: {

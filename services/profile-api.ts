@@ -1,7 +1,7 @@
 import type { ProfileRepository, StudentProfileRepository } from "../repositories/contracts.ts";
 import { createProfileAccessService } from "./profile-access.ts";
 import { readJsonBody } from "./request-validation.ts";
-import { awardReferralCompletion } from "@/lib/referrals";
+import type { StudentProfile } from "../types/domain.ts";
 
 type IdentityResult =
   | { status: "unavailable" }
@@ -15,6 +15,7 @@ type ApiRepositories =
 type Dependencies = {
   authenticate: (headers: Headers) => Promise<IdentityResult>;
   getRepositories: () => Promise<ApiRepositories>;
+  awardReferralCompletion?: (userId: string, email: string, profile: StudentProfile) => Promise<void>;
 };
 
 function errorResponse(code: string, message: string, status: number): Response {
@@ -61,7 +62,7 @@ export function createProfileApiHandlers(dependencies: Dependencies) {
           return Response.json({ error: { code: "INVALID_PROFILE", message: "Review the highlighted profile fields.", fields: result.fields } }, { status: 400 });
         }
         try {
-          await awardReferralCompletion(identity.user.id, identity.user.email, result.profile);
+          await dependencies.awardReferralCompletion?.(identity.user.id, identity.user.email, result.profile);
         } catch (error) {
           console.error("Referral qualification could not be processed after profile save.", error instanceof Error ? error.message : "unknown");
         }

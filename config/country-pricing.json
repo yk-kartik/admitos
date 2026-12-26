@@ -1,0 +1,2659 @@
+{
+  "version": 1,
+  "status": "DRAFT",
+  "source": "World Bank FY2027 country income classifications (2025 GNI per capita), with India intentionally overridden to low-income pricing tier",
+  "sourceUrl": "https://datahelpdesk.worldbank.org/knowledgebase/articles/906519-world-bank-country-and-lending-groups",
+  "pricingMultipliers": {
+    "low": 1,
+    "lower": 1.5,
+    "upper": 2,
+    "high": 3
+  },
+  "baseReferencePricesINR": {
+    "starter": 20,
+    "basic": 50,
+    "plus": 90,
+    "pro": 150
+  },
+  "rounding": "INR-equivalent reference prices only; local currency prices require a reviewed FX conversion and provider support check.",
+  "countries": [
+    {
+      "code": "AF",
+      "name": "Afghanistan",
+      "currency": "AFN",
+      "incomeTier": "low",
+      "multiplier": 1,
+      "referencePricesINR": {
+        "starter": 20,
+        "basic": 50,
+        "plus": 90,
+        "pro": 150
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "AL",
+      "name": "Albania",
+      "currency": "ALL",
+      "incomeTier": "upper",
+      "multiplier": 2,
+      "referencePricesINR": {
+        "starter": 40,
+        "basic": 100,
+        "plus": 180,
+        "pro": 300
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "DZ",
+      "name": "Algeria",
+      "currency": "DZD",
+      "incomeTier": "upper",
+      "multiplier": 2,
+      "referencePricesINR": {
+        "starter": 40,
+        "basic": 100,
+        "plus": 180,
+        "pro": 300
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "AD",
+      "name": "Andorra",
+      "currency": "EUR",
+      "incomeTier": "high",
+      "multiplier": 3,
+      "referencePricesINR": {
+        "starter": 60,
+        "basic": 150,
+        "plus": 270,
+        "pro": 450
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "AO",
+      "name": "Angola",
+      "currency": "AOA",
+      "incomeTier": "lower",
+      "multiplier": 1.5,
+      "referencePricesINR": {
+        "starter": 30,
+        "basic": 75,
+        "plus": 135,
+        "pro": 225
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "AG",
+      "name": "Antigua and Barbuda",
+      "currency": "XCD",
+      "incomeTier": "high",
+      "multiplier": 3,
+      "referencePricesINR": {
+        "starter": 60,
+        "basic": 150,
+        "plus": 270,
+        "pro": 450
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "AR",
+      "name": "Argentina",
+      "currency": "ARS",
+      "incomeTier": "upper",
+      "multiplier": 2,
+      "referencePricesINR": {
+        "starter": 40,
+        "basic": 100,
+        "plus": 180,
+        "pro": 300
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "AM",
+      "name": "Armenia",
+      "currency": "AMD",
+      "incomeTier": "upper",
+      "multiplier": 2,
+      "referencePricesINR": {
+        "starter": 40,
+        "basic": 100,
+        "plus": 180,
+        "pro": 300
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "AU",
+      "name": "Australia",
+      "currency": "AUD",
+      "incomeTier": "high",
+      "multiplier": 3,
+      "referencePricesINR": {
+        "starter": 60,
+        "basic": 150,
+        "plus": 270,
+        "pro": 450
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "AT",
+      "name": "Austria",
+      "currency": "EUR",
+      "incomeTier": "high",
+      "multiplier": 3,
+      "referencePricesINR": {
+        "starter": 60,
+        "basic": 150,
+        "plus": 270,
+        "pro": 450
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "AZ",
+      "name": "Azerbaijan",
+      "currency": "AZN",
+      "incomeTier": "upper",
+      "multiplier": 2,
+      "referencePricesINR": {
+        "starter": 40,
+        "basic": 100,
+        "plus": 180,
+        "pro": 300
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "BS",
+      "name": "Bahamas",
+      "currency": "BSD",
+      "incomeTier": "high",
+      "multiplier": 3,
+      "referencePricesINR": {
+        "starter": 60,
+        "basic": 150,
+        "plus": 270,
+        "pro": 450
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "BH",
+      "name": "Bahrain",
+      "currency": "BHD",
+      "incomeTier": "high",
+      "multiplier": 3,
+      "referencePricesINR": {
+        "starter": 60,
+        "basic": 150,
+        "plus": 270,
+        "pro": 450
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "BD",
+      "name": "Bangladesh",
+      "currency": "BDT",
+      "incomeTier": "lower",
+      "multiplier": 1.5,
+      "referencePricesINR": {
+        "starter": 30,
+        "basic": 75,
+        "plus": 135,
+        "pro": 225
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "BB",
+      "name": "Barbados",
+      "currency": "BBD",
+      "incomeTier": "high",
+      "multiplier": 3,
+      "referencePricesINR": {
+        "starter": 60,
+        "basic": 150,
+        "plus": 270,
+        "pro": 450
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "BY",
+      "name": "Belarus",
+      "currency": "BYN",
+      "incomeTier": "upper",
+      "multiplier": 2,
+      "referencePricesINR": {
+        "starter": 40,
+        "basic": 100,
+        "plus": 180,
+        "pro": 300
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "BE",
+      "name": "Belgium",
+      "currency": "EUR",
+      "incomeTier": "high",
+      "multiplier": 3,
+      "referencePricesINR": {
+        "starter": 60,
+        "basic": 150,
+        "plus": 270,
+        "pro": 450
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "BZ",
+      "name": "Belize",
+      "currency": "BZD",
+      "incomeTier": "upper",
+      "multiplier": 2,
+      "referencePricesINR": {
+        "starter": 40,
+        "basic": 100,
+        "plus": 180,
+        "pro": 300
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "BJ",
+      "name": "Benin",
+      "currency": "XOF",
+      "incomeTier": "lower",
+      "multiplier": 1.5,
+      "referencePricesINR": {
+        "starter": 30,
+        "basic": 75,
+        "plus": 135,
+        "pro": 225
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "BT",
+      "name": "Bhutan",
+      "currency": "BTN",
+      "incomeTier": "lower",
+      "multiplier": 1.5,
+      "referencePricesINR": {
+        "starter": 30,
+        "basic": 75,
+        "plus": 135,
+        "pro": 225
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "BO",
+      "name": "Bolivia, Plurinational State of",
+      "currency": "BOB",
+      "incomeTier": "lower",
+      "multiplier": 1.5,
+      "referencePricesINR": {
+        "starter": 30,
+        "basic": 75,
+        "plus": 135,
+        "pro": 225
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "BA",
+      "name": "Bosnia and Herzegovina",
+      "currency": "BAM",
+      "incomeTier": "upper",
+      "multiplier": 2,
+      "referencePricesINR": {
+        "starter": 40,
+        "basic": 100,
+        "plus": 180,
+        "pro": 300
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "BW",
+      "name": "Botswana",
+      "currency": "BWP",
+      "incomeTier": "upper",
+      "multiplier": 2,
+      "referencePricesINR": {
+        "starter": 40,
+        "basic": 100,
+        "plus": 180,
+        "pro": 300
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "BR",
+      "name": "Brazil",
+      "currency": "BRL",
+      "incomeTier": "upper",
+      "multiplier": 2,
+      "referencePricesINR": {
+        "starter": 40,
+        "basic": 100,
+        "plus": 180,
+        "pro": 300
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "BN",
+      "name": "Brunei Darussalam",
+      "currency": "BND",
+      "incomeTier": "manual_review",
+      "multiplier": null,
+      "referencePricesINR": null,
+      "priceStatus": "REVIEW_REQUIRED"
+    },
+    {
+      "code": "BG",
+      "name": "Bulgaria",
+      "currency": "BGN",
+      "incomeTier": "high",
+      "multiplier": 3,
+      "referencePricesINR": {
+        "starter": 60,
+        "basic": 150,
+        "plus": 270,
+        "pro": 450
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "BF",
+      "name": "Burkina Faso",
+      "currency": "XOF",
+      "incomeTier": "manual_review",
+      "multiplier": null,
+      "referencePricesINR": null,
+      "priceStatus": "REVIEW_REQUIRED"
+    },
+    {
+      "code": "BI",
+      "name": "Burundi",
+      "currency": "BIF",
+      "incomeTier": "low",
+      "multiplier": 1,
+      "referencePricesINR": {
+        "starter": 20,
+        "basic": 50,
+        "plus": 90,
+        "pro": 150
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "CV",
+      "name": "Cabo Verde",
+      "currency": "CVE",
+      "incomeTier": "upper",
+      "multiplier": 2,
+      "referencePricesINR": {
+        "starter": 40,
+        "basic": 100,
+        "plus": 180,
+        "pro": 300
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "KH",
+      "name": "Cambodia",
+      "currency": "KHR",
+      "incomeTier": "lower",
+      "multiplier": 1.5,
+      "referencePricesINR": {
+        "starter": 30,
+        "basic": 75,
+        "plus": 135,
+        "pro": 225
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "CM",
+      "name": "Cameroon",
+      "currency": "XAF",
+      "incomeTier": "lower",
+      "multiplier": 1.5,
+      "referencePricesINR": {
+        "starter": 30,
+        "basic": 75,
+        "plus": 135,
+        "pro": 225
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "CA",
+      "name": "Canada",
+      "currency": "CAD",
+      "incomeTier": "high",
+      "multiplier": 3,
+      "referencePricesINR": {
+        "starter": 60,
+        "basic": 150,
+        "plus": 270,
+        "pro": 450
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "CF",
+      "name": "Central African Republic",
+      "currency": "XAF",
+      "incomeTier": "manual_review",
+      "multiplier": null,
+      "referencePricesINR": null,
+      "priceStatus": "REVIEW_REQUIRED"
+    },
+    {
+      "code": "TD",
+      "name": "Chad",
+      "currency": "XAF",
+      "incomeTier": "low",
+      "multiplier": 1,
+      "referencePricesINR": {
+        "starter": 20,
+        "basic": 50,
+        "plus": 90,
+        "pro": 150
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "CL",
+      "name": "Chile",
+      "currency": "CLP",
+      "incomeTier": "high",
+      "multiplier": 3,
+      "referencePricesINR": {
+        "starter": 60,
+        "basic": 150,
+        "plus": 270,
+        "pro": 450
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "CN",
+      "name": "China",
+      "currency": "CNY",
+      "incomeTier": "upper",
+      "multiplier": 2,
+      "referencePricesINR": {
+        "starter": 40,
+        "basic": 100,
+        "plus": 180,
+        "pro": 300
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "CO",
+      "name": "Colombia",
+      "currency": "COP",
+      "incomeTier": "upper",
+      "multiplier": 2,
+      "referencePricesINR": {
+        "starter": 40,
+        "basic": 100,
+        "plus": 180,
+        "pro": 300
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "KM",
+      "name": "Comoros",
+      "currency": "KMF",
+      "incomeTier": "lower",
+      "multiplier": 1.5,
+      "referencePricesINR": {
+        "starter": 30,
+        "basic": 75,
+        "plus": 135,
+        "pro": 225
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "CG",
+      "name": "Congo",
+      "currency": "XAF",
+      "incomeTier": "lower",
+      "multiplier": 1.5,
+      "referencePricesINR": {
+        "starter": 30,
+        "basic": 75,
+        "plus": 135,
+        "pro": 225
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "CD",
+      "name": "Congo, The Democratic Republic of the",
+      "currency": "CDF",
+      "incomeTier": "low",
+      "multiplier": 1,
+      "referencePricesINR": {
+        "starter": 20,
+        "basic": 50,
+        "plus": 90,
+        "pro": 150
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "CR",
+      "name": "Costa Rica",
+      "currency": "CRC",
+      "incomeTier": "high",
+      "multiplier": 3,
+      "referencePricesINR": {
+        "starter": 60,
+        "basic": 150,
+        "plus": 270,
+        "pro": 450
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "HR",
+      "name": "Croatia",
+      "currency": "EUR",
+      "incomeTier": "high",
+      "multiplier": 3,
+      "referencePricesINR": {
+        "starter": 60,
+        "basic": 150,
+        "plus": 270,
+        "pro": 450
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "CU",
+      "name": "Cuba",
+      "currency": "CUP",
+      "incomeTier": "upper",
+      "multiplier": 2,
+      "referencePricesINR": {
+        "starter": 40,
+        "basic": 100,
+        "plus": 180,
+        "pro": 300
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "CY",
+      "name": "Cyprus",
+      "currency": "EUR",
+      "incomeTier": "high",
+      "multiplier": 3,
+      "referencePricesINR": {
+        "starter": 60,
+        "basic": 150,
+        "plus": 270,
+        "pro": 450
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "CZ",
+      "name": "Czechia",
+      "currency": "CZK",
+      "incomeTier": "high",
+      "multiplier": 3,
+      "referencePricesINR": {
+        "starter": 60,
+        "basic": 150,
+        "plus": 270,
+        "pro": 450
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "CI",
+      "name": "Côte d'Ivoire",
+      "currency": "XOF",
+      "incomeTier": "lower",
+      "multiplier": 1.5,
+      "referencePricesINR": {
+        "starter": 30,
+        "basic": 75,
+        "plus": 135,
+        "pro": 225
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "DK",
+      "name": "Denmark",
+      "currency": "DKK",
+      "incomeTier": "high",
+      "multiplier": 3,
+      "referencePricesINR": {
+        "starter": 60,
+        "basic": 150,
+        "plus": 270,
+        "pro": 450
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "DJ",
+      "name": "Djibouti",
+      "currency": "DJF",
+      "incomeTier": "lower",
+      "multiplier": 1.5,
+      "referencePricesINR": {
+        "starter": 30,
+        "basic": 75,
+        "plus": 135,
+        "pro": 225
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "DM",
+      "name": "Dominica",
+      "currency": "XCD",
+      "incomeTier": "upper",
+      "multiplier": 2,
+      "referencePricesINR": {
+        "starter": 40,
+        "basic": 100,
+        "plus": 180,
+        "pro": 300
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "DO",
+      "name": "Dominican Republic",
+      "currency": "DOP",
+      "incomeTier": "upper",
+      "multiplier": 2,
+      "referencePricesINR": {
+        "starter": 40,
+        "basic": 100,
+        "plus": 180,
+        "pro": 300
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "EC",
+      "name": "Ecuador",
+      "currency": "USD",
+      "incomeTier": "upper",
+      "multiplier": 2,
+      "referencePricesINR": {
+        "starter": 40,
+        "basic": 100,
+        "plus": 180,
+        "pro": 300
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "EG",
+      "name": "Egypt",
+      "currency": "EGP",
+      "incomeTier": "lower",
+      "multiplier": 1.5,
+      "referencePricesINR": {
+        "starter": 30,
+        "basic": 75,
+        "plus": 135,
+        "pro": 225
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "SV",
+      "name": "El Salvador",
+      "currency": "USD",
+      "incomeTier": "upper",
+      "multiplier": 2,
+      "referencePricesINR": {
+        "starter": 40,
+        "basic": 100,
+        "plus": 180,
+        "pro": 300
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "GQ",
+      "name": "Equatorial Guinea",
+      "currency": "XAF",
+      "incomeTier": "upper",
+      "multiplier": 2,
+      "referencePricesINR": {
+        "starter": 40,
+        "basic": 100,
+        "plus": 180,
+        "pro": 300
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "ER",
+      "name": "Eritrea",
+      "currency": "ERN",
+      "incomeTier": "low",
+      "multiplier": 1,
+      "referencePricesINR": {
+        "starter": 20,
+        "basic": 50,
+        "plus": 90,
+        "pro": 150
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "EE",
+      "name": "Estonia",
+      "currency": "EUR",
+      "incomeTier": "high",
+      "multiplier": 3,
+      "referencePricesINR": {
+        "starter": 60,
+        "basic": 150,
+        "plus": 270,
+        "pro": 450
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "SZ",
+      "name": "Eswatini",
+      "currency": "SZL",
+      "incomeTier": "lower",
+      "multiplier": 1.5,
+      "referencePricesINR": {
+        "starter": 30,
+        "basic": 75,
+        "plus": 135,
+        "pro": 225
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "ET",
+      "name": "Ethiopia",
+      "currency": "ETB",
+      "incomeTier": "low",
+      "multiplier": 1,
+      "referencePricesINR": {
+        "starter": 20,
+        "basic": 50,
+        "plus": 90,
+        "pro": 150
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "FJ",
+      "name": "Fiji",
+      "currency": "FJD",
+      "incomeTier": "upper",
+      "multiplier": 2,
+      "referencePricesINR": {
+        "starter": 40,
+        "basic": 100,
+        "plus": 180,
+        "pro": 300
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "FI",
+      "name": "Finland",
+      "currency": "EUR",
+      "incomeTier": "high",
+      "multiplier": 3,
+      "referencePricesINR": {
+        "starter": 60,
+        "basic": 150,
+        "plus": 270,
+        "pro": 450
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "FR",
+      "name": "France",
+      "currency": "EUR",
+      "incomeTier": "high",
+      "multiplier": 3,
+      "referencePricesINR": {
+        "starter": 60,
+        "basic": 150,
+        "plus": 270,
+        "pro": 450
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "GA",
+      "name": "Gabon",
+      "currency": "XAF",
+      "incomeTier": "upper",
+      "multiplier": 2,
+      "referencePricesINR": {
+        "starter": 40,
+        "basic": 100,
+        "plus": 180,
+        "pro": 300
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "GM",
+      "name": "Gambia",
+      "currency": "GMD",
+      "incomeTier": "low",
+      "multiplier": 1,
+      "referencePricesINR": {
+        "starter": 20,
+        "basic": 50,
+        "plus": 90,
+        "pro": 150
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "GE",
+      "name": "Georgia",
+      "currency": "GEL",
+      "incomeTier": "upper",
+      "multiplier": 2,
+      "referencePricesINR": {
+        "starter": 40,
+        "basic": 100,
+        "plus": 180,
+        "pro": 300
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "DE",
+      "name": "Germany",
+      "currency": "EUR",
+      "incomeTier": "high",
+      "multiplier": 3,
+      "referencePricesINR": {
+        "starter": 60,
+        "basic": 150,
+        "plus": 270,
+        "pro": 450
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "GH",
+      "name": "Ghana",
+      "currency": "GHS",
+      "incomeTier": "lower",
+      "multiplier": 1.5,
+      "referencePricesINR": {
+        "starter": 30,
+        "basic": 75,
+        "plus": 135,
+        "pro": 225
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "GR",
+      "name": "Greece",
+      "currency": "EUR",
+      "incomeTier": "high",
+      "multiplier": 3,
+      "referencePricesINR": {
+        "starter": 60,
+        "basic": 150,
+        "plus": 270,
+        "pro": 450
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "GD",
+      "name": "Grenada",
+      "currency": "XCD",
+      "incomeTier": "upper",
+      "multiplier": 2,
+      "referencePricesINR": {
+        "starter": 40,
+        "basic": 100,
+        "plus": 180,
+        "pro": 300
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "GT",
+      "name": "Guatemala",
+      "currency": "GTQ",
+      "incomeTier": "upper",
+      "multiplier": 2,
+      "referencePricesINR": {
+        "starter": 40,
+        "basic": 100,
+        "plus": 180,
+        "pro": 300
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "GN",
+      "name": "Guinea",
+      "currency": "GNF",
+      "incomeTier": "lower",
+      "multiplier": 1.5,
+      "referencePricesINR": {
+        "starter": 30,
+        "basic": 75,
+        "plus": 135,
+        "pro": 225
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "GW",
+      "name": "Guinea-Bissau",
+      "currency": "XOF",
+      "incomeTier": "low",
+      "multiplier": 1,
+      "referencePricesINR": {
+        "starter": 20,
+        "basic": 50,
+        "plus": 90,
+        "pro": 150
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "GY",
+      "name": "Guyana",
+      "currency": "GYD",
+      "incomeTier": "high",
+      "multiplier": 3,
+      "referencePricesINR": {
+        "starter": 60,
+        "basic": 150,
+        "plus": 270,
+        "pro": 450
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "HT",
+      "name": "Haiti",
+      "currency": "USD",
+      "incomeTier": "lower",
+      "multiplier": 1.5,
+      "referencePricesINR": {
+        "starter": 30,
+        "basic": 75,
+        "plus": 135,
+        "pro": 225
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "HN",
+      "name": "Honduras",
+      "currency": "HNL",
+      "incomeTier": "lower",
+      "multiplier": 1.5,
+      "referencePricesINR": {
+        "starter": 30,
+        "basic": 75,
+        "plus": 135,
+        "pro": 225
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "HU",
+      "name": "Hungary",
+      "currency": "HUF",
+      "incomeTier": "manual_review",
+      "multiplier": null,
+      "referencePricesINR": null,
+      "priceStatus": "REVIEW_REQUIRED"
+    },
+    {
+      "code": "IS",
+      "name": "Iceland",
+      "currency": "ISK",
+      "incomeTier": "high",
+      "multiplier": 3,
+      "referencePricesINR": {
+        "starter": 60,
+        "basic": 150,
+        "plus": 270,
+        "pro": 450
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "IN",
+      "name": "India",
+      "currency": "INR",
+      "incomeTier": "low",
+      "multiplier": 1,
+      "referencePricesINR": {
+        "starter": 20,
+        "basic": 50,
+        "plus": 90,
+        "pro": 150
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "ID",
+      "name": "Indonesia",
+      "currency": "IDR",
+      "incomeTier": "upper",
+      "multiplier": 2,
+      "referencePricesINR": {
+        "starter": 40,
+        "basic": 100,
+        "plus": 180,
+        "pro": 300
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "IR",
+      "name": "Iran, Islamic Republic of",
+      "currency": "IRR",
+      "incomeTier": "upper",
+      "multiplier": 2,
+      "referencePricesINR": {
+        "starter": 40,
+        "basic": 100,
+        "plus": 180,
+        "pro": 300
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "IQ",
+      "name": "Iraq",
+      "currency": "IQD",
+      "incomeTier": "upper",
+      "multiplier": 2,
+      "referencePricesINR": {
+        "starter": 40,
+        "basic": 100,
+        "plus": 180,
+        "pro": 300
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "IE",
+      "name": "Ireland",
+      "currency": "EUR",
+      "incomeTier": "high",
+      "multiplier": 3,
+      "referencePricesINR": {
+        "starter": 60,
+        "basic": 150,
+        "plus": 270,
+        "pro": 450
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "IL",
+      "name": "Israel",
+      "currency": "ILS",
+      "incomeTier": "high",
+      "multiplier": 3,
+      "referencePricesINR": {
+        "starter": 60,
+        "basic": 150,
+        "plus": 270,
+        "pro": 450
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "IT",
+      "name": "Italy",
+      "currency": "EUR",
+      "incomeTier": "high",
+      "multiplier": 3,
+      "referencePricesINR": {
+        "starter": 60,
+        "basic": 150,
+        "plus": 270,
+        "pro": 450
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "JM",
+      "name": "Jamaica",
+      "currency": "JMD",
+      "incomeTier": "upper",
+      "multiplier": 2,
+      "referencePricesINR": {
+        "starter": 40,
+        "basic": 100,
+        "plus": 180,
+        "pro": 300
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "JP",
+      "name": "Japan",
+      "currency": "JPY",
+      "incomeTier": "high",
+      "multiplier": 3,
+      "referencePricesINR": {
+        "starter": 60,
+        "basic": 150,
+        "plus": 270,
+        "pro": 450
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "JO",
+      "name": "Jordan",
+      "currency": "JOD",
+      "incomeTier": "upper",
+      "multiplier": 2,
+      "referencePricesINR": {
+        "starter": 40,
+        "basic": 100,
+        "plus": 180,
+        "pro": 300
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "KZ",
+      "name": "Kazakhstan",
+      "currency": "KZT",
+      "incomeTier": "upper",
+      "multiplier": 2,
+      "referencePricesINR": {
+        "starter": 40,
+        "basic": 100,
+        "plus": 180,
+        "pro": 300
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "KE",
+      "name": "Kenya",
+      "currency": "KES",
+      "incomeTier": "lower",
+      "multiplier": 1.5,
+      "referencePricesINR": {
+        "starter": 30,
+        "basic": 75,
+        "plus": 135,
+        "pro": 225
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "KI",
+      "name": "Kiribati",
+      "currency": "AUD",
+      "incomeTier": "lower",
+      "multiplier": 1.5,
+      "referencePricesINR": {
+        "starter": 30,
+        "basic": 75,
+        "plus": 135,
+        "pro": 225
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "KR",
+      "name": "Korea, Republic of",
+      "currency": "KRW",
+      "incomeTier": "manual_review",
+      "multiplier": null,
+      "referencePricesINR": null,
+      "priceStatus": "REVIEW_REQUIRED"
+    },
+    {
+      "code": "KW",
+      "name": "Kuwait",
+      "currency": "KWD",
+      "incomeTier": "high",
+      "multiplier": 3,
+      "referencePricesINR": {
+        "starter": 60,
+        "basic": 150,
+        "plus": 270,
+        "pro": 450
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "KG",
+      "name": "Kyrgyzstan",
+      "currency": "KGS",
+      "incomeTier": "lower",
+      "multiplier": 1.5,
+      "referencePricesINR": {
+        "starter": 30,
+        "basic": 75,
+        "plus": 135,
+        "pro": 225
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "LA",
+      "name": "Lao People's Democratic Republic",
+      "currency": "LAK",
+      "incomeTier": "manual_review",
+      "multiplier": null,
+      "referencePricesINR": null,
+      "priceStatus": "REVIEW_REQUIRED"
+    },
+    {
+      "code": "LV",
+      "name": "Latvia",
+      "currency": "EUR",
+      "incomeTier": "high",
+      "multiplier": 3,
+      "referencePricesINR": {
+        "starter": 60,
+        "basic": 150,
+        "plus": 270,
+        "pro": 450
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "LB",
+      "name": "Lebanon",
+      "currency": "LBP",
+      "incomeTier": "lower",
+      "multiplier": 1.5,
+      "referencePricesINR": {
+        "starter": 30,
+        "basic": 75,
+        "plus": 135,
+        "pro": 225
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "LS",
+      "name": "Lesotho",
+      "currency": "LSL",
+      "incomeTier": "lower",
+      "multiplier": 1.5,
+      "referencePricesINR": {
+        "starter": 30,
+        "basic": 75,
+        "plus": 135,
+        "pro": 225
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "LR",
+      "name": "Liberia",
+      "currency": "LRD",
+      "incomeTier": "low",
+      "multiplier": 1,
+      "referencePricesINR": {
+        "starter": 20,
+        "basic": 50,
+        "plus": 90,
+        "pro": 150
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "LY",
+      "name": "Libya",
+      "currency": "LYD",
+      "incomeTier": "upper",
+      "multiplier": 2,
+      "referencePricesINR": {
+        "starter": 40,
+        "basic": 100,
+        "plus": 180,
+        "pro": 300
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "LI",
+      "name": "Liechtenstein",
+      "currency": "CHF",
+      "incomeTier": "high",
+      "multiplier": 3,
+      "referencePricesINR": {
+        "starter": 60,
+        "basic": 150,
+        "plus": 270,
+        "pro": 450
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "LT",
+      "name": "Lithuania",
+      "currency": "EUR",
+      "incomeTier": "high",
+      "multiplier": 3,
+      "referencePricesINR": {
+        "starter": 60,
+        "basic": 150,
+        "plus": 270,
+        "pro": 450
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "LU",
+      "name": "Luxembourg",
+      "currency": "EUR",
+      "incomeTier": "high",
+      "multiplier": 3,
+      "referencePricesINR": {
+        "starter": 60,
+        "basic": 150,
+        "plus": 270,
+        "pro": 450
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "MG",
+      "name": "Madagascar",
+      "currency": "MGA",
+      "incomeTier": "low",
+      "multiplier": 1,
+      "referencePricesINR": {
+        "starter": 20,
+        "basic": 50,
+        "plus": 90,
+        "pro": 150
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "MW",
+      "name": "Malawi",
+      "currency": "MWK",
+      "incomeTier": "low",
+      "multiplier": 1,
+      "referencePricesINR": {
+        "starter": 20,
+        "basic": 50,
+        "plus": 90,
+        "pro": 150
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "MY",
+      "name": "Malaysia",
+      "currency": "MYR",
+      "incomeTier": "upper",
+      "multiplier": 2,
+      "referencePricesINR": {
+        "starter": 40,
+        "basic": 100,
+        "plus": 180,
+        "pro": 300
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "MV",
+      "name": "Maldives",
+      "currency": "MVR",
+      "incomeTier": "upper",
+      "multiplier": 2,
+      "referencePricesINR": {
+        "starter": 40,
+        "basic": 100,
+        "plus": 180,
+        "pro": 300
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "ML",
+      "name": "Mali",
+      "currency": "XOF",
+      "incomeTier": "low",
+      "multiplier": 1,
+      "referencePricesINR": {
+        "starter": 20,
+        "basic": 50,
+        "plus": 90,
+        "pro": 150
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "MT",
+      "name": "Malta",
+      "currency": "EUR",
+      "incomeTier": "high",
+      "multiplier": 3,
+      "referencePricesINR": {
+        "starter": 60,
+        "basic": 150,
+        "plus": 270,
+        "pro": 450
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "MH",
+      "name": "Marshall Islands",
+      "currency": "USD",
+      "incomeTier": "upper",
+      "multiplier": 2,
+      "referencePricesINR": {
+        "starter": 40,
+        "basic": 100,
+        "plus": 180,
+        "pro": 300
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "MR",
+      "name": "Mauritania",
+      "currency": "MRU",
+      "incomeTier": "lower",
+      "multiplier": 1.5,
+      "referencePricesINR": {
+        "starter": 30,
+        "basic": 75,
+        "plus": 135,
+        "pro": 225
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "MU",
+      "name": "Mauritius",
+      "currency": "MUR",
+      "incomeTier": "upper",
+      "multiplier": 2,
+      "referencePricesINR": {
+        "starter": 40,
+        "basic": 100,
+        "plus": 180,
+        "pro": 300
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "MX",
+      "name": "Mexico",
+      "currency": "MXN",
+      "incomeTier": "upper",
+      "multiplier": 2,
+      "referencePricesINR": {
+        "starter": 40,
+        "basic": 100,
+        "plus": 180,
+        "pro": 300
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "FM",
+      "name": "Micronesia, Federated States of",
+      "currency": "USD",
+      "incomeTier": "upper",
+      "multiplier": 2,
+      "referencePricesINR": {
+        "starter": 40,
+        "basic": 100,
+        "plus": 180,
+        "pro": 300
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "MD",
+      "name": "Moldova, Republic of",
+      "currency": "MDL",
+      "incomeTier": "manual_review",
+      "multiplier": null,
+      "referencePricesINR": null,
+      "priceStatus": "REVIEW_REQUIRED"
+    },
+    {
+      "code": "MC",
+      "name": "Monaco",
+      "currency": "EUR",
+      "incomeTier": "high",
+      "multiplier": 3,
+      "referencePricesINR": {
+        "starter": 60,
+        "basic": 150,
+        "plus": 270,
+        "pro": 450
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "MN",
+      "name": "Mongolia",
+      "currency": "MNT",
+      "incomeTier": "upper",
+      "multiplier": 2,
+      "referencePricesINR": {
+        "starter": 40,
+        "basic": 100,
+        "plus": 180,
+        "pro": 300
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "ME",
+      "name": "Montenegro",
+      "currency": "EUR",
+      "incomeTier": "upper",
+      "multiplier": 2,
+      "referencePricesINR": {
+        "starter": 40,
+        "basic": 100,
+        "plus": 180,
+        "pro": 300
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "MA",
+      "name": "Morocco",
+      "currency": "MAD",
+      "incomeTier": "lower",
+      "multiplier": 1.5,
+      "referencePricesINR": {
+        "starter": 30,
+        "basic": 75,
+        "plus": 135,
+        "pro": 225
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "MZ",
+      "name": "Mozambique",
+      "currency": "MZN",
+      "incomeTier": "low",
+      "multiplier": 1,
+      "referencePricesINR": {
+        "starter": 20,
+        "basic": 50,
+        "plus": 90,
+        "pro": 150
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "MM",
+      "name": "Myanmar",
+      "currency": "MMK",
+      "incomeTier": "lower",
+      "multiplier": 1.5,
+      "referencePricesINR": {
+        "starter": 30,
+        "basic": 75,
+        "plus": 135,
+        "pro": 225
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "NA",
+      "name": "Namibia",
+      "currency": "NAD",
+      "incomeTier": "lower",
+      "multiplier": 1.5,
+      "referencePricesINR": {
+        "starter": 30,
+        "basic": 75,
+        "plus": 135,
+        "pro": 225
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "NR",
+      "name": "Nauru",
+      "currency": "AUD",
+      "incomeTier": "high",
+      "multiplier": 3,
+      "referencePricesINR": {
+        "starter": 60,
+        "basic": 150,
+        "plus": 270,
+        "pro": 450
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "NP",
+      "name": "Nepal",
+      "currency": "NPR",
+      "incomeTier": "lower",
+      "multiplier": 1.5,
+      "referencePricesINR": {
+        "starter": 30,
+        "basic": 75,
+        "plus": 135,
+        "pro": 225
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "NL",
+      "name": "Netherlands",
+      "currency": "EUR",
+      "incomeTier": "high",
+      "multiplier": 3,
+      "referencePricesINR": {
+        "starter": 60,
+        "basic": 150,
+        "plus": 270,
+        "pro": 450
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "NZ",
+      "name": "New Zealand",
+      "currency": "NZD",
+      "incomeTier": "high",
+      "multiplier": 3,
+      "referencePricesINR": {
+        "starter": 60,
+        "basic": 150,
+        "plus": 270,
+        "pro": 450
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "NI",
+      "name": "Nicaragua",
+      "currency": "NIO",
+      "incomeTier": "lower",
+      "multiplier": 1.5,
+      "referencePricesINR": {
+        "starter": 30,
+        "basic": 75,
+        "plus": 135,
+        "pro": 225
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "NE",
+      "name": "Niger",
+      "currency": "XOF",
+      "incomeTier": "low",
+      "multiplier": 1,
+      "referencePricesINR": {
+        "starter": 20,
+        "basic": 50,
+        "plus": 90,
+        "pro": 150
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "NG",
+      "name": "Nigeria",
+      "currency": "NGN",
+      "incomeTier": "lower",
+      "multiplier": 1.5,
+      "referencePricesINR": {
+        "starter": 30,
+        "basic": 75,
+        "plus": 135,
+        "pro": 225
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "MK",
+      "name": "North Macedonia",
+      "currency": "MKD",
+      "incomeTier": "upper",
+      "multiplier": 2,
+      "referencePricesINR": {
+        "starter": 40,
+        "basic": 100,
+        "plus": 180,
+        "pro": 300
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "NO",
+      "name": "Norway",
+      "currency": "NOK",
+      "incomeTier": "high",
+      "multiplier": 3,
+      "referencePricesINR": {
+        "starter": 60,
+        "basic": 150,
+        "plus": 270,
+        "pro": 450
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "OM",
+      "name": "Oman",
+      "currency": "OMR",
+      "incomeTier": "high",
+      "multiplier": 3,
+      "referencePricesINR": {
+        "starter": 60,
+        "basic": 150,
+        "plus": 270,
+        "pro": 450
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "PK",
+      "name": "Pakistan",
+      "currency": "PKR",
+      "incomeTier": "lower",
+      "multiplier": 1.5,
+      "referencePricesINR": {
+        "starter": 30,
+        "basic": 75,
+        "plus": 135,
+        "pro": 225
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "PW",
+      "name": "Palau",
+      "currency": "USD",
+      "incomeTier": "high",
+      "multiplier": 3,
+      "referencePricesINR": {
+        "starter": 60,
+        "basic": 150,
+        "plus": 270,
+        "pro": 450
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "PA",
+      "name": "Panama",
+      "currency": "USD",
+      "incomeTier": "high",
+      "multiplier": 3,
+      "referencePricesINR": {
+        "starter": 60,
+        "basic": 150,
+        "plus": 270,
+        "pro": 450
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "PG",
+      "name": "Papua New Guinea",
+      "currency": "PGK",
+      "incomeTier": "lower",
+      "multiplier": 1.5,
+      "referencePricesINR": {
+        "starter": 30,
+        "basic": 75,
+        "plus": 135,
+        "pro": 225
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "PY",
+      "name": "Paraguay",
+      "currency": "PYG",
+      "incomeTier": "upper",
+      "multiplier": 2,
+      "referencePricesINR": {
+        "starter": 40,
+        "basic": 100,
+        "plus": 180,
+        "pro": 300
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "PE",
+      "name": "Peru",
+      "currency": "PEN",
+      "incomeTier": "upper",
+      "multiplier": 2,
+      "referencePricesINR": {
+        "starter": 40,
+        "basic": 100,
+        "plus": 180,
+        "pro": 300
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "PH",
+      "name": "Philippines",
+      "currency": "PHP",
+      "incomeTier": "upper",
+      "multiplier": 2,
+      "referencePricesINR": {
+        "starter": 40,
+        "basic": 100,
+        "plus": 180,
+        "pro": 300
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "PL",
+      "name": "Poland",
+      "currency": "PLN",
+      "incomeTier": "high",
+      "multiplier": 3,
+      "referencePricesINR": {
+        "starter": 60,
+        "basic": 150,
+        "plus": 270,
+        "pro": 450
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "PT",
+      "name": "Portugal",
+      "currency": "EUR",
+      "incomeTier": "high",
+      "multiplier": 3,
+      "referencePricesINR": {
+        "starter": 60,
+        "basic": 150,
+        "plus": 270,
+        "pro": 450
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "QA",
+      "name": "Qatar",
+      "currency": "QAR",
+      "incomeTier": "high",
+      "multiplier": 3,
+      "referencePricesINR": {
+        "starter": 60,
+        "basic": 150,
+        "plus": 270,
+        "pro": 450
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "RO",
+      "name": "Romania",
+      "currency": "RON",
+      "incomeTier": "high",
+      "multiplier": 3,
+      "referencePricesINR": {
+        "starter": 60,
+        "basic": 150,
+        "plus": 270,
+        "pro": 450
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "RU",
+      "name": "Russian Federation",
+      "currency": "RUB",
+      "incomeTier": "high",
+      "multiplier": 3,
+      "referencePricesINR": {
+        "starter": 60,
+        "basic": 150,
+        "plus": 270,
+        "pro": 450
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "RW",
+      "name": "Rwanda",
+      "currency": "RWF",
+      "incomeTier": "low",
+      "multiplier": 1,
+      "referencePricesINR": {
+        "starter": 20,
+        "basic": 50,
+        "plus": 90,
+        "pro": 150
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "KN",
+      "name": "Saint Kitts and Nevis",
+      "currency": "XCD",
+      "incomeTier": "high",
+      "multiplier": 3,
+      "referencePricesINR": {
+        "starter": 60,
+        "basic": 150,
+        "plus": 270,
+        "pro": 450
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "LC",
+      "name": "Saint Lucia",
+      "currency": "XCD",
+      "incomeTier": "upper",
+      "multiplier": 2,
+      "referencePricesINR": {
+        "starter": 40,
+        "basic": 100,
+        "plus": 180,
+        "pro": 300
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "VC",
+      "name": "Saint Vincent and the Grenadines",
+      "currency": "XCD",
+      "incomeTier": "upper",
+      "multiplier": 2,
+      "referencePricesINR": {
+        "starter": 40,
+        "basic": 100,
+        "plus": 180,
+        "pro": 300
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "WS",
+      "name": "Samoa",
+      "currency": "WST",
+      "incomeTier": "upper",
+      "multiplier": 2,
+      "referencePricesINR": {
+        "starter": 40,
+        "basic": 100,
+        "plus": 180,
+        "pro": 300
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "SM",
+      "name": "San Marino",
+      "currency": "EUR",
+      "incomeTier": "high",
+      "multiplier": 3,
+      "referencePricesINR": {
+        "starter": 60,
+        "basic": 150,
+        "plus": 270,
+        "pro": 450
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "ST",
+      "name": "Sao Tome and Principe",
+      "currency": "STN",
+      "incomeTier": "lower",
+      "multiplier": 1.5,
+      "referencePricesINR": {
+        "starter": 30,
+        "basic": 75,
+        "plus": 135,
+        "pro": 225
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "SA",
+      "name": "Saudi Arabia",
+      "currency": "SAR",
+      "incomeTier": "manual_review",
+      "multiplier": null,
+      "referencePricesINR": null,
+      "priceStatus": "REVIEW_REQUIRED"
+    },
+    {
+      "code": "SN",
+      "name": "Senegal",
+      "currency": "XOF",
+      "incomeTier": "lower",
+      "multiplier": 1.5,
+      "referencePricesINR": {
+        "starter": 30,
+        "basic": 75,
+        "plus": 135,
+        "pro": 225
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "RS",
+      "name": "Serbia",
+      "currency": "RSD",
+      "incomeTier": "upper",
+      "multiplier": 2,
+      "referencePricesINR": {
+        "starter": 40,
+        "basic": 100,
+        "plus": 180,
+        "pro": 300
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "SC",
+      "name": "Seychelles",
+      "currency": "SCR",
+      "incomeTier": "high",
+      "multiplier": 3,
+      "referencePricesINR": {
+        "starter": 60,
+        "basic": 150,
+        "plus": 270,
+        "pro": 450
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "SL",
+      "name": "Sierra Leone",
+      "currency": "SLE",
+      "incomeTier": "manual_review",
+      "multiplier": null,
+      "referencePricesINR": null,
+      "priceStatus": "REVIEW_REQUIRED"
+    },
+    {
+      "code": "SG",
+      "name": "Singapore",
+      "currency": "SGD",
+      "incomeTier": "high",
+      "multiplier": 3,
+      "referencePricesINR": {
+        "starter": 60,
+        "basic": 150,
+        "plus": 270,
+        "pro": 450
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "SK",
+      "name": "Slovakia",
+      "currency": "EUR",
+      "incomeTier": "high",
+      "multiplier": 3,
+      "referencePricesINR": {
+        "starter": 60,
+        "basic": 150,
+        "plus": 270,
+        "pro": 450
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "SI",
+      "name": "Slovenia",
+      "currency": "EUR",
+      "incomeTier": "high",
+      "multiplier": 3,
+      "referencePricesINR": {
+        "starter": 60,
+        "basic": 150,
+        "plus": 270,
+        "pro": 450
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "SB",
+      "name": "Solomon Islands",
+      "currency": "SBD",
+      "incomeTier": "lower",
+      "multiplier": 1.5,
+      "referencePricesINR": {
+        "starter": 30,
+        "basic": 75,
+        "plus": 135,
+        "pro": 225
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "SO",
+      "name": "Somalia",
+      "currency": "SOS",
+      "incomeTier": "low",
+      "multiplier": 1,
+      "referencePricesINR": {
+        "starter": 20,
+        "basic": 50,
+        "plus": 90,
+        "pro": 150
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "ZA",
+      "name": "South Africa",
+      "currency": "ZAR",
+      "incomeTier": "upper",
+      "multiplier": 2,
+      "referencePricesINR": {
+        "starter": 40,
+        "basic": 100,
+        "plus": 180,
+        "pro": 300
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "SS",
+      "name": "South Sudan",
+      "currency": "SSP",
+      "incomeTier": "low",
+      "multiplier": 1,
+      "referencePricesINR": {
+        "starter": 20,
+        "basic": 50,
+        "plus": 90,
+        "pro": 150
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "ES",
+      "name": "Spain",
+      "currency": "EUR",
+      "incomeTier": "high",
+      "multiplier": 3,
+      "referencePricesINR": {
+        "starter": 60,
+        "basic": 150,
+        "plus": 270,
+        "pro": 450
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "LK",
+      "name": "Sri Lanka",
+      "currency": "LKR",
+      "incomeTier": "upper",
+      "multiplier": 2,
+      "referencePricesINR": {
+        "starter": 40,
+        "basic": 100,
+        "plus": 180,
+        "pro": 300
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "SD",
+      "name": "Sudan",
+      "currency": "SDG",
+      "incomeTier": "low",
+      "multiplier": 1,
+      "referencePricesINR": {
+        "starter": 20,
+        "basic": 50,
+        "plus": 90,
+        "pro": 150
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "SR",
+      "name": "Suriname",
+      "currency": "SRD",
+      "incomeTier": "upper",
+      "multiplier": 2,
+      "referencePricesINR": {
+        "starter": 40,
+        "basic": 100,
+        "plus": 180,
+        "pro": 300
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "SE",
+      "name": "Sweden",
+      "currency": "SEK",
+      "incomeTier": "high",
+      "multiplier": 3,
+      "referencePricesINR": {
+        "starter": 60,
+        "basic": 150,
+        "plus": 270,
+        "pro": 450
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "CH",
+      "name": "Switzerland",
+      "currency": "CHF",
+      "incomeTier": "high",
+      "multiplier": 3,
+      "referencePricesINR": {
+        "starter": 60,
+        "basic": 150,
+        "plus": 270,
+        "pro": 450
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "SY",
+      "name": "Syrian Arab Republic",
+      "currency": "SYP",
+      "incomeTier": "low",
+      "multiplier": 1,
+      "referencePricesINR": {
+        "starter": 20,
+        "basic": 50,
+        "plus": 90,
+        "pro": 150
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "TJ",
+      "name": "Tajikistan",
+      "currency": "TJS",
+      "incomeTier": "lower",
+      "multiplier": 1.5,
+      "referencePricesINR": {
+        "starter": 30,
+        "basic": 75,
+        "plus": 135,
+        "pro": 225
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "TZ",
+      "name": "Tanzania, United Republic of",
+      "currency": "TZS",
+      "incomeTier": "manual_review",
+      "multiplier": null,
+      "referencePricesINR": null,
+      "priceStatus": "REVIEW_REQUIRED"
+    },
+    {
+      "code": "TH",
+      "name": "Thailand",
+      "currency": "THB",
+      "incomeTier": "upper",
+      "multiplier": 2,
+      "referencePricesINR": {
+        "starter": 40,
+        "basic": 100,
+        "plus": 180,
+        "pro": 300
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "TL",
+      "name": "Timor-Leste",
+      "currency": "USD",
+      "incomeTier": "lower",
+      "multiplier": 1.5,
+      "referencePricesINR": {
+        "starter": 30,
+        "basic": 75,
+        "plus": 135,
+        "pro": 225
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "TG",
+      "name": "Togo",
+      "currency": "XOF",
+      "incomeTier": "lower",
+      "multiplier": 1.5,
+      "referencePricesINR": {
+        "starter": 30,
+        "basic": 75,
+        "plus": 135,
+        "pro": 225
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "TO",
+      "name": "Tonga",
+      "currency": "TOP",
+      "incomeTier": "upper",
+      "multiplier": 2,
+      "referencePricesINR": {
+        "starter": 40,
+        "basic": 100,
+        "plus": 180,
+        "pro": 300
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "TT",
+      "name": "Trinidad and Tobago",
+      "currency": "TTD",
+      "incomeTier": "high",
+      "multiplier": 3,
+      "referencePricesINR": {
+        "starter": 60,
+        "basic": 150,
+        "plus": 270,
+        "pro": 450
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "TN",
+      "name": "Tunisia",
+      "currency": "TND",
+      "incomeTier": "lower",
+      "multiplier": 1.5,
+      "referencePricesINR": {
+        "starter": 30,
+        "basic": 75,
+        "plus": 135,
+        "pro": 225
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "TM",
+      "name": "Turkmenistan",
+      "currency": "TMT",
+      "incomeTier": "upper",
+      "multiplier": 2,
+      "referencePricesINR": {
+        "starter": 40,
+        "basic": 100,
+        "plus": 180,
+        "pro": 300
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "TV",
+      "name": "Tuvalu",
+      "currency": "AUD",
+      "incomeTier": "upper",
+      "multiplier": 2,
+      "referencePricesINR": {
+        "starter": 40,
+        "basic": 100,
+        "plus": 180,
+        "pro": 300
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "TR",
+      "name": "Türkiye",
+      "currency": "TRY",
+      "incomeTier": "upper",
+      "multiplier": 2,
+      "referencePricesINR": {
+        "starter": 40,
+        "basic": 100,
+        "plus": 180,
+        "pro": 300
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "UG",
+      "name": "Uganda",
+      "currency": "UGX",
+      "incomeTier": "low",
+      "multiplier": 1,
+      "referencePricesINR": {
+        "starter": 20,
+        "basic": 50,
+        "plus": 90,
+        "pro": 150
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "UA",
+      "name": "Ukraine",
+      "currency": "UAH",
+      "incomeTier": "upper",
+      "multiplier": 2,
+      "referencePricesINR": {
+        "starter": 40,
+        "basic": 100,
+        "plus": 180,
+        "pro": 300
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "AE",
+      "name": "United Arab Emirates",
+      "currency": "AED",
+      "incomeTier": "high",
+      "multiplier": 3,
+      "referencePricesINR": {
+        "starter": 60,
+        "basic": 150,
+        "plus": 270,
+        "pro": 450
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "GB",
+      "name": "United Kingdom",
+      "currency": "GBP",
+      "incomeTier": "high",
+      "multiplier": 3,
+      "referencePricesINR": {
+        "starter": 60,
+        "basic": 150,
+        "plus": 270,
+        "pro": 450
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "US",
+      "name": "United States",
+      "currency": "USD",
+      "incomeTier": "high",
+      "multiplier": 3,
+      "referencePricesINR": {
+        "starter": 60,
+        "basic": 150,
+        "plus": 270,
+        "pro": 450
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "UY",
+      "name": "Uruguay",
+      "currency": "UYU",
+      "incomeTier": "high",
+      "multiplier": 3,
+      "referencePricesINR": {
+        "starter": 60,
+        "basic": 150,
+        "plus": 270,
+        "pro": 450
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "UZ",
+      "name": "Uzbekistan",
+      "currency": "UZS",
+      "incomeTier": "lower",
+      "multiplier": 1.5,
+      "referencePricesINR": {
+        "starter": 30,
+        "basic": 75,
+        "plus": 135,
+        "pro": 225
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "VU",
+      "name": "Vanuatu",
+      "currency": "VUV",
+      "incomeTier": "lower",
+      "multiplier": 1.5,
+      "referencePricesINR": {
+        "starter": 30,
+        "basic": 75,
+        "plus": 135,
+        "pro": 225
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "VE",
+      "name": "Venezuela, Bolivarian Republic of",
+      "currency": "VES",
+      "incomeTier": "lower",
+      "multiplier": 1.5,
+      "referencePricesINR": {
+        "starter": 30,
+        "basic": 75,
+        "plus": 135,
+        "pro": 225
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "VN",
+      "name": "Viet Nam",
+      "currency": "VND",
+      "incomeTier": "upper",
+      "multiplier": 2,
+      "referencePricesINR": {
+        "starter": 40,
+        "basic": 100,
+        "plus": 180,
+        "pro": 300
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "YE",
+      "name": "Yemen",
+      "currency": "YER",
+      "incomeTier": "low",
+      "multiplier": 1,
+      "referencePricesINR": {
+        "starter": 20,
+        "basic": 50,
+        "plus": 90,
+        "pro": 150
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "ZM",
+      "name": "Zambia",
+      "currency": "ZMW",
+      "incomeTier": "lower",
+      "multiplier": 1.5,
+      "referencePricesINR": {
+        "starter": 30,
+        "basic": 75,
+        "plus": 135,
+        "pro": 225
+      },
+      "priceStatus": "PROPOSED"
+    },
+    {
+      "code": "ZW",
+      "name": "Zimbabwe",
+      "currency": "ZWG",
+      "incomeTier": "lower",
+      "multiplier": 1.5,
+      "referencePricesINR": {
+        "starter": 30,
+        "basic": 75,
+        "plus": 135,
+        "pro": 225
+      },
+      "priceStatus": "PROPOSED"
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { getAdmitOSRole, hasMinimumRole } from "../lib/admin.ts";
+import { getAdmitOSRole, hasMinimumRole } from "../lib/admin-roles.ts";
 
 test("AdmitOS staff roles are hierarchical and case-insensitive", () => {
   const previous = {

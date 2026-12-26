@@ -6,7 +6,8 @@ import { Clock3,ExternalLink,HeartHandshake,LoaderCircle,RefreshCw,Wallet } from
 type Tx={id:string;kind:string;status:string;amount_minor:string|number;currency:string;title:string;reference:string|null;destination_url:string|null;created_at:string};
 type Data={balances:Array<{currency:string;balance_minor:string}>;transactions:Tx[];capabilities?:{walletTopUp?:boolean}};
 type CreditEvent={id:string;entryType:"CREDIT"|"DEBIT";amount:number;description:string;createdAt:string};
-type CreditData={balance:number;spent:number;history:CreditEvent[]};\ntype PublicPricing={packages:Array<{id:string;name:string;applications:number;tokens:number;basePriceINR:number}>;pricingMultipliers:{low:number;lower:number;upper:number;high:number};countries:Array<{code:string;name:string;incomeTier:string;multiplier:number;referencePricesINR:Record<string,number>}>};
+type CreditData={balance:number;spent:number;history:CreditEvent[]};
+type PublicPricing={packages:Array<{id:string;name:string;applications:number;tokens:number;basePriceINR:number}>;pricingMultipliers:{low:number;lower:number;upper:number;high:number};countries:Array<{code:string;name:string;incomeTier:string;multiplier:number;referencePricesINR:Record<string,number>}>};
 type CashfreeMode="sandbox"|"production";
 type CashfreeInstance={checkout:(options:{paymentSessionId:string;redirectTarget:"_self"})=>Promise<unknown>};
 declare global { interface Window { Cashfree?:(options:{mode:CashfreeMode})=>CashfreeInstance } }

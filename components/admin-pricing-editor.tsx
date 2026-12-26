@@ -9,7 +9,7 @@ type PricingConfig = {
   pricingMultipliers: Record<Tier, number>;
   baseReferencePricesINR: Record<PackageId, number>;
   packages: Array<{ id: PackageId; name: string; applications: number; tokens: number; basePriceINR: number }>;
-  countries: Array<{ code: string; name: string; currency: string; incomeTier: Tier; multiplier: number; referencePricesINR: Record<PackageId, number>; priceStatus: string }>;
+  countries: Array<{ code: string; name: string; currency: string; incomeTier: Tier; multiplier: number; referencePricesINR: Record<PackageId, number>; localPrices?: Partial<Record<PackageId,number>>; priceStatus: string }>;
 };
 const tiers: Array<{id:Tier;label:string}> = [
   {id:"low",label:"Low income"}, {id:"lower",label:"Lower-middle income"},
@@ -59,6 +59,17 @@ export function AdminPricingEditor() {
         })}));
       }).catch(()=>{});
   },[]);
+
+  useEffect(() => {
+    if (Object.keys(fxRates).length <= 1 || !config.countries.length) return;
+    setConfig(current => ({...current,countries:current.countries.map(country => {
+      const rate=fxRates[country.currency];
+      if(!rate || !Number.isFinite(rate) || rate<=0) return country;
+      const localPrices={...(country.localPrices||{})};
+      for(const id of packageIds) if(!(localPrices[id]>0)) localPrices[id]=Math.max(0.01,Math.round(current.baseReferencePricesINR[id]*country.multiplier*rate*100)/100);
+      return {...country,localPrices};
+    })}));
+  },[fxRates,config.countries.length]);
 
   const filtered = useMemo(()=>config.countries.filter(c=>
     (c.name+" "+c.code+" "+c.currency).toLowerCase().includes(query.trim().toLowerCase())

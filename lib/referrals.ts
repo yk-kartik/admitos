@@ -33,6 +33,7 @@ export async function awardReferralCompletion(userId: string, email: string, pro
         AND referrer_user_id <> ${userId}
         AND status = 'PENDING'
         AND (invitee_user_id IS NULL OR invitee_user_id = ${userId})
+        AND EXISTS (SELECT 1 FROM auth_user u WHERE u.id = ${userId} AND lower(u.email) = lower(${email}) AND u.email_verified = true)
       RETURNING id, referrer_user_id, reward_tokens
     )
     INSERT INTO workspace_token_ledger

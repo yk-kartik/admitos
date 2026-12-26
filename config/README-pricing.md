@@ -1,13 +1,25 @@
-# AdmitOS country pricing sheet
+# AdmitOS country pricing policy
 
-Edit `config/pricing-by-country.csv` to set the four package prices for each country. Keep the country code and ISO currency code intact; enter numeric prices in the four blank package columns (without currency symbols or thousands separators).
+The pricing proposal is configured in `config/country-pricing.json` for all 192 countries in the signup country list.
 
-Columns:
-- `starter_1_application_price`: 1 application + 10,000 Workspace tokens
-- `basic_3_application_price`: 3 applications + 35,000 Workspace tokens
-- `plus_5_application_price`: 5 applications + 60,000 Workspace tokens
-- `pro_10_application_price`: 10 applications + 150,000 Workspace tokens
+## Multipliers
+- Low income: 1x
+- Lower-middle income: 1.5x
+- Upper-middle income: 2x
+- High income: 3x
+- India is intentionally overridden to the low-income 1x tier.
 
-The package definitions live in `config/application-packages.json`. New accounts receive a free allowance of 5 submitted applications and no free Workspace token balance. AI Advisor questions are intended to remain free.
+## Base INR reference prices
+- Starter (1 application + 10,000 Workspace tokens): INR 20
+- Basic (3 applications + 35,000 Workspace tokens): INR 50
+- Plus (5 applications + 60,000 Workspace tokens): INR 90
+- Pro (10 applications + 150,000 Workspace tokens): INR 150
 
-Prices are deliberately blank and checkout remains unavailable until the owner fills and reviews the sheet, confirms supported payment currencies and payment-provider coverage, and the pricing is wired into server-side checkout validation. The nationality currency is a display preference; it must not be treated as proof of billing country or payment eligibility.
+The country config contains each country's tier, multiplier, and proposed INR-equivalent reference price. Counts: {"low":22,"upper":57,"high":60,"lower":43,"manual_review":10}.
+
+## Important billing status
+All prices remain proposals. INR-equivalent references are NOT local currency prices. Do not show them with a foreign currency symbol or enable checkout until exchange-rate conversion, customer-friendly rounding, supported currency coverage, server-side price validation, and provider settlement/fees are reviewed. Entries marked REVIEW_REQUIRED need an explicit classification decision before use.
+
+Edit the JSON config to change an individual country's tier or reference pricing. The global multipliers and base prices are also stored in this config and in `config/application-packages.json`. The current website does not yet provide a persistent in-product admin price editor; these configuration edits require a reviewed code change.
+
+New accounts retain 5 free successfully submitted applications and 0 free Workspace tokens. Workspace tokens are intended for email read/connect/send; AI Advisor questions remain free. Application entitlement and token-meter enforcement are separate work still required before selling packages.

@@ -23,7 +23,10 @@ export type PricingConfig = {
   }>;
 };
 
-export const defaultPricingConfig = {\n  ...defaults,\n  packages: applicationPackages.packages.map((item) => ({ id: item.id, name: item.name, applications: item.applications, tokens: item.tokens, basePriceINR: item.referencePriceINR })),\n} as PricingConfig;
+export const defaultPricingConfig = {
+  ...defaults,
+  packages: applicationPackages.packages.map((item) => ({ id: item.id, name: item.name, applications: item.applications, tokens: item.tokens, basePriceINR: item.referencePriceINR })),
+} as PricingConfig;
 
 export async function getPricingConfig(): Promise<{ config: PricingConfig; persisted: boolean }> {
   const db = getDatabase();
@@ -47,7 +50,8 @@ export function validatePricingConfig(value: unknown): value is PricingConfig {
   const tiers = ["low", "lower", "upper", "high"];
   const positive = (n: unknown) => Number.isSafeInteger(n) && Number(n) > 0 && Number(n) <= 100000000;
   if (!config.pricingMultipliers || !config.baseReferencePricesINR || !Array.isArray(config.countries)) return false;
-  if (!packageIds.every((id) => positive(config.baseReferencePricesINR?.[id]))) return false;\n  if (!Array.isArray(config.packages) || config.packages.length !== 4 || !packageIds.every((id) => { const p = config.packages?.find((item) => item.id === id); return Boolean(p && positive(p.applications) && positive(p.tokens) && positive(p.basePriceINR)); })) return false;
+  if (!packageIds.every((id) => positive(config.baseReferencePricesINR?.[id]))) return false;
+  if (!Array.isArray(config.packages) || config.packages.length !== 4 || !packageIds.every((id) => { const p = config.packages?.find((item) => item.id === id); return Boolean(p && positive(p.applications) && positive(p.tokens) && positive(p.basePriceINR)); })) return false;
   if (!tiers.every((tier) => Number.isFinite(config.pricingMultipliers?.[tier as keyof PricingConfig["pricingMultipliers"]]) &&
       Number(config.pricingMultipliers?.[tier as keyof PricingConfig["pricingMultipliers"]]) > 0 &&
       Number(config.pricingMultipliers?.[tier as keyof PricingConfig["pricingMultipliers"]]) <= 10)) return false;

@@ -48,6 +48,8 @@ export function GalaxyIntro() {
     if (!root || !stage || !canvas || !wordmark || !slot || !hit || !skip) return;
 
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    // Give keyboard events a reliable document target without adding an extra Tab stop.
+    if (document.activeElement === document.body) root.focus({ preventScroll: true });
     const quality = pickQuality();
     let disposed = false;
     let focused = false;
@@ -321,7 +323,7 @@ export function GalaxyIntro() {
       root.removeEventListener("touchstart", onTouchStart);
       root.removeEventListener("touchmove", onTouchMove);
       root.removeEventListener("click", onActivate);
-      window.removeEventListener("keydown", onKeyDown);
+      document.removeEventListener("keydown", onKeyDown, true);
       window.removeEventListener("orientationchange", queueMeasure);
       document.removeEventListener("visibilitychange", onVisibility);
     };
@@ -340,7 +342,7 @@ export function GalaxyIntro() {
     root.addEventListener("touchstart", onTouchStart, { passive: true });
     root.addEventListener("touchmove", onTouchMove, { passive: false });
     root.addEventListener("click", onActivate);
-    window.addEventListener("keydown", onKeyDown);
+    document.addEventListener("keydown", onKeyDown, true);
     window.addEventListener("orientationchange", queueMeasure);
     document.addEventListener("visibilitychange", onVisibility);
     setHover(true);
@@ -392,6 +394,7 @@ export function GalaxyIntro() {
         ref={rootRef}
         className={styles.root}
         aria-label="AdmitOS introduction"
+        tabIndex={-1}
         data-formed="false"
         data-focused="false"
         data-portal="false"

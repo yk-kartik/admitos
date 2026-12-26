@@ -1,6 +1,7 @@
 import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { AdminInbox } from "@/components/admin-inbox";
+import { AdminPricingEditor } from "@/components/admin-pricing-editor";
 import { getAdminGate } from "@/lib/admin-2fa";
 import { getDatabase } from "@/db/client";
 import { institutionCatalogueSync } from "@/db/schema";
@@ -38,6 +39,7 @@ export default async function AdminPage() {
           </div>
         ) : <p className="mt-3 text-sm">Catalogue sync status is currently unavailable.</p>}
       </main>
+      <div className="mx-auto mb-6 w-full max-w-6xl"><AdminPricingEditor /></div>
       <AdminInbox adminEmail={gate.user.email} />
     </>
   );

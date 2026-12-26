@@ -35,9 +35,9 @@ export async function POST(request: Request) {
   if (!database) return Response.json({ error: "Database unavailable." }, { status: 503 });
   try {
     const rows = await database.execute(sql`
-      SELECT id,amount_minor::text AS amount_minor,currency,status
-      FROM admitos_money_transactions WHERE cashfree_order_id=${orderId} AND kind='TOP_UP' LIMIT 1
-    `) as unknown as Array<{ id: string; amount_minor: string; currency: string; status: string }>;
+      SELECT id,amount_minor::text AS amount_minor,currency,status,kind
+      FROM admitos_money_transactions WHERE cashfree_order_id=${orderId} AND kind IN ('TOP_UP','DONATION') LIMIT 1
+    `) as unknown as Array<{ id: string; amount_minor: string; currency: string; status: string; kind: string }>;
     const transaction = rows[0];
     if (!transaction || transaction.status === "CONFIRMED" || transaction.currency !== "INR") return Response.json({ received: true }, { status: 200 });
     const payment = await getVerifiedCashfreePayment(orderId, Number(transaction.amount_minor));
@@ -47,7 +47,18 @@ export async function POST(request: Request) {
       // acknowledging an event that has not yet credited the wallet.
       return Response.json({ error: "Payment confirmation is not available yet." }, { status: 503, headers: { "Cache-Control": "no-store" } });
     }
-    await confirmCashfreeTopUp(database, transaction.id, payment);
+    if (transaction.kind === "DONATION") {
+      await database.execute(sql`
+        UPDATE admitos_money_transactions
+        SET status='CONFIRMED',cashfree_payment_id=${String(payment.cf_payment_id)},
+            cashfree_payment_status='SUCCESS',
+            cashfree_payment_time=${payment.payment_time && Number.isFinite(Date.parse(payment.payment_time)) ? new Date(payment.payment_time).toISOString() : null},
+            updated_at=now()
+        WHERE id=${transaction.id} AND kind='DONATION' AND status<>'CONFIRMED'
+      `);
+    } else {
+      await confirmCashfreeTopUp(database, transaction.id, payment);
+    }
     return Response.json({ received: true }, { status: 200 });
   } catch (error) {
     console.error("Cashfree webhook processing failed", error instanceof Error ? error.message : "unknown");

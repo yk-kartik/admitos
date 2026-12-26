@@ -7,6 +7,7 @@ import { accessTokenForAccount } from "@/lib/mail-repository";
 import { gmailApi } from "@/lib/google-mail";
 import { decryptMailSecret, encryptMailSecret } from "@/lib/mail-crypto";
 import { enforceRateLimit, rateLimitResponse } from "@/lib/rate-limit";
+import { chargeWorkspaceTokens, refundWorkspaceTokens } from "@/lib/workspace-credits";
 
 function emailAddress(value: string) {
   const match = value.match(/<([^>]+)>/);
@@ -33,6 +34,16 @@ export async function POST(request: Request, context: { params: Promise<{ draftI
   const latestInbound = [...messages].reverse().find((message) => message.direction === "inbound");
   const recipient = latestInbound ? emailAddress(latestInbound.fromAddress) : "";
   if (!recipient || !recipient.includes("@")) return Response.json({ error: "Could not safely determine the university recipient from this conversation." }, { status: 400 });
+
+  const chargeAttempt = randomUUID();
+  const charge = await chargeWorkspaceTokens(
+    identity.user.id, 1, `mail-send:${chargeAttempt}`, "Sent an email from AdmitOS Workforce",
+  );
+  if (!charge.charged) {
+    return Response.json({ error: "Not enough Workspace credits to send this email.", requiredTokens: 1, availableTokens: charge.available }, { status: 402 });
+  }
+
+  let sent: { id: string; threadId: string };
   try {
     const token = await accessTokenForAccount(row.account);
     const providerThread = await gmailApi<{ messages?: { id: string; payload?: { headers?: { name: string; value: string }[] } }[] }>(token, `threads/${encodeURIComponent(row.thread.providerThreadId)}?format=metadata&metadataHeaders=Message-ID&metadataHeaders=References`);
@@ -43,7 +54,7 @@ export async function POST(request: Request, context: { params: Promise<{ draftI
     const draftBody = decryptMailSecret(row.draft.bodyText);
     const raw = [
       `To: ${recipient}`,
-      `Subject: ${row.draft.subject.replace(/[\r\n]/g, " ")}`,
+      `Subject: ${row.draft.subject.replace(/[\\r\\n]/g, " ")}`,
       ...(messageIdHeader ? [`In-Reply-To: ${messageIdHeader}`] : []),
       ...(messageIdHeader ? [`References: ${[referencesHeader, messageIdHeader].filter(Boolean).join(" ")}`] : []),
       "MIME-Version: 1.0",
@@ -51,20 +62,27 @@ export async function POST(request: Request, context: { params: Promise<{ draftI
       "Content-Transfer-Encoding: 8bit",
       "",
       draftBody,
-    ].join("\r\n");
-    const sent = await gmailApi<{ id: string; threadId: string }>(token, "messages/send", {
+    ].join("\\r\\n");
+    sent = await gmailApi<{ id: string; threadId: string }>(token, "messages/send", {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ raw: encodeRaw(raw), threadId: row.thread.providerThreadId }),
     });
-    await db.insert(mailMessages).values({
-      id: randomUUID(), threadId: row.thread.id, providerMessageId: sent.id, direction: "outbound",
-      fromAddress: row.account.email, toAddresses: [recipient], subject: row.draft.subject,
-      bodyText: encryptMailSecret(draftBody), receivedAt: new Date(),
-    }).onConflictDoNothing();
-    await db.update(mailDrafts).set({ status: "sent", updatedAt: new Date() }).where(eq(mailDrafts.id, draftId));
-    await db.update(mailThreads).set({ lastMessageAt: new Date(), updatedAt: new Date() }).where(eq(mailThreads.id, row.thread.id));
-    return Response.json({ sent: true, recipient });
   } catch {
-    return Response.json({ error: "Gmail could not send this reply. The draft has been preserved." }, { status: 502 });
+    try {
+      await refundWorkspaceTokens(identity.user.id, 1, `mail-send-refund:${chargeAttempt}`, "Refunded a failed email send");
+    } catch {
+      console.error("Workspace token refund failed after email send error.");
+    }
+    return Response.json({ error: "Gmail could not send this reply. The draft has been preserved and the Workspace token was refunded where possible." }, { status: 502 });
   }
+
+  const draftBody = decryptMailSecret(row.draft.bodyText);
+  await db.insert(mailMessages).values({
+    id: randomUUID(), threadId: row.thread.id, providerMessageId: sent.id, direction: "outbound",
+    fromAddress: row.account.email, toAddresses: [recipient], subject: row.draft.subject,
+    bodyText: encryptMailSecret(draftBody), receivedAt: new Date(),
+  }).onConflictDoNothing();
+  await db.update(mailDrafts).set({ status: "sent", updatedAt: new Date() }).where(eq(mailDrafts.id, draftId));
+  await db.update(mailThreads).set({ lastMessageAt: new Date(), updatedAt: new Date() }).where(eq(mailThreads.id, row.thread.id));
+  return Response.json({ sent: true, recipient, tokensCharged: 1 });
 }

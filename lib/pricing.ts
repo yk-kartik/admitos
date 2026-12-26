@@ -20,6 +20,7 @@ export type PricingConfig = {
     incomeTier: "low" | "lower" | "upper" | "high";
     multiplier: number;
     referencePricesINR: Record<"starter" | "basic" | "plus" | "pro", number>;
+    localPrices?: Partial<Record<"starter" | "basic" | "plus" | "pro", number>>;
     priceStatus: string;
   }>;
 };
@@ -50,6 +51,7 @@ export function validatePricingConfig(value: unknown): value is PricingConfig {
   const packageIds = ["starter", "basic", "plus", "pro"] as const;
   const tiers = ["low", "lower", "upper", "high"];
   const positive = (n: unknown) => Number.isSafeInteger(n) && Number(n) > 0 && Number(n) <= 100000000;
+  const validLocalPrice = (n: unknown) => typeof n === "number" && Number.isFinite(n) && n > 0 && n <= 100000000;
   if (!config.pricingMultipliers || !config.baseReferencePricesINR || !Array.isArray(config.countries)) return false;
   if (!packageIds.every((id) => positive(config.baseReferencePricesINR?.[id]))) return false;
   if (!Array.isArray(config.packages) || config.packages.length !== 4 || !packageIds.every((id) => { const p = config.packages?.find((item) => item.id === id); return Boolean(p && positive(p.applications) && positive(p.tokens) && positive(p.basePriceINR)); })) return false;
@@ -63,7 +65,9 @@ export function validatePricingConfig(value: unknown): value is PricingConfig {
     if (!country || !originalCodes.has(country.code) || seen.has(country.code) ||
         !tiers.includes(country.incomeTier) || !Number.isFinite(country.multiplier) ||
         country.multiplier <= 0 || country.multiplier > 10 ||
-        !packageIds.every((id) => positive(country.referencePricesINR?.[id]))) return false;
+        !packageIds.every((id) => positive(country.referencePricesINR?.[id])) ||
+        (country.localPrices !== undefined && (!country.localPrices || typeof country.localPrices !== "object" ||
+          Object.entries(country.localPrices).some(([id, price]) => !packageIds.includes(id as (typeof packageIds)[number]) || !validLocalPrice(price))))) return false;
     seen.add(country.code);
   }
   const india = config.countries.find((country) => country.code === "IN");

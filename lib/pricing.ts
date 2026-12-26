@@ -26,7 +26,7 @@ export type PricingConfig = {
 export const defaultPricingConfig = {
   ...defaults,
   packages: applicationPackages.packages.map((item) => ({ id: item.id, name: item.name, applications: item.applications, tokens: item.tokens, basePriceINR: item.referencePriceINR })),
-} as PricingConfig;
+} as unknown as PricingConfig;
 
 export async function getPricingConfig(): Promise<{ config: PricingConfig; persisted: boolean }> {
   const db = getDatabase();

@@ -15,6 +15,7 @@ import type { StudentProfile } from "@/types/domain";
 import { PageHeading } from "@/components/ui/page-heading";
 import { ProgressBar } from "@/components/ui/progress-bar";
 import { calculateProfileCompletion, getIncompleteProfileSections, toEditableProfilePayload } from "@/utils/profile";
+import { ReferralPanel } from "@/components/referral-panel";
 
 const textFields = [
   "fullName", "preferredName", "dateOfBirth", "phone", "address", "countryOfResidence",
@@ -103,7 +104,7 @@ export function ProfileWorkspace() {
     return <ProfileMessage title="Profile unavailable" message="Persistent profile data is temporarily unavailable." />;
   }
 
-  return <LoadedProfile initialProfile={state.response.data} isMock={state.response.dataSource === "MOCK" || state.response.data.isMock} />;
+  return <><LoadedProfile initialProfile={state.response.data} isMock={state.response.dataSource === "MOCK" || state.response.data.isMock} /><ReferralPanel /></>;
 }
 
 function ProfileMessage({ title, message, signIn = false }: { title: string; message: string; signIn?: boolean }) {

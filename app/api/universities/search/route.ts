@@ -1,5 +1,5 @@
 import { NextRequest } from "next/server";
-import { and, asc, count, eq, ilike, not, notInArray, type SQL } from "drizzle-orm";
+import { and, asc, count, eq, ilike, not, notInArray, sql, type SQL } from "drizzle-orm";
 import { getDatabase } from "@/db/client";
 import { institutionCatalogue, institutionCatalogueSync } from "@/db/schema";
 

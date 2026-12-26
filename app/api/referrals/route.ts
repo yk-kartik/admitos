@@ -31,6 +31,9 @@ export async function POST(request: Request) {
   if(email.length>254||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return Response.json({error:"Enter a valid friend's email address."},{status:400});
   if(email===identity.user.email.trim().toLowerCase()) return Response.json({error:"You cannot refer your own email address."},{status:400});
   try {
+    const daily=await db.execute(sql`SELECT count(*)::int AS count FROM admitos_referral_invites WHERE referrer_user_id=${identity.user.id} AND created_at > now() - interval '1 day'`);
+    const dailyRows=daily as unknown as Array<{count:number}>;
+    if(Number(dailyRows[0]?.count||0)>=10) return Response.json({error:"You can add up to 10 friends per day."},{status:429});
     const existing=await db.execute(sql`SELECT id FROM auth_user WHERE lower(email)=${email} LIMIT 1`);
     if((existing as unknown as Array<{id:string}>).length) return Response.json({error:"This email already has an AdmitOS account. Only new accounts qualify."},{status:409});
     const result=await db.execute(sql`

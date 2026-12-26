@@ -357,10 +357,15 @@
       "code": "BN",
       "name": "Brunei Darussalam",
       "currency": "BND",
-      "incomeTier": "manual_review",
-      "multiplier": null,
-      "referencePricesINR": null,
-      "priceStatus": "REVIEW_REQUIRED"
+      "incomeTier": "high",
+      "multiplier": 3,
+      "referencePricesINR": {
+        "starter": 60,
+        "basic": 150,
+        "plus": 270,
+        "pro": 450
+      },
+      "priceStatus": "PROPOSED"
     },
     {
       "code": "BG",
@@ -380,10 +385,15 @@
       "code": "BF",
       "name": "Burkina Faso",
       "currency": "XOF",
-      "incomeTier": "manual_review",
-      "multiplier": null,
-      "referencePricesINR": null,
-      "priceStatus": "REVIEW_REQUIRED"
+      "incomeTier": "low",
+      "multiplier": 1,
+      "referencePricesINR": {
+        "starter": 20,
+        "basic": 50,
+        "plus": 90,
+        "pro": 150
+      },
+      "priceStatus": "PROPOSED"
     },
     {
       "code": "BI",
@@ -459,10 +469,15 @@
       "code": "CF",
       "name": "Central African Republic",
       "currency": "XAF",
-      "incomeTier": "manual_review",
-      "multiplier": null,
-      "referencePricesINR": null,
-      "priceStatus": "REVIEW_REQUIRED"
+      "incomeTier": "low",
+      "multiplier": 1,
+      "referencePricesINR": {
+        "starter": 20,
+        "basic": 50,
+        "plus": 90,
+        "pro": 150
+      },
+      "priceStatus": "PROPOSED"
     },
     {
       "code": "TD",
@@ -1042,10 +1057,15 @@
       "code": "HU",
       "name": "Hungary",
       "currency": "HUF",
-      "incomeTier": "manual_review",
-      "multiplier": null,
-      "referencePricesINR": null,
-      "priceStatus": "REVIEW_REQUIRED"
+      "incomeTier": "high",
+      "multiplier": 3,
+      "referencePricesINR": {
+        "starter": 60,
+        "basic": 150,
+        "plus": 270,
+        "pro": 450
+      },
+      "priceStatus": "PROPOSED"
     },
     {
       "code": "IS",
@@ -1247,10 +1267,15 @@
       "code": "KR",
       "name": "Korea, Republic of",
       "currency": "KRW",
-      "incomeTier": "manual_review",
-      "multiplier": null,
-      "referencePricesINR": null,
-      "priceStatus": "REVIEW_REQUIRED"
+      "incomeTier": "high",
+      "multiplier": 3,
+      "referencePricesINR": {
+        "starter": 60,
+        "basic": 150,
+        "plus": 270,
+        "pro": 450
+      },
+      "priceStatus": "PROPOSED"
     },
     {
       "code": "KW",
@@ -1284,10 +1309,15 @@
       "code": "LA",
       "name": "Lao People's Democratic Republic",
       "currency": "LAK",
-      "incomeTier": "manual_review",
-      "multiplier": null,
-      "referencePricesINR": null,
-      "priceStatus": "REVIEW_REQUIRED"
+      "incomeTier": "lower",
+      "multiplier": 1.5,
+      "referencePricesINR": {
+        "starter": 30,
+        "basic": 75,
+        "plus": 135,
+        "pro": 225
+      },
+      "priceStatus": "PROPOSED"
     },
     {
       "code": "LV",
@@ -1559,10 +1589,15 @@
       "code": "MD",
       "name": "Moldova, Republic of",
       "currency": "MDL",
-      "incomeTier": "manual_review",
-      "multiplier": null,
-      "referencePricesINR": null,
-      "priceStatus": "REVIEW_REQUIRED"
+      "incomeTier": "upper",
+      "multiplier": 2,
+      "referencePricesINR": {
+        "starter": 40,
+        "basic": 100,
+        "plus": 180,
+        "pro": 300
+      },
+      "priceStatus": "PROPOSED"
     },
     {
       "code": "MC",
@@ -2072,10 +2107,15 @@
       "code": "SA",
       "name": "Saudi Arabia",
       "currency": "SAR",
-      "incomeTier": "manual_review",
-      "multiplier": null,
-      "referencePricesINR": null,
-      "priceStatus": "REVIEW_REQUIRED"
+      "incomeTier": "high",
+      "multiplier": 3,
+      "referencePricesINR": {
+        "starter": 60,
+        "basic": 150,
+        "plus": 270,
+        "pro": 450
+      },
+      "priceStatus": "PROPOSED"
     },
     {
       "code": "SN",
@@ -2123,10 +2163,15 @@
       "code": "SL",
       "name": "Sierra Leone",
       "currency": "SLE",
-      "incomeTier": "manual_review",
-      "multiplier": null,
-      "referencePricesINR": null,
-      "priceStatus": "REVIEW_REQUIRED"
+      "incomeTier": "low",
+      "multiplier": 1,
+      "referencePricesINR": {
+        "starter": 20,
+        "basic": 50,
+        "plus": 90,
+        "pro": 150
+      },
+      "priceStatus": "PROPOSED"
     },
     {
       "code": "SG",
@@ -2342,10 +2387,15 @@
       "code": "TZ",
       "name": "Tanzania, United Republic of",
       "currency": "TZS",
-      "incomeTier": "manual_review",
-      "multiplier": null,
-      "referencePricesINR": null,
-      "priceStatus": "REVIEW_REQUIRED"
+      "incomeTier": "lower",
+      "multiplier": 1.5,
+      "referencePricesINR": {
+        "starter": 30,
+        "basic": 75,
+        "plus": 135,
+        "pro": 225
+      },
+      "priceStatus": "PROPOSED"
     },
     {
       "code": "TH",

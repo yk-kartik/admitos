@@ -10,7 +10,7 @@ Set these for the intended environment in Vercel:
 - `CASHFREE_CLIENT_SECRET`: Payment Gateway Secret Key. Server-side only; never prefix with `NEXT_PUBLIC_`.
 - `CASHFREE_ENV`: `sandbox` while testing, then `production` after Cashfree approves the live account.
 - `CASHFREE_API_VERSION`: `2026-01-01`.
-- `CASHFREE_ENABLED`: currently `true` in Production for the owner-authorized low-value live INR wallet top-up test. Keep it disabled if Cashfree has not approved the merchant account or if payment reconciliation fails.
+- `CASHFREE_ENABLED`: currently `true` in Production for the owner-authorized low-value live INR wallet top-up test. Keep it disabled if Cashfree has not approved the merchant account or if payment reconciliation fails.\n- `CASHFREE_SUPPORT_ENABLED`: leave unset or `false` until Cashfree confirms that voluntary AdmitOS support payments are approved for the merchant account; this is a separate feature flag from wallet top-ups.
 - `ADMITOS_APP_URL`: `https://admitos.in` (optional; falls back to `BETTER_AUTH_URL` and then this production origin).
 
 Do not store Cashfree credentials in GitHub, browser code, screenshots, or chat.

@@ -113,6 +113,13 @@
       "when": 1798307000000,
       "tag": "0015_admitos_referrals",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1798309000000,
+      "tag": "0016_admitos_pricing_settings",
+      "breakpoints": true
     }
   ]
 }

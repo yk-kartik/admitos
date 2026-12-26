@@ -77,7 +77,6 @@ input:focus-visible {
   --landing-white: #fbfcfa;
   min-height: 100vh;
   position: relative;
-  isolation: isolate;
   overflow: hidden;
   background:
     radial-gradient(circle at var(--pointer-x, 12%) var(--pointer-y, 8%), rgb(218 219 255 / 38%), transparent 28rem),
@@ -88,7 +87,7 @@ input:focus-visible {
 }
 .landing-page::before {
   position: absolute;
-  z-index: -1;
+  z-index: 0;
   top: 0;
   right: 0;
   left: 0;
@@ -107,7 +106,10 @@ input:focus-visible {
 .landing-page button { font: inherit; color: inherit; cursor: pointer; }
 .landing-page :focus-visible { outline: 3px solid var(--landing-ink); outline-offset: 3px; border-radius: 6px; }
 .landing-wrap { max-width: 1080px; margin: 0 auto; padding: 0 22px; }
-.landing-header { position: sticky; top: 0; z-index: 20; background: rgb(241 243 240 / 92%); backdrop-filter: blur(8px); border-bottom: 1px solid var(--landing-line); }
+.landing-header { position: sticky; top: 0; z-index: 20; background: rgb(241 243 240 / 96%); backdrop-filter: blur(8px); border-bottom: 1px solid var(--landing-line); }
+.landing-page > main, .landing-page > .landing-footer { position: relative; z-index: 1; }
+.landing-nav-search { white-space: nowrap; }
+.landing-nav-search-short { display: none; }
 .landing-nav { display: flex; align-items: center; gap: 6px; height: 64px; }
 .landing-logo { margin-right: auto; font: 800 22px "Bricolage Grotesque", "Trebuchet MS", sans-serif; letter-spacing: -.02em; text-decoration: none; }
 .landing-logo i { display: inline-block; margin-right: 2px; padding: 0 7px; border-radius: 8px; background: var(--landing-butter); font-style: normal; transform: rotate(-4deg); }
@@ -205,6 +207,9 @@ input:focus-visible {
   .landing-hero, .landing-ask .landing-wrap, .landing-about, .landing-explore { grid-template-columns: 1fr; }
   .landing-board { height: 380px; }
   .landing-nav-optional { display: none; }
+  .landing-nav-search-full { display: none; }
+  .landing-nav-search-short { display: inline; }
+  .landing-nav-search { padding-inline: 9px; font-size: 14px; }
   .landing-programs { grid-template-columns: 1fr; }
 }
 @media (prefers-reduced-motion: reduce) {

@@ -135,6 +135,10 @@ export function LandingPage() {
                 <a href="#request" onClick={() => setMenuOpen(false)}>Request a university<small>Tell us what is missing</small></a>
               </div>
             </div>
+            <Link className="landing-nav-link landing-nav-search" href="/universities" aria-label="Search universities">
+              <span className="landing-nav-search-full">Search universities</span>
+              <span className="landing-nav-search-short">Search</span>
+            </Link>
             <a className="landing-nav-link landing-nav-optional" href="#about">About us</a>
             <Link className="landing-login" href="/sign-in" aria-label="Log in or sign up" title="Log in / Sign up">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7" /></svg>

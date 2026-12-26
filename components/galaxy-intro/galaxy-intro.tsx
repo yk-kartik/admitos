@@ -189,8 +189,21 @@ export function GalaxyIntro() {
       touchStartY = null;
     };
     const onActivate = (event: MouseEvent) => {
-      if (event.target instanceof Element && event.target.closest("a")) return;
+      if (event.target instanceof Element && event.target.closest("a,button,input,textarea,select")) return;
       focusGalaxy();
+    };
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      if (event.target instanceof Element && event.target.closest("a,button,input,textarea,select,[contenteditable='true']")) return;
+      if (event.key === "ArrowDown" || event.key === "PageDown") {
+        event.preventDefault();
+        if (focused) revealLanding();
+        else focusGalaxy();
+      } else if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        revealLanding();
+      }
     };
 
     // ---- drag to rotate (Pointer Events: mouse, touch and pen share one path)
@@ -308,6 +321,7 @@ export function GalaxyIntro() {
       root.removeEventListener("touchstart", onTouchStart);
       root.removeEventListener("touchmove", onTouchMove);
       root.removeEventListener("click", onActivate);
+      window.removeEventListener("keydown", onKeyDown);
       window.removeEventListener("orientationchange", queueMeasure);
       document.removeEventListener("visibilitychange", onVisibility);
     };
@@ -326,6 +340,7 @@ export function GalaxyIntro() {
     root.addEventListener("touchstart", onTouchStart, { passive: true });
     root.addEventListener("touchmove", onTouchMove, { passive: false });
     root.addEventListener("click", onActivate);
+    window.addEventListener("keydown", onKeyDown);
     window.addEventListener("orientationchange", queueMeasure);
     document.addEventListener("visibilitychange", onVisibility);
     setHover(true);

@@ -18,6 +18,10 @@ function slugify(value: string) {
   return value.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 }
 
+function normalizeInstitutionId(value: string) {
+  return value.replace(/^https:\/\/openalex\.org\//i, "").toUpperCase();
+}
+
 function toField(value: string | null, sourceUrl: string | null): Field {
   return { value, sourceUrl, verifiedAt: null, verificationStatus: value ? "unverified" : "missing-source" };
 }
@@ -32,7 +36,7 @@ function toProfile(institution: Institution, slug: string, evidence: ProfileEvid
     { label: "Country", data: toField(institution.country, source) },
     { label: "City", data: toField(institution.city, source) },
     { label: "Region", data: toField(institution.region, source) },
-    { label: "Institution type", data: toField(institution.type, source) },
+    { label: "Directory classification", data: toField(institution.type === "education" ? "Education institution (OpenAlex classification)" : institution.type, source) },
     { label: "Research works indexed", data: toField(institution.worksCount === null ? null : institution.worksCount.toLocaleString(), source) },
     { label: "OpenAlex record updated", data: toField(institution.updatedAt, source) },
   ];
@@ -72,7 +76,6 @@ function toProfile(institution: Institution, slug: string, evidence: ProfileEvid
     rankings: section("rankings", "Rankings", evidenceFacts(["rankings"])),
     campus: section("campus", "Campus", [
       ...evidenceFacts(["campus"]),
-      ...facts.filter((item) => ["Country", "City", "Region"].includes(item.label)),
       officialWebsiteFact,
     ]),
     gallery: [],
@@ -88,6 +91,11 @@ export function OpenAlexUniversityProfile({ slug, institutionId }: { slug: strin
 
   useEffect(() => {
     const controller = new AbortController();
+    setLoading(true);
+    setError("");
+    setInstitution(null);
+    setEvidence(null);
+    setGlobalCourses([]);
     async function load() {
       try {
         const query = slug.replace(/-/g, " ");
@@ -97,8 +105,12 @@ export function OpenAlexUniversityProfile({ slug, institutionId }: { slug: strin
         const response = await fetch("/api/universities/search?" + params.toString(), { cache: "no-store", signal: controller.signal });
         const payload = await response.json() as { data?: Institution[]; error?: string };
         if (!response.ok) throw new Error(payload.error ?? "University directory is unavailable.");
-        const match = (payload.data ?? []).find((item) => slugify(item.name) === slug);
-        if (!match) throw new Error("This university is not currently present in the searchable directory.");
+        const expectedId = institutionId ? normalizeInstitutionId(institutionId) : null;
+        const match = (payload.data ?? []).find((item) =>
+          slugify(item.name) === slug &&
+          (!expectedId || normalizeInstitutionId(item.id) === expectedId)
+        );
+        if (!match) throw new Error("The requested university name and directory record do not match. Please return to the directory and open the correct profile.");
         setEvidence(null);
         setGlobalCourses([]);
         setInstitution(match);

@@ -18,7 +18,7 @@ function Value({ field }: { field?: Field }) {
     : status === "mock" ? "Mock data"
     : status === "missing-source" ? "Source missing"
     : "Unverified";
-  if (field?.value === null || field?.value === undefined || field.value === "") return <span className="uni-na">{NA}</span>;
+  if (field?.value === null || field?.value === undefined || field.value === "") return <span className="uni-na">{NA}{source ? <> · <a href={source} target="_blank" rel="noopener noreferrer">Check official source</a></> : null}</span>;
   return <span className="uni-value">{field.value}<small>{source ? <a href={source} target="_blank" rel="noopener noreferrer">Source</a> : "Source not recorded"}{" · "}{verificationLabel}</small></span>;
 }
 function Facts({ items }: { items: Fact[] }) {
@@ -193,9 +193,9 @@ export default function UniversityProfile({ data, onSave, onCompare }: Props) {
     {slide(0, heroPhoto, <>
       <p className="uni-eyebrow">ADMITOS · UNIVERSITY PROFILE</p>
       <h1 aria-label={name}>{Array.from(name).map((character, index) => <span key={index} className="uni-letter" style={{ animationDelay: Math.min(index * 18, 700) + "ms" }}>{character === " " ? "\u00a0" : character}</span>)}</h1>
-      <p className="uni-tagline"><Value field={data.tagline} /></p>
+      <p className="uni-tagline">{data.tagline.value ? <Value field={data.tagline} /> : "Explore the university’s sourced courses, admissions guidance, fees and campus information."}</p>
       <div className="uni-actions">
-        {data.applyUrl.value && <ExternalLink field={data.applyUrl}>Apply</ExternalLink>}<ExternalLink field={data.website}>Official website</ExternalLink>
+        <ExternalLink field={data.applyUrl}>Apply</ExternalLink><ExternalLink field={data.website}>Official website</ExternalLink>
         {onSave && <button className="uni-button uni-ghost" onClick={() => onSave(data.slug)}>♡ Save</button>}
         {onCompare && <button className="uni-button uni-ghost" onClick={() => onCompare(data.slug)}>Compare</button>}
         <button className="uni-button uni-ghost" onClick={() => void share()}>Share</button>

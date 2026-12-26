@@ -29,6 +29,9 @@ export default async function UniversityProfilePage({ params, searchParams }: {
   const { id } = searchParams ? await searchParams : {};
   const institutionId = Array.isArray(id) ? id[0] ?? null : id ?? null;
   const profile = await getUniversityProfile(slug);
+  // A directory URL carries an OpenAlex ID. Honour that identity even when its
+  // slug happens to match one of the curated profile slugs.
+  if (institutionId) return <OpenAlexUniversityProfile key={slug + ":" + institutionId} slug={slug} institutionId={institutionId} />;
   if (profile) return <UniversityProfile key={slug} data={profile as University} />;
-  return <OpenAlexUniversityProfile slug={slug} institutionId={institutionId} />;
+  return <OpenAlexUniversityProfile key={slug} slug={slug} />;
 }

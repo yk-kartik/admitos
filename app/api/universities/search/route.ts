@@ -1,5 +1,5 @@
 import { NextRequest } from "next/server";
-import { and, asc, count, eq, ilike, notInArray, type SQL } from "drizzle-orm";
+import { and, asc, count, eq, ilike, not, notInArray, type SQL } from "drizzle-orm";
 import { getDatabase } from "@/db/client";
 import { institutionCatalogue, institutionCatalogueSync } from "@/db/schema";
 
@@ -19,6 +19,7 @@ function json(data: unknown, status = 200, headers: HeadersInit = {}) {
 
 export async function GET(request: NextRequest): Promise<Response> {
   const search = (request.nextUrl.searchParams.get("q") ?? "").trim().slice(0, 120);
+  const searchTerm = search.toLowerCase() === "mit" ? "Massachusetts Institute of Technology" : search;
   const country = (request.nextUrl.searchParams.get("country") ?? "").trim().toUpperCase();
   const cursor = request.nextUrl.searchParams.get("cursor") ?? "*";
   const perPage = Math.min(100, Math.max(10, Number(request.nextUrl.searchParams.get("limit") ?? 50) || 50));
@@ -49,7 +50,12 @@ export async function GET(request: NextRequest): Promise<Response> {
         country_code?: string | null; geo?: { city?: string | null; region?: string | null; country?: string | null } | null;
         type?: string | null; updated_date?: string | null; works_count?: number | null;
       };
-      if (!item.id || !item.display_name) return json({ data: [], total: 0, nextCursor: null, source: "OpenAlex institution record" }, 404);
+      const directId = item.id?.split("/").pop() ?? "";
+      if (!item.id || !item.display_name || item.type !== "education" ||
+          KNOWN_NON_EDUCATION_OPENALEX_IDS.includes(directId as typeof KNOWN_NON_EDUCATION_OPENALEX_IDS[number]) ||
+          /faurecia/i.test(item.display_name)) {
+        return json({ data: [], total: 0, nextCursor: null, source: "OpenAlex institution record" }, 404);
+      }
       let website: string | null = null;
       try {
         const candidate = item.homepage_url ? new URL(item.homepage_url) : null;
@@ -95,8 +101,9 @@ export async function GET(request: NextRequest): Promise<Response> {
         const conditions: SQL[] = [
           eq(institutionCatalogue.institutionType, "education"),
           notInArray(institutionCatalogue.openalexId, [...KNOWN_NON_EDUCATION_OPENALEX_IDS]),
+          not(ilike(institutionCatalogue.displayName, "%Faurecia%")),
         ];
-        if (search) conditions.push(ilike(institutionCatalogue.displayName, "%" + search + "%"));
+        if (searchTerm) conditions.push(ilike(institutionCatalogue.displayName, "%" + searchTerm + "%"));
         if (country) conditions.push(eq(institutionCatalogue.countryCode, country));
         const where = conditions.length ? and(...conditions) : undefined;
         const [countRow] = await database.select({ value: count() }).from(institutionCatalogue).where(where);
@@ -144,7 +151,7 @@ export async function GET(request: NextRequest): Promise<Response> {
   url.searchParams.set("cursor", cursor);
   url.searchParams.set("select", FIELDS);
   url.searchParams.set("mailto", "support@admitos.in");
-  if (search) url.searchParams.set("search", search);
+  if (searchTerm) url.searchParams.set("search", searchTerm);
   if (apiKey) url.searchParams.set("api_key", apiKey);
 
   try {
@@ -191,7 +198,9 @@ export async function GET(request: NextRequest): Promise<Response> {
 
     const institutions = (payload.results ?? []).flatMap((item) => {
       const institutionId = item.id?.split("/").pop() ?? "";
-      if (!item.id || !item.display_name || KNOWN_NON_EDUCATION_OPENALEX_IDS.includes(institutionId as typeof KNOWN_NON_EDUCATION_OPENALEX_IDS[number])) return [];
+      if (!item.id || !item.display_name || item.type !== "education" ||
+          KNOWN_NON_EDUCATION_OPENALEX_IDS.includes(institutionId as typeof KNOWN_NON_EDUCATION_OPENALEX_IDS[number]) ||
+          /faurecia/i.test(item.display_name)) return [];
       let website: string | null = null;
       try {
         const candidate = item.homepage_url ? new URL(item.homepage_url) : null;

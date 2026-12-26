@@ -277,18 +277,20 @@ export function SignInWorkspace({
             )}
             <form className="auth-form" onSubmit={submit}>
               {mode === "sign-up" && (
-                <label>
-                  Name
-                  <input autoComplete="name" maxLength={120} required value={name} onChange={(event) => setName(event.target.value)} />
-                </label>
-                <label>
-                  Nationality
-                  <input autoComplete="country-name" list="admitos-nationality-options" required value={nationality} onChange={(event) => setNationality(event.target.value)} placeholder="Search and select your country" />
-                  <datalist id="admitos-nationality-options">
-                    {countries.map((country) => <option key={country.code} value={country.name}>{country.currency}</option>)}
-                  </datalist>
-                  {selectedCountry && <small className="auth-field-hint">Your default display currency will be {preferredCurrency}.</small>}
-                </label>
+                <>
+                  <label>
+                    Name
+                    <input autoComplete="name" maxLength={120} required value={name} onChange={(event) => setName(event.target.value)} />
+                  </label>
+                  <label>
+                    Nationality
+                    <input autoComplete="country-name" list="admitos-nationality-options" required value={nationality} onChange={(event) => setNationality(event.target.value)} placeholder="Search and select your country" />
+                    <datalist id="admitos-nationality-options">
+                      {countries.map((country) => <option key={country.code} value={country.name}>{country.currency}</option>)}
+                    </datalist>
+                    {selectedCountry && <small className="auth-field-hint">Your default display currency will be {preferredCurrency}.</small>}
+                  </label>
+                </>
               )}
               <label>
                 Email

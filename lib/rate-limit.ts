@@ -98,6 +98,7 @@ function hashKey(value: string): string {
 }
 
 async function getRedisLimiter(policy: RateLimitPolicy, config: PolicyConfig, env: NodeJS.ProcessEnv): Promise<Ratelimit | null> {
+  if (!env.UPSTASH_REDIS_REST_URL?.trim() || !env.UPSTASH_REDIS_REST_TOKEN?.trim()) return null;
   const { getSharedRedis } = await import("./redis.ts");
   const redis = getSharedRedis(env);
   if (!redis) return null;

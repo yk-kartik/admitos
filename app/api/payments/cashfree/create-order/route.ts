@@ -30,9 +30,15 @@ export async function POST(request: Request) {
 
   const transactionId = randomUUID();
   const orderId = "admitos_" + randomUUID().replace(/-/g, "");
-  const appOrigin = (process.env.ADMITOS_APP_URL?.trim() || process.env.BETTER_AUTH_URL?.trim() || "https://admitos.in").replace(/\/+$/, "");
+  const appOrigin = (process.env.ADMITOS_APP_URL?.trim() || process.env.BETTER_AUTH_URL?.trim() || "https://www.admitos.in").replace(/\/+$/, "");
   let originUrl: URL;
-  try { originUrl = new URL(appOrigin); if (originUrl.protocol !== "https:") throw new Error("HTTPS required"); }
+  try {
+    originUrl = new URL(appOrigin);
+    if (originUrl.protocol !== "https:") throw new Error("HTTPS required");
+    // Cashfree webhooks must target the canonical host directly; the apex host
+    // redirects to www and some webhook delivery/test clients do not follow 308.
+    if (originUrl.hostname === "admitos.in") originUrl.hostname = "www.admitos.in";
+  }
   catch { return Response.json({ error: { code: "APP_URL_INVALID", message: "The AdmitOS public HTTPS URL is not configured correctly." } }, { status: 503 }); }
 
   try {
@@ -48,7 +54,7 @@ export async function POST(request: Request) {
         order_note: "AdmitOS wallet top-up",
         order_meta: {
           return_url: originUrl.origin + "/money?cashfree_order_id={order_id}",
-          notify_url: originUrl.origin + "/api/payments/cashfree/webhook",
+          notify_url: "https://www.admitos.in/api/payments/cashfree/webhook",
         },
       }),
     }, randomUUID());

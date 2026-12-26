@@ -10,15 +10,19 @@ export function CreditSummary() {
   const [credits, setCredits] = useState<CreditData | null>(null);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
-    const controller = new AbortController();
-    fetch("/api/workspace/credits", { credentials: "same-origin", cache: "no-store", signal: controller.signal })
-      .then(async (response) => {
-        const body = await response.json();
-        if (!response.ok || !body.data) throw new Error("Credits unavailable");
-        setCredits(body.data);
-      })
-      .catch(() => { if (!controller.signal.aborted) setFailed(true); });
-    return () => controller.abort();
+    let active = true;
+    const load = () => {
+      fetch("/api/workspace/credits", { credentials: "same-origin", cache: "no-store" })
+        .then(async (response) => {
+          const body = await response.json();
+          if (!response.ok || !body.data) throw new Error("Credits unavailable");
+          if (active) { setCredits(body.data); setFailed(false); }
+        })
+        .catch(() => { if (active) setFailed(true); });
+    };
+    load();
+    window.addEventListener("workspace-credits-updated", load);
+    return () => { active = false; window.removeEventListener("workspace-credits-updated", load); };
   }, []);
   const number = (value: number) => Number(value || 0).toLocaleString();
   return <section aria-label="Workspace credits and usage history" style={{display:"grid",gap:12,marginBottom:20}}>

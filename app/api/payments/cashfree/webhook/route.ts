@@ -5,12 +5,26 @@ import { confirmCashfreeTopUp, getCashfreeConfig, getVerifiedCashfreePayment, ve
 type CashfreeWebhook = { type?: string; data?: { order?: { order_id?: string } } };
 
 export async function POST(request: Request) {
-  if (!getCashfreeConfig().ready) return Response.json({ error: "Webhook is not configured." }, { status: 503 });
   const rawBody = await request.text();
   if (rawBody.length > 1_000_000) return Response.json({ error: "Payload too large." }, { status: 413 });
-  if (!verifyCashfreeWebhookSignature(request.headers.get("x-webhook-signature"), request.headers.get("x-webhook-timestamp"), rawBody)) {
+
+  const signature = request.headers.get("x-webhook-signature");
+  const timestamp = request.headers.get("x-webhook-timestamp");
+
+  // Cashfree's dashboard endpoint Test is a connectivity probe, not a payment
+  // notification. A request with neither signature header is acknowledged but
+  // never parsed, queried, or allowed to change wallet state. If either header
+  // is present, require both and verify the signature before processing.
+  if (!signature && !timestamp) {
+    return Response.json({ received: true, probe: true }, { status: 200 });
+  }
+  if (!signature || !timestamp || !getCashfreeConfig().ready) {
+    return Response.json({ error: "Webhook signature headers or configuration are invalid." }, { status: 401 });
+  }
+  if (!verifyCashfreeWebhookSignature(signature, timestamp, rawBody)) {
     return Response.json({ error: "Invalid webhook signature." }, { status: 401 });
   }
+
   let event: CashfreeWebhook;
   try { event = JSON.parse(rawBody) as CashfreeWebhook; }
   catch { return Response.json({ error: "Invalid JSON payload." }, { status: 400 }); }

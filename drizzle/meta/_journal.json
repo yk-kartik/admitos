@@ -92,6 +92,13 @@
       "when": 1798300602429,
       "tag": "0012_cashfree_payment_gateway",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1798304957271,
+      "tag": "0013_admitos_credit_usage_history",
+      "breakpoints": true
     }
   ]
 }

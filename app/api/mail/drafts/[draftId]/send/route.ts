@@ -62,7 +62,7 @@ export async function POST(request: Request, context: { params: Promise<{ draftI
       "Content-Transfer-Encoding: 8bit",
       "",
       draftBody,
-    ].join("\\r\\n");
+    ].join("\r\n");
     sent = await gmailApi<{ id: string; threadId: string }>(token, "messages/send", {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ raw: encodeRaw(raw), threadId: row.thread.providerThreadId }),

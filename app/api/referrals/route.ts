@@ -12,7 +12,7 @@ export async function GET(request: Request) {
   try {
     const code=await ensureReferralCode(identity.user.id);
     const [invites,balance]=await Promise.all([
-      db.execute(sql`SELECT invited_email AS email,status,reward_tokens AS "rewardTokens",created_at AS "createdAt",qualified_at AS "qualifiedAt FROM admitos_referral_invites WHERE referrer_user_id=${identity.user.id} ORDER BY created_at DESC LIMIT 100`),
+      db.execute(sql`SELECT invited_email AS email,status,reward_tokens AS "rewardTokens",created_at AS "createdAt",qualified_at AS "qualifiedAt" FROM admitos_referral_invites WHERE referrer_user_id=${identity.user.id} ORDER BY created_at DESC LIMIT 100`),
       db.execute(sql`SELECT COALESCE(SUM(CASE WHEN entry_type='CREDIT' THEN amount ELSE -amount END),0)::int AS balance FROM workspace_token_ledger WHERE user_id=${identity.user.id}`)
     ]);
     const balanceRows=balance as unknown as Array<{balance:number}>;

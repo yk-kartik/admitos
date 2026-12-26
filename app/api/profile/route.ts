@@ -2,10 +2,12 @@ import { getAuthenticatedIdentity } from "@/lib/auth";
 import { getApiRepositories } from "@/services/api-repositories";
 import { createProfileApiHandlers } from "@/services/profile-api";
 import { enforceRateLimit, rateLimitResponse } from "@/lib/rate-limit";
+import { awardReferralCompletion } from "@/lib/referrals";
 
 const handlers = createProfileApiHandlers({
   authenticate: getAuthenticatedIdentity,
   getRepositories: getApiRepositories,
+  awardReferralCompletion,
 });
 
 export function GET(request: Request): Promise<Response> {

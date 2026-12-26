@@ -31,6 +31,18 @@ type SearchResponse = {
 
 const PAGE_SIZE = 50;
 
+const FIELD_OPTIONS = [
+  ["", "All fields"],
+  ["computer-engineering", "Computer Science & Engineering"],
+  ["medicine-health", "Medicine & Health"],
+  ["business-economics", "Business & Economics"],
+  ["arts-humanities", "Arts & Humanities"],
+  ["natural-sciences", "Natural & Physical Sciences"],
+  ["law-policy", "Law & Public Policy"],
+  ["education", "Education"],
+  ["architecture-built-environment", "Architecture & Built Environment"],
+] as const;
+
 function safeLabel(value: unknown, fallback: string): string {
   if (typeof value === "string" && value.trim()) return value.trim();
   if (typeof value === "number" && Number.isFinite(value)) return value.toLocaleString();
@@ -57,6 +69,7 @@ export function LiveUniversityDirectory() {
   const [query, setQuery] = useState("");
   const [submittedQuery, setSubmittedQuery] = useState("");
   const [country, setCountry] = useState("");
+  const [field, setField] = useState("");
   const [institutions, setInstitutions] = useState<Institution[]>([]);
   const [total, setTotal] = useState<number | null>(null);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
@@ -73,6 +86,7 @@ export function LiveUniversityDirectory() {
       const params = new URLSearchParams({ limit: String(PAGE_SIZE), cursor });
       if (submittedQuery) params.set("q", submittedQuery);
       if (country) params.set("country", country);
+      if (field) params.set("field", field);
       const response = await fetch(`/api/universities/search?${params.toString()}`, { cache: "no-store", signal });
       const payload = await response.json() as SearchResponse;
       if (!response.ok) throw new Error(payload.error ?? "University catalogue is unavailable.");
@@ -90,7 +104,7 @@ export function LiveUniversityDirectory() {
     } finally {
       if (!signal?.aborted) setLoading(false);
     }
-  }, [submittedQuery, country]);
+  }, [submittedQuery, country, field]);
 
   useEffect(() => {
     const initialQuery = new URLSearchParams(window.location.search).get("q")?.trim() ?? "";
@@ -150,6 +164,12 @@ export function LiveUniversityDirectory() {
           <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search universities and colleges worldwide" aria-label="Search universities" />
         </label>
         <label className="select-control">
+          <span>Field of study</span>
+          <select value={field} onChange={(event) => setField(event.target.value)}>
+            {FIELD_OPTIONS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+          </select>
+        </label>
+        <label className="select-control">
           <span>Country</span>
           <select value={country} onChange={(event) => setCountry(event.target.value)}>
             {countries.map(([code, label]) => <option key={code} value={code}>{label}</option>)}
@@ -158,6 +178,7 @@ export function LiveUniversityDirectory() {
         <button className="primary-button" type="submit">Search</button>
       </form>
 
+      <p className="directory-filter-note">Subject filters show institutions with matching course titles in the indexed course catalogue. Institutions without indexed course records are not classified as offering—or not offering—a subject.</p>
       <div className="directory-results-heading">
         <div><strong>{total === null ? "—" : total.toLocaleString()} institutions</strong><span> · {institutions.length.toLocaleString()} loaded in this search</span></div>
         <span>Source: OpenAlex / Research Organization Registry</span>

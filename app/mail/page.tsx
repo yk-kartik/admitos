@@ -38,6 +38,13 @@ export default function MailPage() {
   }, []);
 
   useEffect(() => {
+    const code = new URLSearchParams(window.location.search).get("error");
+    if (code === "insufficient_credits") setError("You need at least 1 available Workspace credit to connect a new mailbox.");
+    else if (code === "oauth_failed") setError("Gmail could not be connected. Please try again.");
+    else if (code === "oauth_state") setError("The Gmail connection session expired. Please connect again.");
+  }, []);
+
+  useEffect(() => {
     const timeout = window.setTimeout(() => { void refresh(); }, 0);
     return () => window.clearTimeout(timeout);
   }, [refresh]);

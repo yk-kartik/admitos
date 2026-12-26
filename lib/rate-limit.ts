@@ -103,9 +103,10 @@ function getRedisLimiter(policy: RateLimitPolicy, config: PolicyConfig, env: Nod
   const key = policy + ":" + config.max + ":" + config.windowSeconds;
   let limiter = redisLimiters.get(key);
   if (!limiter) {
+    const window: `${number} s` = `${config.windowSeconds} s`;
     limiter = new Ratelimit({
       redis,
-      limiter: Ratelimit.slidingWindow(config.max, config.windowSeconds + " s"),
+      limiter: Ratelimit.slidingWindow(config.max, window),
       prefix: "admitos:rate-limit:" + policy,
       analytics: false,
     });
@@ -201,7 +202,7 @@ export async function enforceRateLimit(options: EnforceRateLimitOptions): Promis
     console.warn("Neon rate limiter unavailable", {
       policy,
       code: typeof dbError?.code === "string" ? dbError.code : undefined,
-      reason: error instanceof Error ? error.message.split("\\n")[0].slice(0, 240) : "unknown",
+      reason: error instanceof Error ? error.message.split("\n")[0].slice(0, 240) : "unknown",
       databaseMessage: typeof dbError?.message === "string" ? dbError.message.slice(0, 240) : undefined,
       detail: typeof dbError?.detail === "string" ? dbError.detail.slice(0, 240) : undefined,
     });
@@ -245,7 +246,7 @@ export function getBetterAuthSecondaryStorage() {
   return {
     get: async (key: string): Promise<string | null> => withStorage(async (database) => {
       const { authSecondaryStorage } = await import("@/db/schema");
-      const { and, eq, gt } = await import("drizzle-orm");
+      const { and, eq } = await import("drizzle-orm");
       const [row] = await database.select({ value: authSecondaryStorage.value, expiresAt: authSecondaryStorage.expiresAt })
         .from(authSecondaryStorage).where(eq(authSecondaryStorage.key, key)).limit(1);
       if (!row) return null;

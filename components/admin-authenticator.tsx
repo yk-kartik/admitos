@@ -1,7 +1,15 @@
 "use client";
 import { useState } from "react";
 
-export default function AdminAuthenticator({ configured }: { configured: boolean }) {
+type AdminDestination = "/admin" | "/admin/community";
+
+export default function AdminAuthenticator({
+  configured,
+  redirectTo = "/admin",
+}: {
+  configured: boolean;
+  redirectTo?: AdminDestination;
+}) {
   const [secret, setSecret] = useState("");
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
@@ -24,7 +32,7 @@ export default function AdminAuthenticator({ configured }: { configured: boolean
       const response = await fetch("/api/admin/2fa/verify", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code }) });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Verification failed.");
-      window.location.assign("/admin");
+      window.location.assign(redirectTo);
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Verification failed."); }
     finally { setBusy(false); }
   }

@@ -21,25 +21,48 @@
       "id": "starter",
       "name": "Starter",
       "applications": 1,
-      "tokens": 10000
+      "tokens": 10000,
+      "referencePriceINR": 20
     },
     {
       "id": "basic",
       "name": "Basic",
       "applications": 3,
-      "tokens": 35000
+      "tokens": 35000,
+      "referencePriceINR": 50
     },
     {
       "id": "plus",
       "name": "Plus",
       "applications": 5,
-      "tokens": 60000
+      "tokens": 60000,
+      "referencePriceINR": 90
     },
     {
       "id": "pro",
       "name": "Pro",
       "applications": 10,
-      "tokens": 150000
+      "tokens": 150000,
+      "referencePriceINR": 150
     }
-  ]
+  ],
+  "pricingPolicy": {
+    "source": "country-pricing.json",
+    "baseCurrency": "INR",
+    "basePricesINR": {
+      "starter": 20,
+      "basic": 50,
+      "plus": 90,
+      "pro": 150
+    },
+    "multipliers": {
+      "low": 1,
+      "lower": 1.5,
+      "upper": 2,
+      "high": 3
+    },
+    "indiaOverride": "low",
+    "localCurrencyConversion": "NOT_CONFIGURED",
+    "editableByAdmin": true
+  }
 }

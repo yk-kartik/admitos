@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import Image from "next/image";
 import type { Fact, Field, PhotoField, University } from "./types";
 import "./university.css";
 
@@ -62,7 +63,7 @@ function CurrencyConverter() {
 
 function Background({ photo }: { photo: PhotoField }) {
   if (!photoReady(photo)) return <div className="uni-background uni-background-empty" aria-hidden="true" />;
-  return <img className="uni-background" src={safe(photo.value) ?? ""} alt={photo.alt ?? ""} loading="eager" decoding="async" />;
+  return <Image className="uni-background" src={safe(photo.value) ?? ""} alt={photo.alt ?? ""} width={1920} height={1080} sizes="100vw" loading="eager" decoding="async" />;
 }
 
 type DiscoveredPhoto = PhotoField & { width: number; height: number; caption: string };
@@ -219,7 +220,7 @@ export default function UniversityProfile({ data, onSave, onCompare }: Props) {
         {galleryItems.map((item) => <button key={item.name} className="uni-gallery-card" onClick={() => {
           if (photoReady(item.photo)) setPopup({ title: item.name, image: safe(item.photo.value), caption: item.caption });
         }} disabled={!photoReady(item.photo)}>
-          {photoReady(item.photo) ? <img src={safe(item.photo.value) ?? ""} alt={item.photo.alt ?? item.name} loading="lazy" decoding="async" /> : <span className="uni-photo-unavailable">Photo not available</span>}
+          {photoReady(item.photo) ? <Image src={safe(item.photo.value) ?? ""} alt={item.photo.alt ?? item.name} width={480} height={320} sizes="(max-width: 600px) 45vw, (max-width: 900px) 45vw, 25vw" loading="lazy" decoding="async" /> : <span className="uni-photo-unavailable">Photo not available</span>}
           <span className="uni-gallery-caption"><b>{item.name}</b>{item.caption}{photoReady(item.photo) && <small>{item.photo.credit} · {item.photo.licenseName} · <a href={safe(item.photo.sourceUrl)} target="_blank" rel="noopener noreferrer">Source & licence</a></small>}</span>
         </button>)}
       </div>
@@ -227,7 +228,7 @@ export default function UniversityProfile({ data, onSave, onCompare }: Props) {
     <div className="uni-navigation"><span>{String(current + 1).padStart(2, "0")} / {String(tabs.length).padStart(2, "0")}</span><button aria-label="Next section" onClick={() => void go((current + 1) % tabs.length)}>↓</button></div>
     {popup && <div className="uni-modal" role="dialog" aria-modal="true" aria-label={popup.title} onClick={() => setPopup(null)}>
       <div className="uni-modal-panel" onClick={(event) => event.stopPropagation()}>
-        <h3>{popup.title}</h3>{popup.image && <img src={popup.image} alt={popup.title} />}{popup.caption && <p>{popup.caption}</p>}
+        <h3>{popup.title}</h3>{popup.image && <Image src={popup.image} alt={popup.title} width={1200} height={800} sizes="(max-width: 720px) 92vw, 720px" />}{popup.caption && <p>{popup.caption}</p>}
         {popup.facts && <Facts items={popup.facts} />}<button className="uni-button" autoFocus onClick={() => setPopup(null)}>Close</button>
       </div>
     </div>}

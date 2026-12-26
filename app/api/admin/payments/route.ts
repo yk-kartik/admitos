@@ -8,6 +8,7 @@ async function requireVerifiedAdmin(request: Request) {
   if (gate.status !== "authenticated") {
     return { response: Response.json({ error: { message: "Admin sign-in required." } }, { status: gate.status === "unavailable" ? 503 : gate.status === "unauthenticated" ? 401 : 403 }) } as const;
   }
+  if (gate.role !== "admin") return { response: Response.json({ error: { message: "Admin role required for payment operations." } }, { status: 403 }) } as const;
   if (!gate.verified) return { response: Response.json({ error: { message: "Authenticator verification required." } }, { status: 403 }) } as const;
   const database = getDatabase();
   if (!database) return { response: Response.json({ error: { message: "Database unavailable." } }, { status: 503 }) } as const;

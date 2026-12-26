@@ -1,6 +1,28 @@
 @import url("https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700;800&family=Figtree:wght@400;500;600&display=swap");
 @import "tailwindcss";
 
+@view-transition {
+  navigation: auto;
+}
+::view-transition-old(root) {
+  animation: 140ms ease-out both admitos-page-out;
+}
+::view-transition-new(root) {
+  animation: 180ms ease-out both admitos-page-in;
+}
+@keyframes admitos-page-out {
+  to { opacity: 0; transform: translateY(-3px); }
+}
+@keyframes admitos-page-in {
+  from { opacity: 0; transform: translateY(3px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation: none;
+  }
+}
+
 :root {
   --canvas: #f4f7f5;
   --surface: #ffffff;

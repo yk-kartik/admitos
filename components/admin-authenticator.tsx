@@ -32,7 +32,7 @@ export default function AdminAuthenticator({ configured }: { configured: boolean
     <section className="w-full max-w-md rounded-3xl border border-white/10 bg-slate-900 p-7 shadow-2xl">
       <p className="text-xs font-bold tracking-[.22em] text-cyan-300">ADMITOS · ADMIN SECURITY</p>
       <h1 className="mt-3 text-2xl font-semibold">{configured ? "Verify your identity" : "Connect your authenticator"}</h1>
-      <p className="mt-2 text-sm leading-6 text-slate-300">{configured ? "Enter the current six-digit code from your authenticator app to open the admin workspace." : "Admin access is protected by an authenticator app. Set it up once before entering the workspace."}</p>
+      <p className="mt-2 text-sm leading-6 text-slate-300">{configured ? "Enter the current six-digit code from your authenticator app to open your staff workspace." : "Admin access is protected by an authenticator app. Set it up once before entering the workspace."}</p>
       {!configured && !secret && <button onClick={() => void setup()} disabled={busy} className="mt-6 w-full rounded-xl bg-cyan-300 px-4 py-3 font-semibold text-slate-950 disabled:opacity-50">{busy ? "Preparing…" : "Set up Google Authenticator"}</button>}
       {secret && <div className="mt-6 space-y-3 rounded-2xl border border-cyan-300/30 bg-slate-950 p-4">
         <p className="text-sm font-semibold">Add this setup key in Google Authenticator</p>

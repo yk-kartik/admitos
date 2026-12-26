@@ -87,6 +87,14 @@ export const auth = database && secret && origin.baseURL
       secret,
       baseURL: origin.baseURL,
       trustedOrigins: origin.trustedOrigins,
+      advanced: {
+        useSecureCookies: process.env.NODE_ENV === "production",
+        defaultCookieAttributes: {
+          httpOnly: true,
+          secure: process.env.NODE_ENV === "production",
+          sameSite: "lax",
+        },
+      },
       emailAndPassword: {
         enabled: true,
         requireEmailVerification: true,
@@ -128,6 +136,22 @@ export const auth = database && secret && origin.baseURL
         },
       },
       hooks: {
+        before: createAuthMiddleware(async (ctx) => {
+          if (ctx.path !== "/sign-in/email") return;
+          const email = typeof ctx.body?.email === "string" ? ctx.body.email.trim().toLowerCase() : "";
+          if (!email || !database || !secret) return;
+          const [attempts] = await database.select({
+            attempts: authFailedLoginAttempts.attempts,
+            windowExpiresAt: authFailedLoginAttempts.windowExpiresAt,
+          }).from(authFailedLoginAttempts)
+            .where(eq(authFailedLoginAttempts.emailHash, hashLoginEmail(email)))
+            .limit(1);
+          if (attempts && attempts.attempts >= 5 && attempts.windowExpiresAt > new Date()) {
+            return ctx.json({
+              error: { code: "TOO_MANY_FAILED_LOGINS", message: "Too many incorrect password attempts. Use the password-reset link sent to your email." },
+            }, { status: 429 });
+          }
+        }),
         after: createAuthMiddleware(async (ctx) => {
           if (ctx.path !== "/sign-in/email") return;
           const newSession = ctx.context.newSession;

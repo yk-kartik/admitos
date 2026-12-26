@@ -3,7 +3,7 @@ import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes, 
 import { sql } from "drizzle-orm";
 import { auth } from "@/lib/auth";
 import { getDatabase } from "@/db/client";
-import { isAdminEmail } from "@/lib/admin";
+import { getAdmitOSRole } from "@/lib/admin";
 
 const COOKIE = "admitos_admin_2fa";
 const COOKIE_TTL_SECONDS = 8 * 60 * 60;
@@ -100,7 +100,8 @@ export async function getAdminGate(headers: Headers) {
   let session;
   try { session = await auth.api.getSession({ headers }); } catch { return { status: "unavailable" as const }; }
   if (!session) return { status: "unauthenticated" as const };
-  if (!isAdminEmail(session.user.email)) return { status: "forbidden" as const };
+  const role = getAdmitOSRole(session.user.email);
+  if (role === "student") return { status: "forbidden" as const };
   const database = getDatabase();
   if (!database) return { status: "unavailable" as const };
   try {
@@ -108,7 +109,7 @@ export async function getAdminGate(headers: Headers) {
     const record = (rows as unknown as Array<{ enabled: boolean }>)[0];
     const configured = record?.enabled === true;
     const verified = configured && hasVerifiedCookie(headers, session.user.id, session.session.id);
-    return { status: "authenticated" as const, user: { id: session.user.id, email: session.user.email, sessionId: session.session.id }, configured, verified };
+    return { status: "authenticated" as const, user: { id: session.user.id, email: session.user.email, sessionId: session.session.id }, role, configured, verified };
   } catch { return { status: "unavailable" as const }; }
 }
 export async function loadTotpSecret(userId: string): Promise<{ secret: string; failed: number; lockedUntil: Date | null } | null> {

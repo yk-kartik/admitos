@@ -1,5 +1,8 @@
 import { createHash } from "node:crypto";
 import { isIP } from "node:net";
+import { Ratelimit } from "@upstash/ratelimit";
+import { getSharedRedis } from "@/lib/redis";
+import { logger } from "@/lib/logger";
 
 export type RateLimitPolicy =
   | "auth" | "otp" | "oauth" | "mail_sync" | "mail_send"
@@ -19,6 +22,7 @@ type RateLimitResult =
 type LocalBucket = { count: number; reset: number };
 const localBuckets = new Map<string, LocalBucket>();
 const localAuthStorage = new Map<string, { value: string; expiresAt: number | null }>();
+const redisLimiters = new Map<string, Ratelimit>();
 
 const defaults: Record<RateLimitPolicy, PolicyConfig> = {
   auth: { max: 10, windowSeconds: 600, failureMode: "fail_closed" },
@@ -93,6 +97,23 @@ function hashKey(value: string): string {
   return createHash("sha256").update(value).digest("hex");
 }
 
+function getRedisLimiter(policy: RateLimitPolicy, config: PolicyConfig, env: NodeJS.ProcessEnv) {
+  const redis = getSharedRedis(env);
+  if (!redis) return null;
+  const key = policy + ":" + config.max + ":" + config.windowSeconds;
+  let limiter = redisLimiters.get(key);
+  if (!limiter) {
+    limiter = new Ratelimit({
+      redis,
+      limiter: Ratelimit.slidingWindow(config.max, config.windowSeconds + " s"),
+      prefix: "admitos:rate-limit:" + policy,
+      analytics: false,
+    });
+    redisLimiters.set(key, limiter);
+  }
+  return limiter;
+}
+
 async function getNeonDatabase() {
   const { getDatabase } = await import("@/db/client");
   const database = getDatabase();
@@ -114,6 +135,24 @@ export async function enforceRateLimit(options: EnforceRateLimitOptions): Promis
   const safeUserId = userId && /^[a-zA-Z0-9_-]{1,128}$/.test(userId) ? userId : null;
   const identifiers = [`${policy}:ip:${ip}`];
   if (safeUserId) identifiers.push(`${policy}:user:${safeUserId}`);
+
+  if (env.NODE_ENV === "production") {
+    const redisLimiter = getRedisLimiter(policy, config, env);
+    if (redisLimiter) {
+      try {
+        const results = await Promise.all(identifiers.map((identifier) => redisLimiter.limit(hashKey(identifier))));
+        const denied = results.find((result) => !result.success);
+        const remaining = Math.min(...results.map((result) => Math.max(0, result.remaining)));
+        const reset = Math.max(...results.map((result) => result.reset));
+        if (denied) return { allowed: false, remaining: 0, reset, limit: config.max, reason: "rate_limited" };
+        return { allowed: true, remaining, reset, limit: config.max };
+      } catch (error) {
+        logger.warn("rate_limit.redis_unavailable", { policy, error: error instanceof Error ? error.message : "unknown" });
+        // Fall through to the shared Neon counter. Never use per-instance
+        // memory buckets as the production fallback.
+      }
+    }
+  }
 
   if (env.NODE_ENV !== "production") {
     for (const identifier of identifiers) {

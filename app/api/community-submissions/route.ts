@@ -33,6 +33,7 @@ async function requireAdmin() {
   if (gate.status !== "authenticated") {
     return { response: Response.json({ error: { message: "Admin sign-in required." } }, { status: gate.status === "unavailable" ? 503 : gate.status === "unauthenticated" ? 401 : 403 }) };
   }
+  if (gate.role !== "admin") return { response: Response.json({ error: { message: "Admin role required for private submissions." } }, { status: 403 }) };
   if (!gate.verified) {
     return { response: Response.json({ error: { message: "Authenticator verification required." } }, { status: 403 }) };
   }

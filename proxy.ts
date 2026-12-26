@@ -8,9 +8,9 @@ function proxyPolicy(pathname: string, method: string): "auth" | "otp" | "genera
   // Sign-out must remain reachable even if the shared auth IP bucket is full
   // or the backing rate-limit store is temporarily unavailable.
   if (pathname === "/api/auth/sign-out" && method === "POST") return null;
-  // Keep an external fail-closed IP guard in front of Better Auth. Better Auth's
-  // own counters remain an additional per-endpoint defence, not the only one.
-  if (pathname === "/api/auth/sign-in/email" || pathname === "/api/auth/request-password-reset" || pathname === "/api/auth/reset-password") return null;
+  // Email/password sign-in uses the failed-password counter in Better Auth so
+  // successful logins are never throttled by a shared-IP bucket.
+  if (pathname === "/api/auth/sign-in/email") return null;
   // Session polling is read-only and frequent; keep it on the degraded general bucket
   // so a temporary rate-limit-store issue cannot make every page appear signed out.
   if (pathname === "/api/auth/get-session") return "general";

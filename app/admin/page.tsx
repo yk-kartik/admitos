@@ -13,6 +13,7 @@ export default async function AdminPage() {
   if (gate.status === "unauthenticated") redirect("/sign-in?callbackURL=%2Fadmin");
   if (gate.status === "forbidden") notFound();
   if (gate.status === "unavailable") return <main className="p-8">Admin access is temporarily unavailable.</main>;
+  if (gate.role !== "admin") notFound();
   if (!gate.verified) redirect("/admin/verify");
   let catalogueState: { initialized: boolean; completed: boolean; importedCount: number; totalCount: number; lastSyncedAt: Date | null } | null = null;
   try {

@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
-import { ArrowUpRight, Building2, Globe2, LoaderCircle, Search, Sparkles } from "lucide-react";
+import { ArrowUpRight, Building2, Globe2, Search, Sparkles } from "lucide-react";
 import { PageHeading } from "@/components/ui/page-heading";
 
 type Institution = {
@@ -88,7 +88,7 @@ export function LiveUniversityDirectory() {
       setInstitutions([]);
       setNextCursor(null);
     } finally {
-      setLoading(false);
+      if (!signal?.aborted) setLoading(false);
     }
   }, [submittedQuery, country]);
 
@@ -99,6 +99,13 @@ export function LiveUniversityDirectory() {
       setSubmittedQuery(initialQuery);
     }
   }, []);
+
+  // Debounce text entry so a fast typist doesn't generate one directory request
+  // per keystroke. Enter and the Search button still submit immediately.
+  useEffect(() => {
+    const timeout = window.setTimeout(() => setSubmittedQuery(query.trim()), 350);
+    return () => window.clearTimeout(timeout);
+  }, [query]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -156,7 +163,18 @@ export function LiveUniversityDirectory() {
         <span>Source: OpenAlex / Research Organization Registry</span>
       </div>
       {error && <div className="empty-state" role="alert"><strong>Live catalogue needs attention</strong><span>{error}</span></div>}
-      {loading && <div className="empty-state" role="status"><LoaderCircle className="spinning" size={20} /><strong>Searching global institutions…</strong></div>}
+      {loading && (
+        <div className="directory-skeleton-list" role="status" aria-label="Loading university results">
+          {Array.from({ length: 6 }, (_, index) => (
+            <div className="directory-skeleton-card" key={index} aria-hidden="true">
+              <span className="directory-skeleton-mark" />
+              <div className="directory-skeleton-copy"><span /><span /><span /></div>
+              <span className="directory-skeleton-action" />
+            </div>
+          ))}
+          <span className="sr-only">Searching global institutions…</span>
+        </div>
+      )}
 
       {!loading && !error && institutions.length > 0 && (
         <div className="university-list">

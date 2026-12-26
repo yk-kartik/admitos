@@ -10,6 +10,18 @@
 .directory-load-more{display:grid;justify-items:center;gap:9px;margin:24px 0}
 .directory-load-more span{font-size:11px;color:var(--muted);text-align:center}
 .error-message{color:#c05b5b;font-size:12px;margin-top:8px}
+.directory-skeleton-list{display:grid;gap:12px;min-height:420px;margin-top:14px}
+.directory-skeleton-card{display:flex;align-items:flex-start;gap:16px;min-height:116px;padding:20px;border:1px solid var(--line);border-radius:16px;background:var(--surface)}
+.directory-skeleton-mark,.directory-skeleton-copy span,.directory-skeleton-action{display:block;border-radius:8px;background:linear-gradient(90deg,var(--surface-muted),var(--line),var(--surface-muted));background-size:200% 100%;animation:directory-shimmer 1.35s ease-in-out infinite}
+.directory-skeleton-mark{width:42px;height:42px;flex:0 0 42px;border-radius:12px}
+.directory-skeleton-copy{display:grid;flex:1;gap:10px;padding-top:3px}
+.directory-skeleton-copy span{height:10px;max-width:70%}
+.directory-skeleton-copy span:first-child{height:15px;max-width:48%}
+.directory-skeleton-copy span:last-child{max-width:35%}
+.directory-skeleton-action{width:110px;height:34px;flex:0 0 110px}
+@keyframes directory-shimmer{to{background-position:-200% 0}}
+@media(max-width:600px){.directory-skeleton-card{gap:11px;padding:14px}.directory-skeleton-action{display:none}.directory-skeleton-mark{width:34px;height:34px;flex-basis:34px}}
+@media(prefers-reduced-motion:reduce){.directory-skeleton-mark,.directory-skeleton-copy span,.directory-skeleton-action{animation:none}}
 
 .catalogue-sync-status{display:grid;gap:8px;margin:12px 0 18px;padding:13px 15px;border:1px solid var(--line);border-radius:12px;background:var(--surface-muted)}
 .catalogue-sync-heading{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;font-size:12px}

@@ -1,5 +1,7 @@
 import "server-only";
 import { decryptMailSecret, encryptMailSecret } from "@/lib/mail-crypto";
+import { fetchWithTimeout } from "@/lib/fetch-with-timeout";
+import { withCircuitBreaker } from "@/lib/circuit-breaker";
 
 const GMAIL_SCOPE = "https://www.googleapis.com/auth/gmail.readonly https://www.googleapis.com/auth/gmail.send https://www.googleapis.com/auth/userinfo.email";
 
@@ -19,7 +21,7 @@ export function gmailAuthorizationUrl(state: string): string {
   return url.toString();
 }
 export async function exchangeGoogleCode(code: string) {
-  const response = await fetch("https://oauth2.googleapis.com/token", {
+  const response = await fetchWithTimeout("https://oauth2.googleapis.com/token", {
     method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({
       code, client_id: process.env.GOOGLE_CLIENT_ID!, client_secret: process.env.GOOGLE_CLIENT_SECRET!,
@@ -39,7 +41,7 @@ export async function exchangeGoogleCode(code: string) {
 export async function gmailAccessToken(account: { accessTokenCiphertext: string; refreshTokenCiphertext: string | null; tokenExpiresAt: Date | null }, persist: (tokens: { accessToken: string; expiresAt: Date }) => Promise<void>): Promise<string> {
   if (account.tokenExpiresAt && account.tokenExpiresAt.getTime() > Date.now() + 60_000) return decryptMailSecret(account.accessTokenCiphertext);
   if (!account.refreshTokenCiphertext) throw new Error("Google account needs to be reconnected.");
-  const response = await fetch("https://oauth2.googleapis.com/token", {
+  const response = await fetchWithTimeout("https://oauth2.googleapis.com/token", {
     method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({
       refresh_token: decryptMailSecret(account.refreshTokenCiphertext), client_id: process.env.GOOGLE_CLIENT_ID!,
@@ -54,9 +56,11 @@ export async function gmailAccessToken(account: { accessTokenCiphertext: string;
   return data.access_token;
 }
 export async function gmailApi<T>(accessToken: string, path: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(`https://gmail.googleapis.com/gmail/v1/users/me/${path}`, {
-    ...init, headers: { Authorization: `Bearer ${accessToken}`, ...(init?.headers ?? {}) }, cache: "no-store",
+  return withCircuitBreaker("google-gmail-api", async () => {
+    const response = await fetchWithTimeout(`https://gmail.googleapis.com/gmail/v1/users/me/${path}`, {
+      ...init, headers: { Authorization: `Bearer ${accessToken}`, ...(init?.headers ?? {}) }, cache: "no-store",
+    });
+    if (!response.ok) throw new Error(`Gmail API request failed (${response.status}).`);
+    return response.json() as Promise<T>;
   });
-  if (!response.ok) throw new Error(`Gmail API request failed (${response.status}).`);
-  return response.json() as Promise<T>;
 }

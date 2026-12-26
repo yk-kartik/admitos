@@ -66,7 +66,7 @@ export function AdminPricingEditor() {
       const rate=fxRates[country.currency];
       if(!rate || !Number.isFinite(rate) || rate<=0) return country;
       const localPrices={...(country.localPrices||{})};
-      for(const id of packageIds) if(!(localPrices[id]>0)) localPrices[id]=Math.max(0.01,Math.round(current.baseReferencePricesINR[id]*country.multiplier*rate*100)/100);
+      for(const id of packageIds) if(typeof localPrices[id] !== "number" || localPrices[id] <= 0) localPrices[id]=Math.max(0.01,Math.round(current.baseReferencePricesINR[id]*country.multiplier*rate*100)/100);
       return {...country,localPrices};
     })}));
   },[fxRates,config.countries.length]);

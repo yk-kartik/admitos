@@ -88,6 +88,8 @@ export const authUsers = pgTable("auth_user", {
   email: text("email").notNull(),
   emailVerified: boolean("email_verified").notNull().default(false),
   image: text("image"),
+  nationality: text("nationality"),
+  preferredCurrency: text("preferred_currency"),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 }, (table) => [uniqueIndex("auth_user_email_idx").on(table.email)]);

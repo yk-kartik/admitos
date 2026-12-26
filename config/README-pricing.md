@@ -20,6 +20,6 @@ The country config contains each country's tier, multiplier, and proposed INR-eq
 ## Important billing status
 All prices remain proposals. INR-equivalent references are NOT local currency prices. Do not show them with a foreign currency symbol or enable checkout until exchange-rate conversion, customer-friendly rounding, supported currency coverage, server-side price validation, and provider settlement/fees are reviewed. Entries marked REVIEW_REQUIRED need an explicit classification decision before use.
 
-Edit the JSON config to change an individual country's tier or reference pricing. The global multipliers and base prices are also stored in this config and in `config/application-packages.json`. The current website does not yet provide a persistent in-product admin price editor; these configuration edits require a reviewed code change.
+The verified Admin Dashboard now includes a persistent pricing editor for all four package prices and allowances, the four global income multipliers, and every country’s income tier and INR reference prices. The editor stores changes in the `admitos_pricing_settings` table introduced by migration `0016_admitos_pricing_settings`; run the production migration before saving edits. India remains fixed to the low-income tier.
 
 New accounts retain 5 free successfully submitted applications and 0 free Workspace tokens. Workspace tokens are intended for email read/connect/send; AI Advisor questions remain free. Application entitlement and token-meter enforcement are separate work still required before selling packages.

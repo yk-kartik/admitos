@@ -13,7 +13,7 @@ export async function GET(request: Request) {
    db.execute(sql`SELECT currency,COALESCE(SUM(CASE WHEN entry_type='CREDIT' THEN amount_minor ELSE -amount_minor END),0)::text AS balance_minor FROM admitos_money_ledger WHERE user_id=${identity.user.id} GROUP BY currency`),
    db.execute(sql`SELECT id,kind,status,amount_minor::text,currency,title,reference,destination_url,created_at FROM admitos_money_transactions WHERE user_id=${identity.user.id} ORDER BY created_at DESC LIMIT 100`)
   ]);
-  return Response.json({data:{balances,transactions,capabilities:{walletTopUp:false,donations:false,directUniversityCheckout:false,withdrawals:false}}},{headers:{"Cache-Control":"no-store"}});
+  return Response.json({data:{balances,transactions,capabilities:{walletTopUp:process.env.CASHFREE_ENABLED==="true"&&Boolean(process.env.CASHFREE_CLIENT_ID?.trim()&&process.env.CASHFREE_CLIENT_SECRET?.trim()),donations:false,directUniversityCheckout:false,withdrawals:false}}},{headers:{"Cache-Control":"no-store"}});
  } catch(error){console.error("AdmitOS Money read failed",error);return Response.json({error:{code:"MONEY_READ_FAILED",message:"Could not load transaction history."}},{status:503});}
 }
 

@@ -1,10 +1,10 @@
 "use client";
 
-import { LogIn, LogOut, UserRound, UserRoundPlus } from "lucide-react";
+import { LogIn, LogOut, UserRound, UserRoundPlus, Wallet } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 type AuthUser = { id: string; email: string; name: string };
 type AccountNavigationProps = {
@@ -24,10 +24,21 @@ export function AccountNavigation({ activePath, onNavigate, variant, initialUser
   const [signedOut, setSignedOut] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const [signOutError, setSignOutError] = useState("");
+  const [walletBalance, setWalletBalance] = useState<string | null>(null);
   const user = !signedOut ? (session.data?.user ?? initialUser) : null;
   const destination = encodeURIComponent(returnPath(activePath));
   const signInHref = `/sign-in?returnTo=${destination}`;
   const signUpHref = `/sign-in?mode=sign-up&returnTo=${destination}`;
+
+  useEffect(() => {
+    if (!user) { setWalletBalance(null); return; }
+    let cancelled = false;
+    fetch("/api/money", { credentials: "same-origin", cache: "no-store" })
+      .then(async response => { if (!response.ok) return null; const body = await response.json(); return body.data?.balances as Array<{ currency: string; balance_minor: string }> | undefined; })
+      .then(balances => { if (cancelled || !balances) return; const minor = balances.find(item => item.currency === "INR")?.balance_minor ?? "0"; setWalletBalance(new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 2 }).format(Number(minor) / 100)); })
+      .catch(() => { if (!cancelled) setWalletBalance(null); });
+    return () => { cancelled = true; };
+  }, [user?.id]);
 
   if (session.isPending && !user) {
     return <div className={`account-navigation account-navigation-${variant}`} aria-label="Checking account status" />;

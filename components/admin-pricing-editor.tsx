@@ -103,7 +103,7 @@ export function AdminPricingEditor() {
   }
   function updateCountryPrice(code:string,id:PackageId,value:string) {
     const n=Number(value);
-    if(!Number.isSafeInteger(n)||n<=0||n>100000000)return;
+    if(!Number.isFinite(n)||n<=0||n>100000000)return;
     setConfig(current=>({...current,countries:current.countries.map(c=>c.code!==code?c:{
       ...c,localPrices:{...(c.localPrices||{}),[id]:n},priceStatus:"ADMIN_EDITED",
     })}));

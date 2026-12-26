@@ -14,7 +14,7 @@ export async function GET(request: Request) {
    db.execute(sql`SELECT id,kind,status,amount_minor::text,currency,title,reference,destination_url,created_at FROM admitos_money_transactions WHERE user_id=${identity.user.id} ORDER BY created_at DESC LIMIT 100`)
   ]);
   return Response.json({data:{balances,transactions,capabilities:{walletTopUp:process.env.CASHFREE_ENABLED==="true"&&Boolean(process.env.CASHFREE_CLIENT_ID?.trim()&&process.env.CASHFREE_CLIENT_SECRET?.trim()),donations:false,directUniversityCheckout:false,withdrawals:false}}},{headers:{"Cache-Control":"no-store"}});
- } catch(error){console.error("AdmitOS Money read failed",error);return Response.json({error:{code:"MONEY_READ_FAILED",message:"Could not load transaction history."}},{status:503});}
+ } catch(error){const detail=error instanceof Error?error.message:"";const schemaMissing=/relation "admitos_money_(ledger|transactions)" does not exist/i.test(detail);console.error("AdmitOS Money read failed",schemaMissing?"wallet schema missing":"database query failed");return Response.json({error:{code:schemaMissing?"MONEY_SCHEMA_NOT_READY":"MONEY_READ_FAILED",message:schemaMissing?"Wallet database setup is incomplete. Apply the pending Drizzle migrations, then refresh this page.":"Could not load wallet activity right now."}},{status:503,headers:{"Cache-Control":"no-store"}});}
 }
 
 export async function POST(request: Request) {

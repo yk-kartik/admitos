@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Bot, CheckCircle2, Inbox, Loader2, Mail, RefreshCw, Send, Sparkles, Unplug } from "lucide-react";
+import { CreditSummary } from "@/components/credit-summary";
 
 type Account = { id: string; provider: string; email: string; status: string };
 type Thread = { id: string; accountId: string; subject: string; snippet: string; participants: string[]; lastMessageAt: string | null; category: string; isRead: boolean };
@@ -74,6 +75,7 @@ export default function MailPage() {
       const data = await response.json();
       if (!response.ok) throw new Error(data.error ?? "Unable to open conversation.");
       setSelected(data.thread);
+      window.dispatchEvent(new Event("workspace-credits-updated"));
     } catch (e) { setError(e instanceof Error ? e.message : "Unable to open conversation."); }
     finally { setBusy(false); }
   }
@@ -108,6 +110,7 @@ export default function MailPage() {
       const data = await response.json();
       if (!response.ok) throw new Error(data.error ?? "Unable to send reply.");
       setNotice(`Reply sent to ${data.recipient}.`); setDraft(null);
+      window.dispatchEvent(new Event("workspace-credits-updated"));
       if (selected) await openThread({ ...selected });
       await refresh();
     } catch (e) { setError(e instanceof Error ? e.message : "Unable to send reply."); }
@@ -117,7 +120,7 @@ export default function MailPage() {
   return (
     <div className="mx-auto max-w-7xl space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
-        <div><p className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">ADMISSIONS WORKSPACE</p><h1 className="mt-2 text-3xl font-semibold tracking-tight text-slate-950">Admitos Mail</h1><p className="mt-2 max-w-2xl text-sm text-slate-600">Connect your mailbox, manage university conversations and prepare thoughtful replies with AI.</p></div>
+        <div><p className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">ADMISSIONS WORKSPACE</p><h1 className="mt-2 text-3xl font-semibold tracking-tight text-slate-950">Admitos Mail</h1><p className="mt-2 max-w-2xl text-sm text-slate-600">Connect your mailbox, manage university conversations and prepare thoughtful replies with AI. Each email is charged once when opened; sending an email costs 1 credit. A new mailbox connection costs 1 credit. AI Advisor questions remain free.</p></div>
         <div className="flex flex-wrap gap-2">
           <Link href="/mail/agent" className="inline-flex items-center gap-2 rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-2.5 text-sm font-medium text-indigo-700"><Bot size={16}/> Open AI Agent</Link>
           <button onClick={() => void refresh()} className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-700"><RefreshCw size={16}/> Refresh</button>

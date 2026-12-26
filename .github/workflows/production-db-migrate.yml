@@ -1,0 +1,57 @@
+name: Apply production database migrations
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_production:
+        description: "Select yes only when you intend to apply all pending Drizzle migrations to production."
+        required: true
+        type: choice
+        options:
+          - "no"
+          - "yes"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: admitos-production-database-migrations
+  cancel-in-progress: false
+
+jobs:
+  migrate:
+    name: Apply pending Drizzle migrations
+    if: github.ref == 'refs/heads/main' && inputs.confirm_production == 'yes'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: production
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+    steps:
+      - name: Check required secret is configured
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "${DATABASE_URL:-}" ]]; then
+            echo "::error::The DATABASE_URL secret is missing from the production GitHub Actions environment."
+            exit 1
+          fi
+          echo "Production database secret is present."
+
+      - name: Check out main
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: main
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install locked dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Apply pending Drizzle migrations
+        run: npm run db:migrate

@@ -41,7 +41,13 @@ export async function POST(request: Request) {
     const transaction = rows[0];
     if (!transaction || transaction.status === "CONFIRMED" || transaction.currency !== "INR") return Response.json({ received: true }, { status: 200 });
     const payment = await getVerifiedCashfreePayment(orderId, Number(transaction.amount_minor));
-    if (payment) await confirmCashfreeTopUp(database, transaction.id, payment);
+    if (!payment) {
+      // Cashfree may deliver the success event before its order/payment API
+      // reflects the final state. Return 5xx so Cashfree retries instead of
+      // acknowledging an event that has not yet credited the wallet.
+      return Response.json({ error: "Payment confirmation is not available yet." }, { status: 503, headers: { "Cache-Control": "no-store" } });
+    }
+    await confirmCashfreeTopUp(database, transaction.id, payment);
     return Response.json({ received: true }, { status: 200 });
   } catch (error) {
     console.error("Cashfree webhook processing failed", error instanceof Error ? error.message : "unknown");

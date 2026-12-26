@@ -95,7 +95,14 @@ export async function GET(request: Request) {
       const inputTokens = Number(row?.inputTokens || 0);
       const outputTokens = Number(row?.outputTokens || 0);
       const usedTokens = inputTokens + outputTokens;
-      return Response.json({ usage: { inputTokens, outputTokens, usedTokens, monthlyLimit, remainingTokens: Math.max(0, monthlyLimit - usedTokens), requestCount: Number(row?.requestCount || 0), estimatedRequests: Number(row?.estimatedRequests || 0), resetAt: new Date(new Date().getFullYear(), new Date().getMonth() + 1, 1).toISOString() } });
+      const historyRows = await db.execute(sql`
+        SELECT id, input_tokens AS "inputTokens", output_tokens AS "outputTokens",
+          estimated, model, created_at AS "createdAt"
+        FROM mail_agent_token_usage_events
+        WHERE user_id = ${auth.user.id}
+        ORDER BY created_at DESC LIMIT 50
+      `) as unknown as Array<{ id: string; inputTokens: number; outputTokens: number; estimated: boolean; model: string; createdAt: string }>;
+      return Response.json({ usage: { inputTokens, outputTokens, usedTokens, monthlyLimit, remainingTokens: Math.max(0, monthlyLimit - usedTokens), requestCount: Number(row?.requestCount || 0), estimatedRequests: Number(row?.estimatedRequests || 0), resetAt: new Date(new Date().getFullYear(), new Date().getMonth() + 1, 1).toISOString(), history: historyRows.map((event) => ({ ...event, totalTokens: Number(event.inputTokens) + Number(event.outputTokens) })) } }, { headers: { "Cache-Control": "no-store" } });
     }
     if (url.searchParams.get("list") === "1") {
       const conversations = await db.select({
@@ -278,6 +285,12 @@ export async function POST(request: Request) {
         updated_at = now()
     `);
     const totalUsed = usedTokens + inputTokens + outputTokens;
+    await db.execute(sql`
+      INSERT INTO mail_agent_token_usage_events
+        (id, user_id, conversation_id, input_tokens, output_tokens, estimated, model, created_at)
+      VALUES
+        (${randomUUID()}, ${auth.user.id}, ${conversation.id}, ${inputTokens}, ${outputTokens}, ${estimated}, ${model}, now())
+    `);
     const [saved] = await db.insert(mailAgentMessages).values({
       id: randomUUID(),
       conversationId: conversation.id,

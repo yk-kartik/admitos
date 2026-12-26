@@ -98,7 +98,7 @@ export function AdminPricingEditor() {
   return <section style={{...panelStyle,display:"grid",gap:16}} aria-label="Pricing settings">
     <div style={{display:"flex",justifyContent:"space-between",gap:12,flexWrap:"wrap",alignItems:"center"}}>
       <div><h2 style={{fontSize:19,fontWeight:800,margin:0}}>Pricing management</h2><p style={{fontSize:13,opacity:.7,margin:"5px 0 0"}}>Edit package prices, application/token allowances, income multipliers and individual country reference prices.</p></div>
-      <button type="button" onClick={save} disabled={loading||saving||!config.countries.length} style={{border:0,borderRadius:9,padding:"10px 15px",background:"#276b4a",color:"#fff",fontWeight:750,opacity:saving?.65:1}}>{saving?"Saving…":"Save all pricing"}</button>
+      <button type="button" onClick={save} disabled={loading||saving||!config.countries.length} style={{border:0,borderRadius:9,padding:"10px 15px",background:"#276b4a",color:"#fff",fontWeight:750,opacity:saving ? 0.65 : 1}}>{saving?"Saving…":"Save all pricing"}</button>
     </div>
     {loading?<p style={{fontSize:13,opacity:.7}}>Loading pricing…</p>:null}
     {persisted?<p style={{fontSize:12,color:"#16834b",margin:0}}>Database-backed pricing is active.</p>:<p style={{fontSize:12,color:"#a16207",margin:0}}>Showing current defaults. Save will require database migration 0016 to be applied.</p>}

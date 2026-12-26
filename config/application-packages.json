@@ -1,0 +1,45 @@
+{
+  "currencyPricingStatus": "DRAFT",
+  "currencyPricingSource": "pricing-by-country.csv",
+  "freeAllowance": {
+    "applications": 5,
+    "tokenAllowance": 0
+  },
+  "usageRules": {
+    "applicationQuotaUnit": "successfully_submitted_application",
+    "workspaceTokenMeteredActions": [
+      "email_read",
+      "email_connect",
+      "email_send"
+    ],
+    "freeActions": [
+      "ai_advisor_question"
+    ]
+  },
+  "packages": [
+    {
+      "id": "starter",
+      "name": "Starter",
+      "applications": 1,
+      "tokens": 10000
+    },
+    {
+      "id": "basic",
+      "name": "Basic",
+      "applications": 3,
+      "tokens": 35000
+    },
+    {
+      "id": "plus",
+      "name": "Plus",
+      "applications": 5,
+      "tokens": 60000
+    },
+    {
+      "id": "pro",
+      "name": "Pro",
+      "applications": 10,
+      "tokens": 150000
+    }
+  ]
+}

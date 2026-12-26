@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { isIP } from "node:net";
 import { Ratelimit } from "@upstash/ratelimit";
-import { getSharedRedis } from "./redis.ts";
+import type { Redis } from "@upstash/redis";
 import { logger } from "./logger.ts";
 
 export type RateLimitPolicy =
@@ -97,7 +97,8 @@ function hashKey(value: string): string {
   return createHash("sha256").update(value).digest("hex");
 }
 
-function getRedisLimiter(policy: RateLimitPolicy, config: PolicyConfig, env: NodeJS.ProcessEnv) {
+async function getRedisLimiter(policy: RateLimitPolicy, config: PolicyConfig, env: NodeJS.ProcessEnv): Promise<Ratelimit | null> {
+  const { getSharedRedis } = await import("./redis.ts");
   const redis = getSharedRedis(env);
   if (!redis) return null;
   const key = policy + ":" + config.max + ":" + config.windowSeconds;
@@ -105,7 +106,7 @@ function getRedisLimiter(policy: RateLimitPolicy, config: PolicyConfig, env: Nod
   if (!limiter) {
     const window: `${number} s` = `${config.windowSeconds} s`;
     limiter = new Ratelimit({
-      redis,
+      redis: redis as Redis,
       limiter: Ratelimit.slidingWindow(config.max, window),
       prefix: "admitos:rate-limit:" + policy,
       analytics: false,
@@ -138,7 +139,7 @@ export async function enforceRateLimit(options: EnforceRateLimitOptions): Promis
   if (safeUserId) identifiers.push(`${policy}:user:${safeUserId}`);
 
   if (env.NODE_ENV === "production") {
-    const redisLimiter = getRedisLimiter(policy, config, env);
+    const redisLimiter = await getRedisLimiter(policy, config, env);
     if (redisLimiter) {
       try {
         const results = await Promise.all(identifiers.map((identifier) => redisLimiter.limit(hashKey(identifier))));

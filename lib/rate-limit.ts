@@ -1,8 +1,8 @@
 import { createHash } from "node:crypto";
 import { isIP } from "node:net";
 import { Ratelimit } from "@upstash/ratelimit";
-import { getSharedRedis } from "@/lib/redis";
-import { logger } from "@/lib/logger";
+import { getSharedRedis } from "./redis.ts";
+import { logger } from "./logger.ts";
 
 export type RateLimitPolicy =
   | "auth" | "otp" | "oauth" | "mail_sync" | "mail_send"
@@ -116,7 +116,7 @@ function getRedisLimiter(policy: RateLimitPolicy, config: PolicyConfig, env: Nod
 }
 
 async function getNeonDatabase() {
-  const { getDatabase } = await import("@/db/client");
+  const { getDatabase } = await import("../db/client.ts");
   const database = getDatabase();
   if (!database) throw new Error("DATABASE_URL is not configured");
   return database;
@@ -166,7 +166,7 @@ export async function enforceRateLimit(options: EnforceRateLimitOptions): Promis
   const resetFallback = Date.now() + config.windowSeconds * 1000;
   try {
     const database = await getNeonDatabase();
-    const { rateLimitBuckets } = await import("@/db/schema");
+    const { rateLimitBuckets } = await import("../db/schema.ts");
     const { sql } = await import("drizzle-orm");
     let remaining = config.max;
     let reset = resetFallback;

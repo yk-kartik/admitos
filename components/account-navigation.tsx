@@ -65,6 +65,7 @@ export function AccountNavigation({ activePath, onNavigate, variant, initialUser
         <UserRound size={16} aria-hidden="true" />
         <span>{user.name || user.email}</span>
       </Link>
+      {variant === "topbar" ? <Link className="account-wallet-balance" href="/money" title="Open AdmitOS Wallet"><Wallet size={14} aria-hidden="true" /><span>{walletBalance ?? "Wallet"}</span></Link> : null}
       <button
         className="account-sign-out"
         type="button"

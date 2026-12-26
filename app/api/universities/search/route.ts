@@ -10,6 +10,17 @@ const OPENALEX_ENDPOINT = "https://api.openalex.org/institutions";
 const FIELDS = "id,display_name,ror,homepage_url,country_code,geo,type,updated_date,works_count";
 const KNOWN_NON_EDUCATION_OPENALEX_IDS = ["I144588462", "I4210118430"] as const;
 
+const FIELD_TERMS: Record<string, string[]> = {
+  "computer-engineering": ["computer science", "computing", "software engineering", "computer engineering", "information technology", "artificial intelligence", "data science", "cybersecurity", "engineering"],
+  "medicine-health": ["medicine", "medical", "nursing", "dentistry", "pharmacy", "public health", "physiotherapy", "biomedical", "health sciences"],
+  "business-economics": ["business", "economics", "finance", "accounting", "management", "marketing"],
+  "arts-humanities": ["arts", "humanities", "history", "literature", "languages", "philosophy", "media", "music"],
+  "natural-sciences": ["physics", "chemistry", "biology", "mathematics", "environmental science", "geology", "astronomy"],
+  "law-policy": ["law", "legal", "public policy", "politics", "international relations", "governance"],
+  "education": ["education", "teaching", "pedagogy"],
+  "architecture-built-environment": ["architecture", "urban planning", "construction", "built environment", "landscape architecture"],
+};
+
 function json(data: unknown, status = 200, headers: HeadersInit = {}) {
   return Response.json(data, {
     status,
@@ -21,6 +32,10 @@ export async function GET(request: NextRequest): Promise<Response> {
   const search = (request.nextUrl.searchParams.get("q") ?? "").trim().slice(0, 120);
   const searchTerm = search.toLowerCase() === "mit" ? "Massachusetts Institute of Technology" : search;
   const country = (request.nextUrl.searchParams.get("country") ?? "").trim().toUpperCase();
+  const field = (request.nextUrl.searchParams.get("field") ?? "").trim();
+  if (field && !Object.hasOwn(FIELD_TERMS, field)) {
+    return json({ error: "Choose a valid field of study." }, 400, { "Cache-Control": "no-store" });
+  }
   const cursor = request.nextUrl.searchParams.get("cursor") ?? "*";
   const perPage = Math.min(100, Math.max(10, Number(request.nextUrl.searchParams.get("limit") ?? 50) || 50));
   const apiKey = process.env.OPENALEX_API_KEY;
@@ -105,6 +120,16 @@ export async function GET(request: NextRequest): Promise<Response> {
         ];
         if (searchTerm) conditions.push(ilike(institutionCatalogue.displayName, "%" + searchTerm + "%"));
         if (country) conditions.push(eq(institutionCatalogue.countryCode, country));
+        if (field) {
+          const terms = FIELD_TERMS[field];
+          const titleMatches = terms.map((term) => sql`c.title ILIKE ${"%" + term + "%"}`);
+          conditions.push(sql`EXISTS (
+            SELECT 1
+            FROM institution_course_catalogue_records c
+            WHERE c.institution_key = ${institutionCatalogue.openalexId}
+              AND (${sql.join(titleMatches, sql` OR `)})
+          )`);
+        }
         const where = conditions.length ? and(...conditions) : undefined;
         const [countRow] = await database.select({ value: count() }).from(institutionCatalogue).where(where);
         const total = Number(countRow?.value ?? 0);
@@ -141,6 +166,13 @@ export async function GET(request: NextRequest): Promise<Response> {
     } catch {
       // Keep the live source available if the persistent catalogue has not been migrated.
     }
+  }
+
+  if (field) {
+    return json({
+      error: "Field filters are temporarily unavailable while the verified course catalogue is being prepared. Please try again shortly.",
+      code: "FIELD_FILTER_DATA_UNAVAILABLE",
+    }, 503, { "Cache-Control": "no-store" });
   }
 
   const filters = ["type:education"];

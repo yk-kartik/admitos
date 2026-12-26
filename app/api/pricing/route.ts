@@ -5,7 +5,7 @@ export const dynamic = "force-dynamic";
 type RateRow = { quote?: string; rate?: number; date?: string };
 
 function roundLocal(amount: number, currency: string) {
-  const digits = new Intl.NumberFormat("en", { style: "currency", currency }).resolvedOptions().maximumFractionDigits;
+  const digits = new Intl.NumberFormat("en", { style: "currency", currency }).resolvedOptions().maximumFractionDigits ?? 2;
   const factor = 10 ** Math.min(4, digits);
   return Math.max(1 / factor, Math.round(amount * factor) / factor);
 }

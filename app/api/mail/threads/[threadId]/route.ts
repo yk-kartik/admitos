@@ -9,7 +9,7 @@ export async function GET(request: Request, context: { params: Promise<{ threadI
   const thread = await getThreadWithMessages(identity.user.id, threadId);
   if (!thread) return Response.json({ error: "Conversation not found." }, { status: 404 });
   try {
-    const charge = await chargeWorkspaceMessageReads(identity.user.id, thread.messages.map((message) => message.id));
+    const charge = await chargeWorkspaceMessageReads(identity.user.id, thread.messages.filter((message) => message.direction === "inbound").map((message) => message.id));
     if (!charge.charged) {
       return Response.json({
         error: "Not enough Workspace credits to read this conversation.",

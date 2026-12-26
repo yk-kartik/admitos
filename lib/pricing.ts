@@ -12,6 +12,7 @@ export type PricingConfig = {
   pricingMultipliers: { low: number; lower: number; upper: number; high: number };
   baseReferencePricesINR: Record<"starter" | "basic" | "plus" | "pro", number>;
   rounding: string;
+  packages: Array<{ id: "starter" | "basic" | "plus" | "pro"; name: string; applications: number; tokens: number; basePriceINR: number }>;
   countries: Array<{
     code: string;
     name: string;

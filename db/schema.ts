@@ -435,6 +435,20 @@ export const mailAgentMessages = pgTable("mail_agent_messages", {
   check("mail_agent_messages_role_check", sql`${table.role} IN ('user','assistant')`),
 ]);
 
+export const mailAgentTokenUsageEvents = pgTable("mail_agent_token_usage_events", {
+  id: text("id").primaryKey(),
+  userId: text("user_id").notNull().references(() => authUsers.id, { onDelete: "cascade" }),
+  conversationId: text("conversation_id").references(() => mailAgentConversations.id, { onDelete: "set null" }),
+  inputTokens: integer("input_tokens").notNull().default(0),
+  outputTokens: integer("output_tokens").notNull().default(0),
+  estimated: boolean("estimated").notNull().default(false),
+  model: text("model").notNull(),
+  createdAt: createdAt(),
+}, (table) => [
+  index("mail_agent_token_usage_events_user_created_idx").on(table.userId, table.createdAt),
+  check("mail_agent_token_usage_events_input_check", sql`${table.inputTokens} >= 0`),
+  check("mail_agent_token_usage_events_output_check", sql`${table.outputTokens} >= 0`),
+]);
 export const mailCampaigns = pgTable("mail_campaigns", {
   id: text("id").primaryKey(),
   userId: text("user_id").notNull().references(() => authUsers.id, { onDelete: "cascade" }),

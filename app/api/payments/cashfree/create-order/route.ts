@@ -38,7 +38,7 @@ export async function POST(request: Request) {
   try {
     await database.execute(sql`
       INSERT INTO admitos_money_transactions (id,user_id,kind,status,amount_minor,currency,title,reference,metadata)
-      VALUES (${{transactionId},${{identity.user.id},'TOP_UP','PENDING',${{amountMinor},'INR','AdmitOS wallet top-up',${{orderId},${{JSON.stringify({ provider: "cashfree" })}::jsonb)
+      VALUES (${transactionId},${identity.user.id},'TOP_UP','PENDING',${amountMinor},'INR','AdmitOS wallet top-up',${orderId},${JSON.stringify({ provider: "cashfree" })}::jsonb)
     `);
     const created = await cashfreeRequest<CreateOrderResponse>("/orders", {
       method: "POST",
@@ -55,15 +55,15 @@ export async function POST(request: Request) {
     if (!created.payment_session_id || created.order_id !== orderId) throw new Error("Cashfree returned an incomplete order response.");
     await database.execute(sql`
       UPDATE admitos_money_transactions
-      SET cashfree_order_id = ${{orderId},
-          metadata = metadata || ${{JSON.stringify({ cashfreeCfOrderId: created.cf_order_id ? String(created.cf_order_id) : null })}::jsonb,
+      SET cashfree_order_id = ${orderId},
+          metadata = metadata || ${JSON.stringify({ cashfreeCfOrderId: created.cf_order_id ? String(created.cf_order_id) : null })}::jsonb,
           updated_at = now()
-      WHERE id = ${{transactionId} AND user_id = ${{identity.user.id}
+      WHERE id = ${transactionId} AND user_id = ${identity.user.id}
     `);
     return Response.json({ data: { transactionId, orderId, paymentSessionId: created.payment_session_id, mode: config.mode } }, { status: 201, headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     console.error("Cashfree order creation failed", error instanceof Error ? error.message : "unknown");
-    await database.execute(sql`UPDATE admitos_money_transactions SET status='FAILED',updated_at=now() WHERE id=${{transactionId} AND status='PENDING'`).catch(() => undefined);
+    await database.execute(sql`UPDATE admitos_money_transactions SET status='FAILED',updated_at=now() WHERE id=${transactionId} AND status='PENDING'`).catch(() => undefined);
     return Response.json({ error: { code: "CASHFREE_ORDER_FAILED", message: "Could not start checkout. No wallet balance has been added." } }, { status: 502, headers: { "Cache-Control": "no-store" } });
   }
 }

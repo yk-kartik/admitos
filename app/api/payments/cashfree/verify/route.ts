@@ -15,7 +15,7 @@ export async function GET(request: Request) {
     const rows = await database.execute(sql`
       SELECT id,status,amount_minor::text AS amount_minor,currency
       FROM admitos_money_transactions
-      WHERE cashfree_order_id=${{orderId} AND user_id=${{identity.user.id} AND kind='TOP_UP' LIMIT 1
+      WHERE cashfree_order_id=${orderId} AND user_id=${identity.user.id} AND kind='TOP_UP' LIMIT 1
     `) as unknown as Array<{ id: string; status: string; amount_minor: string; currency: string }>;
     const transaction = rows[0];
     if (!transaction) return Response.json({ error: { code: "ORDER_NOT_FOUND", message: "Payment order was not found in your account." } }, { status: 404 });
@@ -24,7 +24,7 @@ export async function GET(request: Request) {
     const payment = await getVerifiedCashfreePayment(orderId, Number(transaction.amount_minor));
     if (!payment) return Response.json({ data: { status: "PENDING", message: "Cashfree has not confirmed this payment yet. Your wallet has not been credited." } }, { headers: { "Cache-Control": "no-store" } });
     await confirmCashfreeTopUp(database, transaction.id, payment);
-    const finalRows = await database.execute(sql`SELECT status FROM admitos_money_transactions WHERE id=${{transaction.id} LIMIT 1`) as unknown as Array<{ status: string }>;
+    const finalRows = await database.execute(sql`SELECT status FROM admitos_money_transactions WHERE id=${transaction.id} LIMIT 1`) as unknown as Array<{ status: string }>;
     const confirmed = finalRows[0]?.status === "CONFIRMED";
     return Response.json({ data: { status: confirmed ? "CONFIRMED" : "PENDING", message: confirmed ? "Your wallet top-up is complete." : "Payment confirmation is still processing." } }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {

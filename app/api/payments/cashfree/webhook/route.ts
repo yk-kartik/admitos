@@ -22,7 +22,7 @@ export async function POST(request: Request) {
   try {
     const rows = await database.execute(sql`
       SELECT id,amount_minor::text AS amount_minor,currency,status
-      FROM admitos_money_transactions WHERE cashfree_order_id=${{orderId} AND kind='TOP_UP' LIMIT 1
+      FROM admitos_money_transactions WHERE cashfree_order_id=${orderId} AND kind='TOP_UP' LIMIT 1
     `) as unknown as Array<{ id: string; amount_minor: string; currency: string; status: string }>;
     const transaction = rows[0];
     if (!transaction || transaction.status === "CONFIRMED" || transaction.currency !== "INR") return Response.json({ received: true }, { status: 200 });

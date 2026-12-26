@@ -65,13 +65,13 @@ export async function confirmCashfreeTopUp(database: AppDatabase, transactionId:
   await database.execute(sql`
     WITH transitioned AS (
       UPDATE admitos_money_transactions
-      SET status = 'CONFIRMED', cashfree_payment_id = ${{String(payment.cf_payment_id)},
-          cashfree_payment_status = 'SUCCESS', cashfree_payment_time = ${{paymentTime}, updated_at = now()
-      WHERE id = ${{transactionId} AND kind = 'TOP_UP' AND status <> 'CONFIRMED'
+      SET status = 'CONFIRMED', cashfree_payment_id = ${String(payment.cf_payment_id)},
+          cashfree_payment_status = 'SUCCESS', cashfree_payment_time = ${paymentTime}, updated_at = now()
+      WHERE id = ${transactionId} AND kind = 'TOP_UP' AND status <> 'CONFIRMED'
       RETURNING id, user_id, amount_minor, currency
     )
     INSERT INTO admitos_money_ledger (id, user_id, transaction_id, entry_type, amount_minor, currency, created_at)
-    SELECT ${{randomUUID()}, user_id, id, 'CREDIT', amount_minor, currency, now()
+    SELECT ${randomUUID()}, user_id, id, 'CREDIT', amount_minor, currency, now()
     FROM transitioned
     ON CONFLICT (transaction_id) DO NOTHING
   `);

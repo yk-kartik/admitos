@@ -1,11 +1,14 @@
 import { sql } from "drizzle-orm";
 import { getDatabase } from "@/db/client";
 import { getAuthenticatedIdentity } from "@/lib/auth";
+import { enforceRateLimit, rateLimitResponse } from "@/lib/rate-limit";
 import { confirmCashfreeTopUp, getCashfreeConfig, getVerifiedCashfreePayment } from "@/lib/cashfree";
 
 export async function GET(request: Request) {
   const identity = await getAuthenticatedIdentity(request.headers);
   if (identity.status !== "authenticated") return Response.json({ error: { code: "UNAUTHENTICATED", message: "Sign in to verify this payment." } }, { status: identity.status === "unavailable" ? 503 : 401 });
+  const limit = await enforceRateLimit({ policy: "mutation", request, userId: identity.user.id });
+  if (!limit.allowed) return rateLimitResponse(limit);
   if (!getCashfreeConfig().ready) return Response.json({ error: { code: "CASHFREE_NOT_CONFIGURED", message: "Payment verification is not configured." } }, { status: 503 });
   const orderId = new URL(request.url).searchParams.get("order_id")?.trim() ?? "";
   if (!/^admitos_[a-f0-9]{32}$/.test(orderId)) return Response.json({ error: { code: "INVALID_ORDER", message: "Invalid payment order." } }, { status: 400 });

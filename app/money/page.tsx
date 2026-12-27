@@ -36,11 +36,11 @@ function loadCashfreeSdk():Promise<void>{
  });
  return cashfreeSdkPromise;
 }
-async function openCashfreeCheckout(paymentSessionId:string,mode:CashfreeMode):Promise<unknown>{
+async function openCashfreeCheckout(paymentSessionId:string,mode:CashfreeMode,redirectTarget:"_top"|"_modal"="_top"):Promise<unknown>{
  await loadCashfreeSdk();
  const cashfree=window.Cashfree?.({mode});
  if(!cashfree)throw new Error("Cashfree Checkout did not initialize.");
- return cashfree.checkout({paymentSessionId,redirectTarget:"_modal"});
+ return cashfree.checkout({paymentSessionId,redirectTarget});
 }
 const field={width:"100%",padding:"11px 12px",border:"1px solid var(--border, #d8e1da)",borderRadius:9,background:"var(--surface, transparent)",color:"inherit",font:"inherit"} as const;
 const panel={border:"1px solid var(--border, #dce5de)",borderRadius:14,padding:18,background:"var(--card, transparent)"} as const;
@@ -78,7 +78,7 @@ export default function MoneyPage(){
      }
      if(b.data.paymentSessionId){
        setNotice("Opening your existing Cashfree checkout in a secure on-page window. No new payment order is being created.");
-       const checkoutResult=await openCashfreeCheckout(b.data.paymentSessionId,b.data.mode as CashfreeMode);
+       const checkoutResult=await openCashfreeCheckout(b.data.paymentSessionId,b.data.mode as CashfreeMode,"_modal");
        const checkoutError=getCashfreeCheckoutError(checkoutResult);
        const verify=await fetch("/api/payments/cashfree/verify?order_id="+encodeURIComponent(String(b.data.orderId||tx.reference||"")),{credentials:"same-origin",cache:"no-store"});
        const verified=await verify.json();

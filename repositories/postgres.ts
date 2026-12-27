@@ -242,10 +242,48 @@ export function createPostgresRepositories(database: AppDatabase): {
       return mapApplication(row);
     },
     async updateForProfile(profileId: string, applicationId: string, input: ApplicationUpdateInput) {
-      const [row] = await database.update(applications)
-        .set({ ...input, updatedAt: new Date() })
-        .where(and(eq(applications.id, applicationId), eq(applications.studentProfileId, profileId)))
-        .returning();
+      const row = await database.transaction(async (tx) => {
+        const [current] = await tx.select({ id: applications.id, status: applications.status })
+          .from(applications)
+          .where(and(eq(applications.id, applicationId), eq(applications.studentProfileId, profileId)))
+          .limit(1);
+        if (!current) return null;
+        if (input.status === "Submitted" && current.status !== "Submitted") {
+          const [profile] = await tx.select({ userId: studentProfiles.userId })
+            .from(studentProfiles).where(eq(studentProfiles.id, profileId)).limit(1);
+          if (!profile?.userId) throw new Error("APPLICATION_QUOTA_ACCOUNT_MISSING");
+          await tx.execute(sql`SELECT id FROM auth_user WHERE id = ${profile.userId} FOR UPDATE`);
+          const submittedRows = await tx.execute(sql`
+            SELECT count(*)::int AS total FROM applications a
+            INNER JOIN student_profiles p ON p.id=a.student_profile_id
+            WHERE p.user_id=${profile.userId} AND a.status='Submitted'
+          `) as unknown as Array<{ total: number }>;
+          if (Number(submittedRows[0]?.total ?? 0) >= 5) {
+            const prior = await tx.execute(sql`
+              SELECT id FROM application_entitlement_ledger
+              WHERE user_id=${profile.userId} AND source='APPLICATION_SUBMISSION' AND source_ref=${applicationId}
+              LIMIT 1
+            `) as unknown as Array<{ id: string }>;
+            if (!prior.length) {
+              const balanceRows = await tx.execute(sql`
+                SELECT COALESCE(SUM(CASE WHEN entry_type='CREDIT' THEN amount ELSE -amount END),0)::int AS balance
+                FROM application_entitlement_ledger WHERE user_id=${profile.userId}
+              `) as unknown as Array<{ balance: number }>;
+              if (Number(balanceRows[0]?.balance ?? 0) < 1) throw new Error("APPLICATION_QUOTA_EXCEEDED");
+              await tx.execute(sql`
+                INSERT INTO application_entitlement_ledger (id,user_id,entry_type,amount,source,source_ref,description,created_at)
+                VALUES (gen_random_uuid()::text,${profile.userId},'DEBIT',1,'APPLICATION_SUBMISSION',${applicationId},'Submitted application allowance used',now())
+                ON CONFLICT (source,source_ref) DO NOTHING
+              `);
+            }
+          }
+        }
+        const [updated] = await tx.update(applications)
+          .set({ ...input, updatedAt: new Date() })
+          .where(and(eq(applications.id, applicationId), eq(applications.studentProfileId, profileId)))
+          .returning();
+        return updated ?? null;
+      });
       return row ? mapApplication(row) : null;
     },
     async getCopilotDraft(profileId: string, applicationId: string) {

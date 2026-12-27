@@ -97,9 +97,17 @@ export async function POST(request: Request) {
     }
 
     if (order.order_status === "PAID") {
-      const payment = await getVerifiedCashfreePayment(orderId, Number(transaction.amount_minor));
+      // Cashfree can expose the PAID order before the payments-list endpoint
+      // exposes its terminal SUCCESS record. Retry briefly before returning a
+      // pending reconciliation result; never credit from order status alone.
+      let payment = await getVerifiedCashfreePayment(orderId, Number(transaction.amount_minor));
+      for (let attempt = 0; !payment && attempt < 2; attempt += 1) {
+        await new Promise((resolve) => setTimeout(resolve, 700));
+        payment = await getVerifiedCashfreePayment(orderId, Number(transaction.amount_minor));
+      }
       if (!payment) {
-        return Response.json({ data: { status: "PENDING", message: "Cashfree shows this order as paid, but its successful payment is not yet verifiable. Refresh shortly; no unverified credits were added." } }, { headers: { "Cache-Control": "no-store" } });
+        console.warn("Cashfree order is PAID but no matching SUCCESS payment is visible yet", { orderId, transactionId: transaction.id });
+        return Response.json({ data: { status: "PENDING", message: "Cashfree has marked this order as paid. We are waiting for its verified payment record; no duplicate payment was created and no unverified credits were added. Refresh in a moment." } }, { headers: { "Cache-Control": "no-store" } });
       }
       if (transaction.kind === "TOKEN_PURCHASE") {
         await confirmCashfreePackagePurchase(database, transaction.id, payment);

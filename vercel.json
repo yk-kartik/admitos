@@ -39,5 +39,10 @@
       "requestMethod": "GET",
       "jitter": 15
     }
+  },
+  "git": {
+    "deploymentEnabled": {
+      "main": false
+    }
   }
 }

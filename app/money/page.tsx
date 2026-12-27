@@ -36,13 +36,11 @@ function loadCashfreeSdk():Promise<void>{
  });
  return cashfreeSdkPromise;
 }
-async function openCashfreeCheckout(paymentSessionId:string,mode:CashfreeMode):Promise<void>{
+async function openCashfreeCheckout(paymentSessionId:string,mode:CashfreeMode):Promise<unknown>{
  await loadCashfreeSdk();
  const cashfree=window.Cashfree?.({mode});
  if(!cashfree)throw new Error("Cashfree Checkout did not initialize.");
- const result=await cashfree.checkout({paymentSessionId,redirectTarget:"_modal"});
- const checkoutError=getCashfreeCheckoutError(result);
- if(checkoutError)throw new Error(checkoutError);
+ return cashfree.checkout({paymentSessionId,redirectTarget:"_modal"});
 }
 const field={width:"100%",padding:"11px 12px",border:"1px solid var(--border, #d8e1da)",borderRadius:9,background:"var(--surface, transparent)",color:"inherit",font:"inherit"} as const;
 const panel={border:"1px solid var(--border, #dce5de)",borderRadius:14,padding:18,background:"var(--card, transparent)"} as const;

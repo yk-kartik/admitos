@@ -15,6 +15,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { navigationItems } from "@/data/navigation";
 import { Sidebar } from "@/components/sidebar";
 import { AccountNavigation } from "@/components/account-navigation";
+import { LegalFooter } from "@/components/legal-footer";
 
 type AuthUser = { id: string; email: string; name: string };
 type AppShellProps = {
@@ -143,6 +144,7 @@ export function AppShell({ children, initialUser }: AppShellProps) {
         <main id="main-content" className="page-content">
           {children}
         </main>
+        <LegalFooter />
       </div>
     </div>
   );

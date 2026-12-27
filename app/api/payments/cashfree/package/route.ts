@@ -18,6 +18,8 @@ export async function POST(request: Request) {
   if (!config.enabled || !config.ready) return Response.json({ error: { code: "CASHFREE_NOT_CONFIGURED", message: "Package checkout is not enabled yet." } }, { status: 503, headers: { "Cache-Control": "no-store" } });
   const database = getDatabase();
   if (!database) return Response.json({ error: { code: "DATABASE_UNAVAILABLE", message: "Package purchases are unavailable." } }, { status: 503 });
+  const entitlementSchema = await database.execute(sql.raw("SELECT to_regclass('application_entitlement_ledger') IS NOT NULL AS ready")) as unknown as Array<{ready:boolean}>;
+  if (!entitlementSchema[0]?.ready) return Response.json({ error: { code: "PACKAGE_SCHEMA_NOT_READY", message: "Package checkout is temporarily unavailable while the application allowance migration is pending." } }, { status: 503 });
   const body = await request.json().catch(() => null) as { packageId?: unknown; phone?: unknown } | null;
   const packageId = typeof body?.packageId === "string" ? body.packageId : "";
   const phone = typeof body?.phone === "string" ? body.phone.replace(/[^0-9+]/g, "") : "";

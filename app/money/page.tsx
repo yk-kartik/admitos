@@ -13,6 +13,14 @@ type CashfreeInstance={checkout:(options:{paymentSessionId:string;redirectTarget
 declare global { interface Window { Cashfree?:(options:{mode:CashfreeMode})=>CashfreeInstance } }
 let cashfreeSdkPromise:Promise<void>|null=null;
 const PHONE_CODES=[['India','+91'],['United States','+1'],['Canada','+1'],['United Kingdom','+44'],['Australia','+61'],['New Zealand','+64'],['UAE','+971'],['Saudi Arabia','+966'],['Singapore','+65'],['Malaysia','+60'],['Pakistan','+92'],['Bangladesh','+880'],['Nepal','+977'],['Sri Lanka','+94'],['China','+86'],['Japan','+81'],['South Korea','+82'],['Indonesia','+62'],['Thailand','+66'],['Philippines','+63'],['Vietnam','+84'],['Germany','+49'],['France','+33'],['Italy','+39'],['Spain','+34'],['Netherlands','+31'],['Switzerland','+41'],['Sweden','+46'],['Ireland','+353'],['Portugal','+351'],['South Africa','+27'],['Nigeria','+234'],['Kenya','+254'],['Egypt','+20'],['Brazil','+55'],['Mexico','+52'],['Argentina','+54'],['Russia','+7'],['Qatar','+974'],['Kuwait','+965'],['Oman','+968'],['Bahrain','+973']] as const;
+function getCashfreeCheckoutError(result:unknown):string|null{
+ if(!result||typeof result!=="object")return null;
+ const error=(result as {error?:unknown}).error;
+ if(!error)return null;
+ if(typeof error==="string")return error;
+ if(typeof error==="object"&&error!==null&&"message" in error&&typeof (error as {message?:unknown}).message==="string")return (error as {message:string}).message;
+ return "Cashfree could not open the payment page. Please try again or contact support@admitos.in.";
+}
 function loadCashfreeSdk():Promise<void>{
  if(window.Cashfree)return Promise.resolve();
  if(cashfreeSdkPromise)return cashfreeSdkPromise;
@@ -39,7 +47,7 @@ export default function MoneyPage(){
  const load=useCallback(async()=>{setLoading(true);setError("");try{const r=await fetch("/api/money",{credentials:"same-origin",cache:"no-store"});const b=await r.json();if(!r.ok||!b.data)throw new Error(b.error?.message||"Could not load money history.");setData(b.data)}catch(e){setError(e instanceof Error?e.message:"Could not load money history.")}finally{setLoading(false)}},[]);
  useEffect(()=>{void load();fetch("/api/workspace/credits",{credentials:"same-origin",cache:"no-store"}).then(r=>r.json()).then(b=>{if(b.data)setCredits(b.data)}).catch(()=>{});fetch("/api/pricing",{credentials:"same-origin",cache:"no-store"}).then(r=>r.json()).then(b=>{if(b.data)setPricing(b.data)}).catch(()=>{})},[load]);
  useEffect(()=>{const orderId=new URLSearchParams(window.location.search).get("cashfree_order_id");if(!orderId)return;setNotice("Checking your payment with Cashfree…");fetch("/api/payments/cashfree/verify?order_id="+encodeURIComponent(orderId),{credentials:"same-origin",cache:"no-store"}).then(async r=>{const b=await r.json();if(!r.ok)throw new Error(b.error?.message||"Payment verification is temporarily unavailable.");setNotice(b.data?.message||"Payment status checked.")}).catch(e=>setError(e instanceof Error?e.message:"Payment verification failed.")).finally(()=>{window.history.replaceState({},"","/money");void load()})},[load]);
- async function addMoney(e:FormEvent<HTMLFormElement>){e.preventDefault();if(checkoutLock.current)return;checkoutLock.current=true;setBusyAction("topup");setError("");setNotice("");try{const r=await fetch("/api/payments/cashfree/create-order",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({amount:Number(topUpAmount),phone})});const b=await r.json();if(!r.ok||!b.data?.paymentSessionId)throw new Error(b.error?.message||"Could not start checkout.");await loadCashfreeSdk();const cf=window.Cashfree?.({mode:b.data.mode as CashfreeMode});if(!cf)throw new Error("Cashfree Checkout did not initialize.");await cf.checkout({paymentSessionId:b.data.paymentSessionId,redirectTarget:"_self"})}catch(e){setError(e instanceof Error?e.message:"Could not start Cashfree Checkout.")}finally{checkoutLock.current=false;setBusyAction('')}}
+ async function addMoney(e:FormEvent<HTMLFormElement>){e.preventDefault();if(checkoutLock.current)return;checkoutLock.current=true;setBusyAction("topup");setError("");setNotice("");try{const r=await fetch("/api/payments/cashfree/create-order",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({amount:Number(topUpAmount),phone})});const b=await r.json();if(!r.ok||!b.data?.paymentSessionId)throw new Error(b.error?.message||"Could not start checkout.");await loadCashfreeSdk();const cf=window.Cashfree?.({mode:b.data.mode as CashfreeMode});if(!cf)throw new Error("Cashfree Checkout did not initialize.");const checkoutResult=await cf.checkout({paymentSessionId:b.data.paymentSessionId,redirectTarget:"_self"});const checkoutError=getCashfreeCheckoutError(checkoutResult);if(checkoutError)throw new Error(checkoutError)}catch(e){setError(e instanceof Error?e.message:"Could not start Cashfree Checkout.")}finally{checkoutLock.current=false;setBusyAction('')}}
   async function purchasePackage(packageId:string){
    if(checkoutLock.current)return;checkoutLock.current=true;setBusyAction("package:"+packageId);setError("");setNotice("");
    try{
@@ -47,7 +55,7 @@ export default function MoneyPage(){
      const b=await r.json();if(!r.ok||!b.data?.paymentSessionId)throw new Error(b.error?.message||"Could not start package checkout.");
      setNotice("Checkout total: "+new Intl.NumberFormat(undefined,{style:"currency",currency:"INR"}).format(b.data.inrAmount)+" INR. Local reference price: "+new Intl.NumberFormat(undefined,{style:"currency",currency:b.data.localCurrency}).format(b.data.localAmount)+".");
      await loadCashfreeSdk();const cf=window.Cashfree?.({mode:b.data.mode as CashfreeMode});if(!cf)throw new Error("Cashfree Checkout did not initialize.");
-     await cf.checkout({paymentSessionId:b.data.paymentSessionId,redirectTarget:"_self"});
+     const checkoutResult=await cf.checkout({paymentSessionId:b.data.paymentSessionId,redirectTarget:"_self"});const checkoutError=getCashfreeCheckoutError(checkoutResult);if(checkoutError)throw new Error(checkoutError);
    }catch(e){setError(e instanceof Error?e.message:"Could not start package checkout.")}finally{checkoutLock.current=false;setBusyAction('')}
  }
  async function supportAdmitOS(e:FormEvent<HTMLFormElement>){
@@ -56,7 +64,7 @@ export default function MoneyPage(){
       const r=await fetch("/api/payments/cashfree/support",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({amount:Number(supportAmount),phone:supportPhone})});
       const b=await r.json();if(!r.ok||!b.data?.paymentSessionId)throw new Error(b.error?.message||"Support checkout is unavailable.");
       await loadCashfreeSdk();const cf=window.Cashfree?.({mode:b.data.mode as CashfreeMode});if(!cf)throw new Error("Cashfree Checkout did not initialize.");
-      await cf.checkout({paymentSessionId:b.data.paymentSessionId,redirectTarget:"_self"});
+      const checkoutResult=await cf.checkout({paymentSessionId:b.data.paymentSessionId,redirectTarget:"_self"});const checkoutError=getCashfreeCheckoutError(checkoutResult);if(checkoutError)throw new Error(checkoutError);
     }catch(e){setError(e instanceof Error?e.message:"Could not start support checkout.")}finally{checkoutLock.current=false;setBusyAction("")}
   }
  async function submit(e:FormEvent<HTMLFormElement>){e.preventDefault();setBusy(true);setError("");setNotice("");try{const r=await fetch("/api/money",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({university,amount:Number(amount),currency,destinationUrl:portal,reference,applicationId:applicationId||null})});const b=await r.json();if(!r.ok)throw new Error(b.error?.message||"Could not save record.");setNotice(b.data.message);setUniversity("");setAmount("");setPortal("");setReference("");setApplicationId("");await load()}catch(e){setError(e instanceof Error?e.message:"Could not save record.")}finally{setBusy(false)}}

@@ -17,7 +17,7 @@ export async function GET(request: Request) {
       FROM workspace_token_ledger
       WHERE user_id = ${identity.user.id}
     `) as unknown as Array<{ balance: number; spent: number }>;
-    const [history, applicationUsage, entitlementBalance] = await Promise.all([
+    const [history, applicationUsage] = await Promise.all([
       db.execute(sql`
         SELECT id, entry_type AS "entryType", amount, description, created_at AS "createdAt"
         FROM workspace_token_ledger
@@ -30,13 +30,18 @@ export async function GET(request: Request) {
         FROM applications a INNER JOIN student_profiles p ON p.id=a.student_profile_id
         WHERE p.user_id=${identity.user.id} AND a.status='Submitted'
       `) as unknown as Promise<Array<{ submitted: number }>>,
-      db.execute(sql`
-        SELECT COALESCE(SUM(CASE WHEN entry_type='CREDIT' THEN amount ELSE -amount END),0)::int AS balance
-        FROM application_entitlement_ledger WHERE user_id=${identity.user.id}
-      `) as unknown as Promise<Array<{ balance: number }>>,
     ]);
     const submitted = Number(applicationUsage[0]?.submitted ?? 0);
-    const purchasedAvailable = Number(entitlementBalance[0]?.balance ?? 0);
+    let purchasedAvailable = 0;
+    try {
+      const entitlementBalance = await db.execute(sql`
+        SELECT COALESCE(SUM(CASE WHEN entry_type='CREDIT' THEN amount ELSE -amount END),0)::int AS balance
+        FROM application_entitlement_ledger WHERE user_id=${identity.user.id}
+      `) as unknown as Array<{ balance: number }>;
+      purchasedAvailable = Number(entitlementBalance[0]?.balance ?? 0);
+    } catch {
+      // Until migration 0017 is applied, preserve token balance/history and report no purchased application allowances.
+    }
     const freeRemaining = Math.max(0, 5 - submitted);
     return Response.json({
       data: {

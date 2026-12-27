@@ -9,7 +9,7 @@ type CreditEvent={id:string;entryType:"CREDIT"|"DEBIT";amount:number;description
 type CreditData={balance:number;spent:number;history:CreditEvent[];applications?:{submitted:number;freeAllowance:number;freeRemaining:number;purchasedAvailable:number;totalRemaining:number}};
 type PublicPricing={country:{code:string;name:string;currency:string};packages:Array<{id:string;name:string;applications:number;tokens:number;price:number|null}>;fxDate:string|null;fxSource:string};
 type CashfreeMode="sandbox"|"production";
-type CashfreeInstance={checkout:(options:{paymentSessionId:string;redirectTarget:"_top"})=>Promise<unknown>};
+type CashfreeInstance={checkout:(options:{paymentSessionId:string;redirectTarget:"_modal"})=>Promise<unknown>};
 declare global { interface Window { Cashfree?:(options:{mode:CashfreeMode})=>CashfreeInstance } }
 let cashfreeSdkPromise:Promise<void>|null=null;
 const PHONE_CODES=[['India','+91'],['United States','+1'],['Canada','+1'],['United Kingdom','+44'],['Australia','+61'],['New Zealand','+64'],['UAE','+971'],['Saudi Arabia','+966'],['Singapore','+65'],['Malaysia','+60'],['Pakistan','+92'],['Bangladesh','+880'],['Nepal','+977'],['Sri Lanka','+94'],['China','+86'],['Japan','+81'],['South Korea','+82'],['Indonesia','+62'],['Thailand','+66'],['Philippines','+63'],['Vietnam','+84'],['Germany','+49'],['France','+33'],['Italy','+39'],['Spain','+34'],['Netherlands','+31'],['Switzerland','+41'],['Sweden','+46'],['Ireland','+353'],['Portugal','+351'],['South Africa','+27'],['Nigeria','+234'],['Kenya','+254'],['Egypt','+20'],['Brazil','+55'],['Mexico','+52'],['Argentina','+54'],['Russia','+7'],['Qatar','+974'],['Kuwait','+965'],['Oman','+968'],['Bahrain','+973']] as const;
@@ -40,7 +40,7 @@ async function openCashfreeCheckout(paymentSessionId:string,mode:CashfreeMode):P
  await loadCashfreeSdk();
  const cashfree=window.Cashfree?.({mode});
  if(!cashfree)throw new Error("Cashfree Checkout did not initialize.");
- const result=await cashfree.checkout({paymentSessionId,redirectTarget:"_top"});
+ const result=await cashfree.checkout({paymentSessionId,redirectTarget:"_modal"});
  const checkoutError=getCashfreeCheckoutError(result);
  if(checkoutError)throw new Error(checkoutError);
 }
@@ -79,9 +79,22 @@ export default function MoneyPage(){
        return;
      }
      if(b.data.paymentSessionId){
-       setNotice("Reopening your existing Cashfree order. No new payment order is being created.");
-       await openCashfreeCheckout(b.data.paymentSessionId,b.data.mode as CashfreeMode);
-       setNotice("Cashfree returned without opening the payment page. Your existing order remains pending; try Continue payment again or contact support@admitos.in.");
+       setNotice("Opening your existing Cashfree checkout in a secure on-page window. No new payment order is being created.");
+       const checkoutResult=await openCashfreeCheckout(b.data.paymentSessionId,b.data.mode as CashfreeMode);
+       const checkoutError=getCashfreeCheckoutError(checkoutResult);
+       const verify=await fetch("/api/payments/cashfree/verify?order_id="+encodeURIComponent(String(b.data.orderId||tx.reference||"")),{credentials:"same-origin",cache:"no-store"});
+       const verified=await verify.json();
+       if(!verify.ok||!verified.data)throw new Error(verified.error?.message||"Could not verify the existing Cashfree order.");
+       if(verified.data.status==="CONFIRMED"){
+         setNotice(verified.data.message||"Payment confirmed.");
+         await load({silent:true});
+         fetch("/api/workspace/credits",{credentials:"same-origin",cache:"no-store"}).then(r=>r.json()).then(payload=>{if(payload.data)setCredits(payload.data)}).catch(()=>{});
+       }else{
+         setNotice(checkoutError
+           ? "Cashfree checkout was closed or could not complete: "+checkoutError+". Your existing order is still pending; no new order was created."
+           : "Cashfree checkout closed. "+(verified.data.message||"Your existing order is still pending.")+" You can continue the same payment again.");
+         await load({silent:true});
+       }
      }else{
        setNotice(b.data.message||"Payment status checked.");
        // Keep the wallet visible while refreshing; a PAID-but-not-yet-

@@ -9,7 +9,7 @@ type CreditEvent={id:string;entryType:"CREDIT"|"DEBIT";amount:number;description
 type CreditData={balance:number;spent:number;history:CreditEvent[];applications?:{submitted:number;freeAllowance:number;freeRemaining:number;purchasedAvailable:number;totalRemaining:number}};
 type PublicPricing={country:{code:string;name:string;currency:string};packages:Array<{id:string;name:string;applications:number;tokens:number;price:number|null}>;fxDate:string|null;fxSource:string};
 type CashfreeMode="sandbox"|"production";
-type CashfreeInstance={checkout:(options:{paymentSessionId:string;redirectTarget:"_modal"})=>Promise<unknown>};
+type CashfreeInstance={checkout:(options:{paymentSessionId:string;redirectTarget:"_top"|"_modal"})=>Promise<unknown>};
 declare global { interface Window { Cashfree?:(options:{mode:CashfreeMode})=>CashfreeInstance } }
 let cashfreeSdkPromise:Promise<void>|null=null;
 const PHONE_CODES=[['India','+91'],['United States','+1'],['Canada','+1'],['United Kingdom','+44'],['Australia','+61'],['New Zealand','+64'],['UAE','+971'],['Saudi Arabia','+966'],['Singapore','+65'],['Malaysia','+60'],['Pakistan','+92'],['Bangladesh','+880'],['Nepal','+977'],['Sri Lanka','+94'],['China','+86'],['Japan','+81'],['South Korea','+82'],['Indonesia','+62'],['Thailand','+66'],['Philippines','+63'],['Vietnam','+84'],['Germany','+49'],['France','+33'],['Italy','+39'],['Spain','+34'],['Netherlands','+31'],['Switzerland','+41'],['Sweden','+46'],['Ireland','+353'],['Portugal','+351'],['South Africa','+27'],['Nigeria','+234'],['Kenya','+254'],['Egypt','+20'],['Brazil','+55'],['Mexico','+52'],['Argentina','+54'],['Russia','+7'],['Qatar','+974'],['Kuwait','+965'],['Oman','+968'],['Bahrain','+973']] as const;

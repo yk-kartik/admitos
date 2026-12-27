@@ -1,5 +1,5 @@
 {
-  "currencyPricingStatus": "DRAFT",
+  "currencyPricingStatus": "LIVE_FX_LOCAL_DISPLAY_INR_CHECKOUT",
   "currencyPricingSource": "pricing-by-country.csv",
   "freeAllowance": {
     "applications": 5,
@@ -62,7 +62,7 @@
       "high": 3
     },
     "indiaOverride": "low",
-    "localCurrencyConversion": "NOT_CONFIGURED",
+    "localCurrencyConversion": "LIVE_FRANKFURTER_RATE_LOCAL_DISPLAY_INR_CASHFREE_CHECKOUT",
     "editableByAdmin": true
   }
 }

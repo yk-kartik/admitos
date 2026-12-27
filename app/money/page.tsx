@@ -57,7 +57,7 @@ export default function MoneyPage(){
       const b=await r.json();if(!r.ok||!b.data?.paymentSessionId)throw new Error(b.error?.message||"Support checkout is unavailable.");
       await loadCashfreeSdk();const cf=window.Cashfree?.({mode:b.data.mode as CashfreeMode});if(!cf)throw new Error("Cashfree Checkout did not initialize.");
       await cf.checkout({paymentSessionId:b.data.paymentSessionId,redirectTarget:"_self"});
-    }catch(e){setError(e instanceof Error?e.message:"Could not start support checkout.")}finally{setBusy(false)}
+    }catch(e){setError(e instanceof Error?e.message:"Could not start support checkout.")}finally{checkoutLock.current=false;setBusyAction("")}
   }
  async function submit(e:FormEvent<HTMLFormElement>){e.preventDefault();setBusy(true);setError("");setNotice("");try{const r=await fetch("/api/money",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({university,amount:Number(amount),currency,destinationUrl:portal,reference,applicationId:applicationId||null})});const b=await r.json();if(!r.ok)throw new Error(b.error?.message||"Could not save record.");setNotice(b.data.message);setUniversity("");setAmount("");setPortal("");setReference("");setApplicationId("");await load()}catch(e){setError(e instanceof Error?e.message:"Could not save record.")}finally{setBusy(false)}}
  const balance=data?.balances.find(x=>x.currency==="INR")?.balance_minor??"0";

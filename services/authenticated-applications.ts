@@ -143,10 +143,17 @@ export function createAuthenticatedApplicationService(dependencies: Dependencies
       const update = readUpdateRequest(input, current);
       if (!update) return { status: "invalid" as const };
 
-      const application = await dependencies.applicationRepository.updateForProfile(profile.id, applicationId, update);
-      return application
-        ? { status: "updated" as const, application }
-        : { status: "application-not-found" as const };
+      try {
+        const application = await dependencies.applicationRepository.updateForProfile(profile.id, applicationId, update);
+        return application
+          ? { status: "updated" as const, application }
+          : { status: "application-not-found" as const };
+      } catch (error) {
+        if (error instanceof Error && error.message === "APPLICATION_QUOTA_EXCEEDED") {
+          return { status: "application-quota-exceeded" as const };
+        }
+        throw error;
+      }
     },
   };
 }

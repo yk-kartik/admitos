@@ -1,6 +1,6 @@
 import { sql } from "drizzle-orm";
 import { getDatabase } from "@/db/client";
-import { confirmCashfreeTopUp, getCashfreeConfig, getVerifiedCashfreePayment, verifyCashfreeWebhookSignature } from "@/lib/cashfree";
+import { confirmCashfreePackagePurchase, confirmCashfreeTopUp, getCashfreeConfig, getVerifiedCashfreePayment, verifyCashfreeWebhookSignature } from "@/lib/cashfree";
 
 type CashfreeWebhook = { type?: string; data?: { order?: { order_id?: string } } };
 
@@ -36,7 +36,7 @@ export async function POST(request: Request) {
   try {
     const rows = await database.execute(sql`
       SELECT id,amount_minor::text AS amount_minor,currency,status,kind
-      FROM admitos_money_transactions WHERE cashfree_order_id=${orderId} AND kind IN ('TOP_UP','DONATION') LIMIT 1
+      FROM admitos_money_transactions WHERE cashfree_order_id=${orderId} AND kind IN ('TOP_UP','DONATION','TOKEN_PURCHASE') LIMIT 1
     `) as unknown as Array<{ id: string; amount_minor: string; currency: string; status: string; kind: string }>;
     const transaction = rows[0];
     if (!transaction || transaction.status === "CONFIRMED" || transaction.currency !== "INR") return Response.json({ received: true }, { status: 200 });
@@ -47,7 +47,7 @@ export async function POST(request: Request) {
       // acknowledging an event that has not yet credited the wallet.
       return Response.json({ error: "Payment confirmation is not available yet." }, { status: 503, headers: { "Cache-Control": "no-store" } });
     }
-    if (transaction.kind === "DONATION") {
+    if (transaction.kind === "TOKEN_PURCHASE") {\n      await confirmCashfreePackagePurchase(database, transaction.id, payment);\n    } else if (transaction.kind === "DONATION") {
       await database.execute(sql`
         UPDATE admitos_money_transactions
         SET status='CONFIRMED',cashfree_payment_id=${String(payment.cf_payment_id)},

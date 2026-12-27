@@ -1,5 +1,5 @@
 {
-  "currencyPricingStatus": "LIVE_FX_LOCAL_DISPLAY_INR_CHECKOUT",
+  "currencyPricingStatus": "IMPLEMENTED_PENDING_PRODUCTION_MIGRATION_AND_DEPLOYMENT",
   "currencyPricingSource": "pricing-by-country.csv",
   "freeAllowance": {
     "applications": 5,
@@ -62,7 +62,7 @@
       "high": 3
     },
     "indiaOverride": "low",
-    "localCurrencyConversion": "LIVE_FRANKFURTER_RATE_LOCAL_DISPLAY_INR_CASHFREE_CHECKOUT",
+    "localCurrencyConversion": "FRANKFURTER_LATEST_RATE_LOCAL_DISPLAY_INR_CASHFREE_ORDER",
     "editableByAdmin": true
   }
 }

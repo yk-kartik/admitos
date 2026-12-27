@@ -8,8 +8,8 @@ const statuses: Record<string,string> = { new: "New", in_progress: "In progress"
 const field = { width: "100%", padding: "12px 13px", border: "1px solid var(--border, #d8e1da)", borderRadius: 10, background: "var(--card, transparent)", color: "inherit", font: "inherit" } as const;
 export function ContactSupport() {
  const [category,setCategory]=useState("technical"),[subject,setSubject]=useState(""),[description,setDescription]=useState("");
- const [tickets,setTickets]=useState<Ticket[]>([]),[loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState("");
- const refresh=useCallback(async()=>{setLoading(true);try{const r=await fetch("/api/support-tickets",{cache:"no-store"});const b=await r.json();if(!r.ok)throw new Error(b.error?.message||"Could not load tickets.");setTickets(b.data||[])}catch(e){setError(e instanceof Error?e.message:"Could not load tickets.")}finally{setLoading(false)}},[]);
+ const [tickets,setTickets]=useState<Ticket[]>([]),[loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState(""),[authRequired,setAuthRequired]=useState(false);
+ const refresh=useCallback(async()=>{setLoading(true);try{const r=await fetch("/api/support-tickets",{cache:"no-store"});const b=await r.json();if(r.status===401){setAuthRequired(true);setTickets([]);return}if(!r.ok)throw new Error(b.error?.message||"Could not load tickets.");setAuthRequired(false);setTickets(b.data||[])}catch(e){setError(e instanceof Error?e.message:"Could not load tickets.")}finally{setLoading(false)}},[]);
  useEffect(()=>{void refresh()},[refresh]);
  async function submit(e:FormEvent<HTMLFormElement>){e.preventDefault();setBusy(true);setError("");setNotice("");try{const r=await fetch("/api/support-tickets",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({category,subject,description})});const b=await r.json();if(!r.ok)throw new Error(b.error?.message||"Could not create ticket.");setNotice("Ticket "+b.data.id+" created. You can track updates below.");setSubject("");setDescription("");await refresh()}catch(e){setError(e instanceof Error?e.message:"Could not create ticket.")}finally{setBusy(false)}}
  return <main style={{maxWidth:920,margin:"0 auto",padding:"clamp(20px,4vw,40px)",display:"grid",gap:20,color:"var(--foreground,inherit)"}}>
@@ -20,12 +20,12 @@ export function ContactSupport() {
   </section>
   <section style={{border:"1px solid var(--border, #ddd)",borderRadius:16,padding:20,display:"grid",gap:14}}>
    <div><h2 style={{fontSize:19,fontWeight:750}}>Raise a support ticket</h2><p style={{fontSize:13,opacity:.7}}>Please do not include passwords, OTPs, or payment-card details.</p></div>
-   <form onSubmit={submit} style={{display:"grid",gap:12}}>
+   {authRequired?<div style={{border:"1px solid var(--border, #ddd)",borderRadius:12,padding:14}}><p style={{fontSize:13}}>Sign in to AdmitOS to raise a ticket and track replies. You can still email us without signing in.</p><Link href="/sign-in?callbackURL=%2Fcontact" style={{display:"inline-block",marginTop:8,fontWeight:700}}>Sign in to raise a ticket →</Link></div>:<form onSubmit={submit} style={{display:"grid",gap:12}}>
     <label style={{fontSize:13,fontWeight:650}}>Issue category<select value={category} onChange={e=>setCategory(e.target.value)} style={field}>{categories.map(x=><option key={x.value} value={x.value}>{x.label}</option>)}</select></label>
     <label style={{fontSize:13,fontWeight:650}}>Subject<input required minLength={5} maxLength={140} value={subject} onChange={e=>setSubject(e.target.value)} style={field} placeholder="Briefly describe the issue"/></label>
     <label style={{fontSize:13,fontWeight:650}}>Description<textarea required minLength={20} maxLength={5000} rows={5} value={description} onChange={e=>setDescription(e.target.value)} style={field} placeholder="What happened? Include the page and steps to reproduce it."/></label>
-    <button disabled={busy} type="submit" style={{justifySelf:"start",border:0,borderRadius:10,padding:"12px 18px",background:"#245f43",color:"white",fontWeight:750,opacity:busy?.65:1}}>{busy?"Submitting…":"Submit ticket"}</button>
-   </form>
+    <button disabled={busy} type="submit" style={{justifySelf:"start",border:0,borderRadius:10,padding:"12px 18px",background:"#245f43",color:"white",fontWeight:750,opacity:busy ? 0.65 : 1}}>{busy?"Submitting…":"Submit ticket"}</button>
+   </form>}
    {notice&&<p role="status" style={{fontSize:13,color:"#23744b"}}>{notice}</p>}{error&&<p role="alert" style={{fontSize:13,color:"#b42318"}}>{error}</p>}
   </section>
   <section style={{border:"1px solid var(--border, #ddd)",borderRadius:16,padding:20,display:"grid",gap:12}}>

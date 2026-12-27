@@ -1,7 +1,7 @@
 import "server-only";
 import type { PricingConfig } from "@/lib/pricing";
 
-export type CheckoutPrice = {
+function roundLocalCurrency(amount: number, currency: string) {\n  const digits = new Intl.NumberFormat("en", { style: "currency", currency }).resolvedOptions().maximumFractionDigits;\n  const factor = 10 ** Math.min(4, digits);\n  return Math.max(1 / factor, Math.round(amount * factor) / factor);\n}\n\nexport type CheckoutPrice = {
   packageId: string;
   packageName: string;
   localAmount: number;

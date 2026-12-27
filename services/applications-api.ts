@@ -108,6 +108,7 @@ export function createApplicationApiHandlers({ authenticate, getRepositories }: 
         const result = await createAuthenticatedApplicationService(repositories).update(identity.user.id, applicationId, body.value);
         if (result.status === "profile-not-found") return apiError("PROFILE_NOT_FOUND", "No persisted student profile was found for this account.", 404);
         if (result.status === "application-not-found") return apiError("APPLICATION_NOT_FOUND", "Application was not found.", 404);
+        if (result.status === "application-quota-exceeded") return apiError("APPLICATION_QUOTA_EXCEEDED", "You have used your 5 free submitted applications. Purchase an application package to submit more.", 402);
         if (result.status === "invalid") return apiError("INVALID_APPLICATION_UPDATE", "Only status, deadline, and existing checklist completion can be updated.", 400);
         return apiSuccess(result.application, "DATABASE", "ready");
       } catch {

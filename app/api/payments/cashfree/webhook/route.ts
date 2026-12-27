@@ -47,7 +47,9 @@ export async function POST(request: Request) {
       // acknowledging an event that has not yet credited the wallet.
       return Response.json({ error: "Payment confirmation is not available yet." }, { status: 503, headers: { "Cache-Control": "no-store" } });
     }
-    if (transaction.kind === "TOKEN_PURCHASE") {\n      await confirmCashfreePackagePurchase(database, transaction.id, payment);\n    } else if (transaction.kind === "DONATION") {
+    if (transaction.kind === "TOKEN_PURCHASE") {
+      await confirmCashfreePackagePurchase(database, transaction.id, payment);
+    } else if (transaction.kind === "DONATION") {
       await database.execute(sql`
         UPDATE admitos_money_transactions
         SET status='CONFIRMED',cashfree_payment_id=${String(payment.cf_payment_id)},

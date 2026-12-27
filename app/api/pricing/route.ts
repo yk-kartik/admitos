@@ -40,7 +40,7 @@ export async function GET(request: Request) {
     const manual = country.localPrices?.[item.id];
     const fxRate = rates[country.currency];
     const converted = typeof manual === "number" && Number.isFinite(manual) && manual > 0
-      ? manual
+      ? roundLocal(manual, country.currency)
       : typeof fxRate === "number" ? roundLocal(item.basePriceINR * country.multiplier * fxRate, country.currency) : null;
     return { id: item.id, name: item.name, applications: item.applications, tokens: item.tokens, price: converted };
   });

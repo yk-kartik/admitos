@@ -17,18 +17,33 @@ export async function GET(request: Request) {
       FROM workspace_token_ledger
       WHERE user_id = ${identity.user.id}
     `) as unknown as Array<{ balance: number; spent: number }>;
-    const history = await db.execute(sql`
-      SELECT id, entry_type AS "entryType", amount, description, created_at AS "createdAt"
-      FROM workspace_token_ledger
-      WHERE user_id = ${identity.user.id}
-      ORDER BY created_at DESC
-      LIMIT 50
-    `) as unknown as Array<{ id: string; entryType: "CREDIT" | "DEBIT"; amount: number; description: string; createdAt: string }>;
+    const [history, applicationUsage, entitlementBalance] = await Promise.all([
+      db.execute(sql`
+        SELECT id, entry_type AS "entryType", amount, description, created_at AS "createdAt"
+        FROM workspace_token_ledger
+        WHERE user_id = ${identity.user.id}
+        ORDER BY created_at DESC
+        LIMIT 50
+      `) as unknown as Promise<Array<{ id: string; entryType: "CREDIT" | "DEBIT"; amount: number; description: string; createdAt: string }>>,
+      db.execute(sql`
+        SELECT count(*)::int AS submitted
+        FROM applications a INNER JOIN student_profiles p ON p.id=a.student_profile_id
+        WHERE p.user_id=${identity.user.id} AND a.status='Submitted'
+      `) as unknown as Promise<Array<{ submitted: number }>>,
+      db.execute(sql`
+        SELECT COALESCE(SUM(CASE WHEN entry_type='CREDIT' THEN amount ELSE -amount END),0)::int AS balance
+        FROM application_entitlement_ledger WHERE user_id=${identity.user.id}
+      `) as unknown as Promise<Array<{ balance: number }>>,
+    ]);
+    const submitted = Number(applicationUsage[0]?.submitted ?? 0);
+    const purchasedAvailable = Number(entitlementBalance[0]?.balance ?? 0);
+    const freeRemaining = Math.max(0, 5 - submitted);
     return Response.json({
       data: {
         balance: Number(rows[0]?.balance ?? 0),
         spent: Number(rows[0]?.spent ?? 0),
         history: history.map((entry) => ({ ...entry, amount: Number(entry.amount) })),
+        applications: { submitted, freeAllowance: 5, freeRemaining, purchasedAvailable, totalRemaining: freeRemaining + purchasedAvailable },
       },
     }, { headers: { "Cache-Control": "no-store" } });
   } catch {

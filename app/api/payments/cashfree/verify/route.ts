@@ -26,7 +26,9 @@ export async function GET(request: Request) {
     if (transaction.currency !== "INR") return Response.json({ error: { code: "CURRENCY_MISMATCH", message: "Unsupported payment currency." } }, { status: 409 });
     const payment = await getVerifiedCashfreePayment(orderId, Number(transaction.amount_minor));
     if (!payment) return Response.json({ data: { status: "PENDING", message: "Cashfree has not confirmed this payment yet. Your wallet has not been credited." } }, { headers: { "Cache-Control": "no-store" } });
-    if (transaction.kind === "TOKEN_PURCHASE") {\n      await confirmCashfreePackagePurchase(database, transaction.id, payment);\n    } else if (transaction.kind === "DONATION") {
+    if (transaction.kind === "TOKEN_PURCHASE") {
+      await confirmCashfreePackagePurchase(database, transaction.id, payment);
+    } else if (transaction.kind === "DONATION") {
       await database.execute(sql`
         UPDATE admitos_money_transactions
         SET status='CONFIRMED',cashfree_payment_id=${String(payment.cf_payment_id)},

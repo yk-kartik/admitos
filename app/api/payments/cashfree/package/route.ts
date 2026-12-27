@@ -25,7 +25,7 @@ export async function POST(request: Request) {
     return Response.json({ error: { code: "INVALID_INPUT", message: "Select a package and enter a valid international mobile number." } }, { status: 400 });
   }
   const countryCode = (request.headers.get("x-vercel-ip-country") || request.headers.get("cf-ipcountry") || "IN").toUpperCase();
-  let price;
+  let price: Awaited<ReturnType<typeof getPackageCheckoutPrice>>;
   let packageConfig: Awaited<ReturnType<typeof getPricingConfig>>["config"];
   try {
     const { config: pricing } = await getPricingConfig();

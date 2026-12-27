@@ -26,8 +26,10 @@ export async function POST(request: Request) {
   }
   const countryCode = (request.headers.get("x-vercel-ip-country") || request.headers.get("cf-ipcountry") || "IN").toUpperCase();
   let price;
+  let packageConfig: Awaited<ReturnType<typeof getPricingConfig>>["config"];
   try {
     const { config: pricing } = await getPricingConfig();
+    packageConfig = pricing;
     price = await getPackageCheckoutPrice(pricing, packageId, countryCode);
   } catch (error) {
     return Response.json({ error: { code: "PRICE_UNAVAILABLE", message: error instanceof Error ? error.message : "Could not calculate the current checkout price." } }, { status: 503 });
@@ -45,8 +47,8 @@ export async function POST(request: Request) {
   }
   const snapshot = {
     provider: "cashfree", purpose: "package_purchase", packageId: price.packageId,
-    packageName: price.packageName, applications: (await getPricingConfig()).config.packages.find((item) => item.id === packageId)?.applications ?? 0,
-    tokens: (await getPricingConfig()).config.packages.find((item) => item.id === packageId)?.tokens ?? 0,
+    packageName: price.packageName, applications: packageConfig.packages.find((item) => item.id === packageId)?.applications ?? 0,
+    tokens: packageConfig.packages.find((item) => item.id === packageId)?.tokens ?? 0,
     localAmount: price.localAmount, localCurrency: price.localCurrency, countryCode: price.countryCode,
     inrAmount: price.inrAmount, inrAmountMinor: price.inrAmountMinor,
     localPerINR: price.localPerINR, fxDate: price.fxDate, fxSource: "Frankfurter",

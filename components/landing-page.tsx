@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { LegalFooter } from "@/components/legal-footer";
 import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from "react";
 
 type DirectoryInstitution = {
@@ -223,6 +224,7 @@ export function LandingPage() {
         <section className="landing-about-section" id="about" data-reveal="section"><div className="landing-wrap landing-about"><div data-reveal="heading"><h2>About us</h2></div><div data-reveal="about-copy"><p>AdmitOS is built for students applying to universities abroad. We keep your profile, requirements and deadlines in one place, and we back what we tell you with real evidence instead of vibes.</p><p>AI helps with the wording. You make the calls, always. We never submit anything for you.</p></div></div></section>
       </main>
       <footer className="landing-footer"><div className="landing-wrap">AdmitOS · made with caffeine and mild panic.</div></footer>
+      <LegalFooter />
     </div>
   );
 }

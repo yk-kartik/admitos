@@ -95,6 +95,7 @@ export function AdminInbox({ adminEmail }: { adminEmail: string }) {
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
           <Link href="/admin/payments" style={{ ...buttonStyle, textDecoration: "none" }}>Payment approvals</Link>
           <Link href="/admin/community" style={{ ...buttonStyle, textDecoration: "none" }}>Community moderation</Link>
+          <Link href="/admin/support" style={{ ...buttonStyle, textDecoration: "none" }}>Support tickets</Link>
           <button type="button" onClick={() => void refresh()} style={buttonStyle}>Refresh</button>
           <button type="button" onClick={exportCsv} disabled={!visible.length} style={buttonStyle}>Export CSV</button>
         </div>

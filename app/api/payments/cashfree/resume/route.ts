@@ -133,7 +133,7 @@ export async function POST(request: Request) {
     }
 
     return Response.json(
-      { data: { status: "ACTIVE", paymentSessionId: order.payment_session_id, mode: config.mode } },
+      { data: { status: "ACTIVE", orderId, paymentSessionId: order.payment_session_id, mode: config.mode } },
       { headers: { "Cache-Control": "no-store" } },
     );
   } catch (error) {

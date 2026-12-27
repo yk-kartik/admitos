@@ -76,3 +76,32 @@ export async function confirmCashfreeTopUp(database: AppDatabase, transactionId:
     ON CONFLICT (transaction_id) DO NOTHING
   `);
 }
+
+export async function confirmCashfreePackagePurchase(database: AppDatabase, transactionId: string, payment: CashfreePayment): Promise<void> {
+  const paymentTime = payment.payment_time && Number.isFinite(Date.parse(payment.payment_time))
+    ? new Date(payment.payment_time).toISOString() : null;
+  await database.execute(sql`
+    WITH transitioned AS (
+      UPDATE admitos_money_transactions
+      SET status='CONFIRMED',cashfree_payment_id=${String(payment.cf_payment_id)},
+          cashfree_payment_status='SUCCESS',cashfree_payment_time=${paymentTime},updated_at=now()
+      WHERE id=${transactionId} AND kind='TOKEN_PURCHASE' AND status<>'CONFIRMED'
+      RETURNING id,user_id,metadata
+    ),
+    token_credit AS (
+      INSERT INTO workspace_token_ledger (id,user_id,entry_type,amount,source,source_ref,description,created_at)
+      SELECT gen_random_uuid()::text,user_id,'CREDIT',(metadata->>'tokens')::integer,'PACKAGE_PURCHASE',
+        'package:'||id,(metadata->>'packageName')||' package purchase',now()
+      FROM transitioned
+      WHERE COALESCE((metadata->>'tokens')::integer,0)>0
+      ON CONFLICT (source,source_ref) DO NOTHING
+      RETURNING id
+    )
+    INSERT INTO application_entitlement_ledger (id,user_id,entry_type,amount,source,source_ref,description,created_at)
+    SELECT gen_random_uuid()::text,user_id,'CREDIT',(metadata->>'applications')::integer,'PACKAGE_PURCHASE',
+      'package:'||id,(metadata->>'packageName')||' application package purchase',now()
+    FROM transitioned
+    WHERE COALESCE((metadata->>'applications')::integer,0)>0
+    ON CONFLICT (source,source_ref) DO NOTHING
+  `);
+}

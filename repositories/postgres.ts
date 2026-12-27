@@ -259,6 +259,8 @@ export function createPostgresRepositories(database: AppDatabase): {
             WHERE p.user_id=${profile.userId} AND a.status='Submitted'
           `) as unknown as Array<{ total: number }>;
           if (Number(submittedRows[0]?.total ?? 0) >= 5) {
+            const entitlementSchema = await tx.execute(sql.raw("SELECT to_regclass('application_entitlement_ledger') IS NOT NULL AS ready")) as unknown as Array<{ready:boolean}>;
+            if (!entitlementSchema[0]?.ready) throw new Error("APPLICATION_QUOTA_EXCEEDED");
             const prior = await tx.execute(sql`
               SELECT id FROM application_entitlement_ledger
               WHERE user_id=${profile.userId} AND source='APPLICATION_SUBMISSION' AND source_ref=${applicationId}

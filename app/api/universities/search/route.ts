@@ -31,7 +31,7 @@ function safeImageUrl(value: string | null | undefined): string | null {
 
 async function loadInstitutionImages(ids: string[], apiKey?: string): Promise<Map<string, { imageUrl: string | null; imageThumbnailUrl: string | null }>> {
   const images = new Map<string, { imageUrl: string | null; imageThumbnailUrl: string | null }>();
-  const uniqueIds = [...new Set(ids)].filter((id) => /^I\\d+$/.test(id)).slice(0, 50);
+  const uniqueIds = [...new Set(ids)].filter((id) => /^I\d+$/.test(id)).slice(0, 50);
   if (!uniqueIds.length) return images;
   const url = new URL(OPENALEX_ENDPOINT);
   url.searchParams.set("filter", "ids.openalex:" + uniqueIds.join("|"));

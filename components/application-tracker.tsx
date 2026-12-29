@@ -7,6 +7,7 @@ import type { Application, ApplicationStatus, University } from "@/types/domain"
 import { PageHeading } from "@/components/ui/page-heading";
 import { ProgressBar } from "@/components/ui/progress-bar";
 import { StatusPill } from "@/components/ui/status-pill";
+import { ElasticTabs } from "@/components/ui/premium-interactions";
 
 type ApplicationTrackerProps = {
   applications: ApplicationView[];
@@ -207,19 +208,14 @@ export function ApplicationTracker({ applications }: ApplicationTrackerProps) {
       </section>
 
       <div className="tracker-filter-row">
-        <div className="status-tabs" role="group" aria-label="Filter applications by status">
-          {statusFilters.map((status) => (
-            <button
-              key={status}
-              className={selectedStatus === status ? "status-tab status-tab-active" : "status-tab"}
-              type="button"
-              aria-pressed={selectedStatus === status}
-              onClick={() => setSelectedStatus(status)}
-            >
-              {status}
-            </button>
-          ))}
-        </div>
+        <ElasticTabs
+          className="status-tabs"
+          roleType="group"
+          label="Filter applications by status"
+          selectedId={selectedStatus}
+          onSelect={(value) => setSelectedStatus(value as ApplicationStatus | "All")}
+          items={statusFilters.map((status) => ({ id: status, label: status }))}
+        />
         <span>{filteredApplications.length} shown</span>
       </div>
 

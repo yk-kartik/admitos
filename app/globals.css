@@ -6456,3 +6456,185 @@ html[data-theme="dark"] .profile-experience-grid > div > p {
 .account-navigation-topbar .account-wallet-balance svg { flex: 0 0 auto; }
 .account-navigation-topbar .account-wallet-balance span { font-variant-numeric: tabular-nums; }
 @media (max-width: 520px) { .account-navigation-topbar .account-wallet-balance { gap: 4px; padding: 6px 7px; font-size: 10px; } }
+
+
+/* --------------------------------------------------------------------------
+   AdmitOS shared quality layer
+   Brand surfaces stay within the existing forest / green / mint palette.
+   -------------------------------------------------------------------------- */
+:root {
+  --ui-gray-50: #f7faf8;
+  --ui-gray-100: #eef3ef;
+  --ui-gray-200: #dfe8e1;
+  --ui-gray-400: #87958c;
+  --ui-gray-600: #58685f;
+  --ui-gray-800: #293a31;
+  --focus-ring: #80bd9a;
+  --motion-standard: cubic-bezier(.2, .75, .25, 1);
+  --motion-spring: cubic-bezier(.2, 1.35, .35, 1);
+}
+
+html,
+body {
+  max-width: 100%;
+  overflow-x: clip;
+}
+
+body,
+button,
+input,
+textarea,
+select {
+  font-synthesis: none;
+}
+
+button,
+[role="button"],
+a[class*="button"],
+a[class*="-btn"] {
+  max-width: 100%;
+}
+
+button:not([data-wrap-label]),
+[role="button"]:not([data-wrap-label]),
+a[class*="button"]:not([data-wrap-label]),
+a[class*="-btn"]:not([data-wrap-label]) {
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+button,
+input,
+textarea,
+select,
+a,
+[role="button"],
+[role="tab"],
+[role="menuitem"] {
+  -webkit-tap-highlight-color: transparent;
+}
+
+:where(button, input, textarea, select, a, [role="button"], [role="tab"], [role="menuitem"], [tabindex]):focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 3px;
+}
+
+:where(input, textarea, select) {
+  min-width: 0;
+  max-width: 100%;
+}
+
+:where(code, pre, kbd, samp, .technical-string, [data-technical="true"]) {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+  font-variant-numeric: slashed-zero tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+:where(blockquote, q, .quote-copy) {
+  hanging-punctuation: first;
+}
+
+:where(p, li, dd, dt, label, small) {
+  font-weight: max(400, var(--text-weight, 400));
+}
+
+:where(.landing-btn, .auth-primary-action, .primary-button, .primary-cta) {
+  box-shadow: 0 7px 20px rgb(38 116 86 / 12%);
+  transition:
+    transform 180ms var(--motion-standard),
+    box-shadow 180ms var(--motion-standard),
+    background-color 180ms var(--motion-standard),
+    color 180ms var(--motion-standard);
+}
+
+:where(.landing-btn, .auth-primary-action, .primary-button, .primary-cta):hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 10px 24px rgb(38 116 86 / 18%);
+}
+
+:where(.landing-menu, .dropdown-menu, .popover, .menu-panel, [data-menu-panel]) {
+  transform-origin: top left;
+  isolation: isolate;
+}
+
+:where(.landing-dropdown.open .landing-menu, [data-menu-open="true"] .dropdown-menu, [data-menu-open="true"] .popover) {
+  animation: admitos-menu-enter 170ms var(--motion-standard) both;
+}
+
+@keyframes admitos-menu-enter {
+  from { opacity: 0; transform: translateY(-4px) scale(.975); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* Tab selection uses a shared easing curve so active surfaces feel coherent. */
+:where(.landing-tab, .pathway-tab, .status-tab, .auth-mode-switch button, [role="tab"]) {
+  transition:
+    color 220ms var(--motion-standard),
+    background-color 220ms var(--motion-standard),
+    border-color 220ms var(--motion-standard),
+    box-shadow 220ms var(--motion-standard),
+    transform 220ms var(--motion-spring);
+}
+
+:where(.landing-tab, .pathway-tab, .status-tab, .auth-mode-switch button, [role="tab"]):active {
+  transform: scale(.98);
+}
+
+/* Shared shimmer primitive for loading placeholders. */
+.ui-skeleton,
+[data-skeleton="true"] {
+  position: relative;
+  overflow: hidden;
+  border-radius: 9px;
+  background: linear-gradient(90deg, var(--surface-muted, #edf2ee) 0%, var(--line, #dfe8e1) 48%, var(--surface-muted, #edf2ee) 100%);
+  background-size: 220% 100%;
+  animation: admitos-skeleton-shimmer 1.45s linear infinite;
+}
+
+@keyframes admitos-skeleton-shimmer {
+  from { background-position: 100% 0; }
+  to { background-position: -120% 0; }
+}
+
+/* Reserve stable media geometry and prevent late-loading content from shifting layouts. */
+:where(img, video, iframe) {
+  max-width: 100%;
+}
+
+:where(.media-frame, [data-media-frame]) {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: var(--media-ratio, 16 / 9);
+}
+
+:where(.media-frame, [data-media-frame]) > :where(img, video, iframe) {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Keep cards and columns inside the viewport on narrow screens. */
+:where(.page-content, .app-column, .app-frame, .card, .panel, .surface, .university-card, .directory-toolbar) {
+  min-width: 0;
+}
+
+@media (max-width: 700px) {
+  .page-content {
+    width: 100%;
+    max-width: 100%;
+  }
+  :where(.card, .panel, .surface, .university-card) {
+    overflow-wrap: anywhere;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}

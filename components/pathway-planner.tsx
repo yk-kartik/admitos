@@ -4,6 +4,7 @@ import { ArrowRight, CircleHelp, Compass, Info } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { StudyPathway } from "@/types";
 import { PageHeading } from "@/components/ui/page-heading";
+import { ElasticTabs } from "@/components/ui/premium-interactions";
 
 type PathwayPlannerProps = {
   pathways: StudyPathway[];
@@ -46,22 +47,13 @@ export function PathwayPlanner({ pathways }: PathwayPlannerProps) {
         <span className="pathway-intro-note"><Info size={14} aria-hidden="true" /> Not institution-specific advice</span>
       </div>
 
-      <div className="pathway-selector" role="tablist" aria-label="Study pathway options">
-        {pathways.map((pathway) => (
-          <button
-            key={pathway.id}
-            type="button"
-            role="tab"
-            aria-selected={activePathway.id === pathway.id}
-            aria-controls="pathway-detail"
-            className={activePathway.id === pathway.id ? "pathway-tab pathway-tab-active" : "pathway-tab"}
-            onClick={() => setActivePathwayId(pathway.id)}
-          >
-            <span>{pathway.title}</span>
-            <small>{pathway.duration}</small>
-          </button>
-        ))}
-      </div>
+      <ElasticTabs
+        className="pathway-selector"
+        label="Study pathway options"
+        selectedId={activePathway.id}
+        onSelect={setActivePathwayId}
+        items={pathways.map((pathway) => ({ id: pathway.id, label: pathway.title, detail: pathway.duration }))}
+      />
 
       <section className="pathway-detail section-card" id="pathway-detail" role="tabpanel">
         <div className="pathway-detail-heading">

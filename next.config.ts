@@ -21,7 +21,7 @@ const nextConfig: NextConfig = {
         value: [
           "default-src 'self'",
           "base-uri 'self'",
-          "connect-src 'self' https://generativelanguage.googleapis.com https://challenges.cloudflare.com https://api.cashfree.com https://sandbox.cashfree.com",
+          "connect-src 'self' https://generativelanguage.googleapis.com https://challenges.cloudflare.com https://api.cashfree.com https://sandbox.cashfree.com https://payments.cashfree.com https://payments-test.cashfree.com",
           "font-src 'self' https://fonts.gstatic.com",
           "frame-ancestors 'none'",
           "frame-src https://challenges.cloudflare.com https://sdk.cashfree.com https://api.cashfree.com https://sandbox.cashfree.com https://payments.cashfree.com https://payments-test.cashfree.com",
@@ -29,7 +29,7 @@ const nextConfig: NextConfig = {
           "object-src 'none'",
           `script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com https://sdk.cashfree.com${isDevelopment ? " 'unsafe-eval'" : ""}`,
           "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-          "form-action 'self'",
+          "form-action 'self' https://api.cashfree.com https://sandbox.cashfree.com https://payments.cashfree.com https://payments-test.cashfree.com",
         ].join("; "),
       },
     ];

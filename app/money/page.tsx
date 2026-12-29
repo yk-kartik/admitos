@@ -9,9 +9,10 @@ type CreditEvent={id:string;entryType:"CREDIT"|"DEBIT";amount:number;description
 type CreditData={balance:number;spent:number;history:CreditEvent[];applications?:{submitted:number;freeAllowance:number;freeRemaining:number;purchasedAvailable:number;totalRemaining:number}};
 type PublicPricing={country:{code:string;name:string;currency:string};packages:Array<{id:string;name:string;applications:number;tokens:number;price:number|null}>;fxDate:string|null;fxSource:string};
 type CashfreeMode="sandbox"|"production";
-type CashfreeInstance={checkout:(options:{paymentSessionId:string;redirectTarget:"_top"|"_modal"|"_self"})=>Promise<unknown>};
+type CashfreeInstance={checkout:(options:{paymentSessionId:string;redirectTarget:"_top"|"_modal"|"_self"|"_blank"})=>Promise<unknown>};
 declare global { interface Window { Cashfree?:(options:{mode:CashfreeMode})=>CashfreeInstance } }
 type ResumedCheckout={paymentSessionId:string;mode:CashfreeMode;orderId:string};
+type PreparedCheckout=ResumedCheckout;
 let cashfreeSdkPromise:Promise<void>|null=null;
 const PHONE_CODES=[['India','+91'],['United States','+1'],['Canada','+1'],['United Kingdom','+44'],['Australia','+61'],['New Zealand','+64'],['UAE','+971'],['Saudi Arabia','+966'],['Singapore','+65'],['Malaysia','+60'],['Pakistan','+92'],['Bangladesh','+880'],['Nepal','+977'],['Sri Lanka','+94'],['China','+86'],['Japan','+81'],['South Korea','+82'],['Indonesia','+62'],['Thailand','+66'],['Philippines','+63'],['Vietnam','+84'],['Germany','+49'],['France','+33'],['Italy','+39'],['Spain','+34'],['Netherlands','+31'],['Switzerland','+41'],['Sweden','+46'],['Ireland','+353'],['Portugal','+351'],['South Africa','+27'],['Nigeria','+234'],['Kenya','+254'],['Egypt','+20'],['Brazil','+55'],['Mexico','+52'],['Argentina','+54'],['Russia','+7'],['Qatar','+974'],['Kuwait','+965'],['Oman','+968'],['Bahrain','+973']] as const;
 function getCashfreeCheckoutError(result:unknown):string|null{
@@ -37,12 +38,6 @@ function loadCashfreeSdk():Promise<void>{
  });
  return cashfreeSdkPromise;
 }
-async function openCashfreeCheckout(paymentSessionId:string,mode:CashfreeMode,redirectTarget:"_top"|"_modal"="_top"):Promise<unknown>{
- await loadCashfreeSdk();
- const cashfree=window.Cashfree?.({mode});
- if(!cashfree)throw new Error("Cashfree Checkout did not initialize.");
- return cashfree.checkout({paymentSessionId,redirectTarget});
-}
 const field={width:"100%",padding:"11px 12px",border:"1px solid var(--border, #d8e1da)",borderRadius:9,background:"var(--surface, transparent)",color:"inherit",font:"inherit"} as const;
 const panel={border:"1px solid var(--border, #dce5de)",borderRadius:14,padding:18,background:"var(--card, transparent)"} as const;
 function money(value:string|number,currency:string){const n=Number(value)/100;try{return new Intl.NumberFormat(undefined,{style:"currency",currency}).format(n)}catch{return n.toFixed(2)+" "+currency}}
@@ -50,10 +45,21 @@ export default function MoneyPage(){
  const checkoutLock=useRef(false);
  const cashfreeInstances=useRef<Partial<Record<CashfreeMode,CashfreeInstance>>>({});
  const[resumeSessions,setResumeSessions]=useState<Record<string,ResumedCheckout>>({});
- // Warm the Cashfree SDK before the user presses Continue payment. Loading a
- // third-party checkout script only after the click can lose the browser's
- // transient user activation and prevent the redirect from opening.
- useEffect(()=>{void loadCashfreeSdk().then(()=>{if(window.Cashfree){cashfreeInstances.current.production=window.Cashfree({mode:"production"});cashfreeInstances.current.sandbox=window.Cashfree({mode:"sandbox"});}}).catch(()=>{});},[]);
+ const[preparedCheckouts,setPreparedCheckouts]=useState<Record<string,PreparedCheckout>>({});
+ const[cashfreeReady,setCashfreeReady]=useState(false),[cashfreeSdkError,setCashfreeSdkError]=useState("");
+ // Load and initialize both environments before any checkout button is pressed.
+ // New orders are prepared in a first click; the next click calls the SDK
+ // synchronously, preserving the browser's transient user activation.
+ useEffect(()=>{
+  let cancelled=false;
+  void loadCashfreeSdk().then(()=>{
+   if(!window.Cashfree)throw new Error("Cashfree Checkout did not initialize.");
+   const production=window.Cashfree({mode:"production"});
+   const sandbox=window.Cashfree({mode:"sandbox"});
+   if(!cancelled){cashfreeInstances.current={production,sandbox};setCashfreeReady(true);setCashfreeSdkError("");}
+  }).catch(error=>{if(!cancelled){setCashfreeReady(false);setCashfreeSdkError(error instanceof Error?error.message:"Cashfree Checkout could not load.");}});
+  return()=>{cancelled=true;};
+ },[]);
  const[data,setData]=useState<Data|null>(null),[loading,setLoading]=useState(true),[error,setError]=useState(""),[notice,setNotice]=useState(""),[busy,setBusy]=useState(false),[busyAction,setBusyAction]=useState(''),[credits,setCredits]=useState<CreditData|null>(null),[pricing,setPricing]=useState<PublicPricing|null>(null);
  const[university,setUniversity]=useState(""),[amount,setAmount]=useState(""),[currency,setCurrency]=useState("INR"),[portal,setPortal]=useState(""),[reference,setReference]=useState(""),[applicationId,setApplicationId]=useState("");
  const[topUpAmount,setTopUpAmount]=useState("100"),[phone,setPhone]=useState(""),[supportAmount,setSupportAmount]=useState("50"),[supportPhone,setSupportPhone]=useState(""),[packagePhone,setPackagePhone]=useState(""),[packageCountryCode,setPackageCountryCode]=useState("+91");
@@ -80,57 +86,110 @@ export default function MoneyPage(){
   return()=>{cancelled=true;};
  },[data?.transactions,load]);
  useEffect(()=>{const orderId=new URLSearchParams(window.location.search).get("cashfree_order_id");if(!orderId)return;setNotice("Checking your payment with Cashfree…");fetch("/api/payments/cashfree/verify?order_id="+encodeURIComponent(orderId),{credentials:"same-origin",cache:"no-store"}).then(async r=>{const b=await r.json();if(!r.ok)throw new Error(b.error?.message||"Payment verification is temporarily unavailable.");setNotice(b.data?.message||"Payment status checked.")}).catch(e=>setError(e instanceof Error?e.message:"Payment verification failed.")).finally(()=>{window.history.replaceState({},"","/money");void load()})},[load]);
- async function addMoney(e:FormEvent<HTMLFormElement>){e.preventDefault();if(checkoutLock.current)return;checkoutLock.current=true;setBusyAction("topup");setError("");setNotice("");try{const r=await fetch("/api/payments/cashfree/create-order",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({amount:Number(topUpAmount),phone})});const b=await r.json();if(!r.ok||!b.data?.paymentSessionId)throw new Error(b.error?.message||"Could not start checkout.");await openCashfreeCheckout(b.data.paymentSessionId,b.data.mode as CashfreeMode)}catch(e){setError(e instanceof Error?e.message:"Could not start Cashfree Checkout.")}finally{checkoutLock.current=false;setBusyAction('')}}
-  async function purchasePackage(packageId:string){
-   if(checkoutLock.current)return;checkoutLock.current=true;setBusyAction("package:"+packageId);setError("");setNotice("");
-   try{
-     const r=await fetch("/api/payments/cashfree/package",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({packageId,phone:packageCountryCode+packagePhone})});
-     const b=await r.json();if(!r.ok||!b.data?.paymentSessionId)throw new Error(b.error?.message||"Could not start package checkout.");
-     setNotice("Checkout total: "+new Intl.NumberFormat(undefined,{style:"currency",currency:"INR"}).format(b.data.inrAmount)+" INR. Local reference price: "+new Intl.NumberFormat(undefined,{style:"currency",currency:b.data.localCurrency}).format(b.data.localAmount)+".");
-     await openCashfreeCheckout(b.data.paymentSessionId,b.data.mode as CashfreeMode);
-   }catch(e){setError(e instanceof Error?e.message:"Could not start package checkout.")}finally{checkoutLock.current=false;setBusyAction('')}
+ async function retryCashfreeSdk(){
+  setCashfreeSdkError("");
+  try{
+   await loadCashfreeSdk();
+   if(!window.Cashfree)throw new Error("Cashfree Checkout did not initialize.");
+   cashfreeInstances.current={production:window.Cashfree({mode:"production"}),sandbox:window.Cashfree({mode:"sandbox"})};
+   setCashfreeReady(true);
+  }catch(error){setCashfreeReady(false);setCashfreeSdkError(error instanceof Error?error.message:"Cashfree Checkout could not load.");}
+ }
+ async function verifyCashfreeOrder(orderId:string){
+  const response=await fetch("/api/payments/cashfree/verify?order_id="+encodeURIComponent(orderId),{credentials:"same-origin",cache:"no-store"});
+  const payload=await response.json();
+  if(!response.ok||!payload.data)throw new Error(payload.error?.message||"Could not verify the Cashfree order.");
+  if(payload.data.status==="CONFIRMED"){
+   setNotice(payload.data.message||"Payment confirmed.");
+   setPreparedCheckouts(current=>Object.fromEntries(Object.entries(current).filter(([,value])=>value.orderId!==orderId)));
+   await load({silent:true});
+   fetch("/api/workspace/credits",{credentials:"same-origin",cache:"no-store"}).then(r=>r.json()).then(value=>{if(value.data)setCredits(value.data)}).catch(()=>{});
+  }else{
+   setNotice(payload.data.message||"Cashfree has not confirmed this payment yet. No wallet credit or package benefit was added.");
+  }
+ }
+ function launchPreparedCheckout(key:string,session:PreparedCheckout){
+  if(checkoutLock.current)return;
+  const cashfree=cashfreeInstances.current[session.mode];
+  if(!cashfree){setError("Cashfree Checkout is not ready. Retry loading it, then continue.");return;}
+  checkoutLock.current=true;setBusyAction(key);setError("");setNotice("Opening secure Cashfree checkout in a new tab…");
+  try{
+   // No fetch, await, or SDK initialization occurs between this click and checkout().
+   const checkoutPromise=cashfree.checkout({paymentSessionId:session.paymentSessionId,redirectTarget:"_blank"});
+   void Promise.resolve(checkoutPromise).then(async result=>{
+    const checkoutError=getCashfreeCheckoutError(result);
+    if(checkoutError){
+     try{await verifyCashfreeOrder(session.orderId);}catch{setError("Cashfree could not open checkout: "+checkoutError+". If your bank shows a debit, do not pay again; contact support@admitos.in.");}
+     return;
+    }
+    if(result&&typeof result==="object"&&"redirect" in result&&(result as {redirect?:unknown}).redirect){
+     setNotice("Cashfree is handing off the payment flow. Complete payment in the Cashfree page; when it returns to AdmitOS, we will verify the order automatically.");
+     return;
+    }
+    if(result&&typeof result==="object"&&"paymentDetails" in result){
+     await verifyCashfreeOrder(session.orderId);
+     return;
+    }
+    setNotice("Cashfree checkout has been opened in a new tab. Complete payment there. AdmitOS will verify it when Cashfree returns.");
+   }).catch(error=>setError(error instanceof Error?error.message:"Could not open Cashfree checkout. Your payment has not been marked successful."))
+    .finally(()=>{checkoutLock.current=false;setBusyAction("");});
+  }catch(error){
+   checkoutLock.current=false;setBusyAction("");
+   setError(error instanceof Error?error.message:"Could not open Cashfree checkout.");
+  }
+ }
+ async function addMoney(e:FormEvent<HTMLFormElement>){
+  e.preventDefault();
+  const prepared=preparedCheckouts.topup;
+  if(prepared){launchPreparedCheckout("topup",prepared);return;}
+  if(checkoutLock.current)return;
+  checkoutLock.current=true;setBusyAction("topup-prepare");setError("");setNotice("");
+  try{
+   const response=await fetch("/api/payments/cashfree/create-order",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({amount:Number(topUpAmount),phone})});
+   const payload=await response.json();
+   if(!response.ok||!payload.data?.paymentSessionId)throw new Error(payload.error?.message||"Could not prepare checkout.");
+   const session={paymentSessionId:payload.data.paymentSessionId,mode:payload.data.mode as CashfreeMode,orderId:payload.data.orderId};
+   setPreparedCheckouts(current=>({...current,topup:session}));
+   setNotice("Your ₹"+Number(topUpAmount).toFixed(2)+" payment is prepared. Tap Pay now to open Cashfree securely.");
+  }catch(error){setError(error instanceof Error?error.message:"Could not prepare Cashfree checkout.");}
+  finally{checkoutLock.current=false;setBusyAction("");}
+ }
+ async function purchasePackage(packageId:string){
+  const key="package:"+packageId;
+  const prepared=preparedCheckouts[key];
+  if(prepared){launchPreparedCheckout(key,prepared);return;}
+  if(checkoutLock.current)return;
+  checkoutLock.current=true;setBusyAction("package-prepare:"+packageId);setError("");setNotice("");
+  try{
+   const response=await fetch("/api/payments/cashfree/package",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({packageId,phone:packageCountryCode+packagePhone})});
+   const payload=await response.json();
+   if(!response.ok||!payload.data?.paymentSessionId)throw new Error(payload.error?.message||"Could not prepare package checkout.");
+   const session={paymentSessionId:payload.data.paymentSessionId,mode:payload.data.mode as CashfreeMode,orderId:payload.data.orderId};
+   setPreparedCheckouts(current=>({...current,[key]:session}));
+   setNotice("Package checkout prepared. Total: "+new Intl.NumberFormat(undefined,{style:"currency",currency:"INR"}).format(payload.data.inrAmount)+" INR; local reference: "+new Intl.NumberFormat(undefined,{style:"currency",currency:payload.data.localCurrency}).format(payload.data.localAmount)+". Tap Pay package to continue.");
+  }catch(error){setError(error instanceof Error?error.message:"Could not prepare package checkout.");}
+  finally{checkoutLock.current=false;setBusyAction("");}
  }
  function resumePayment(tx:Tx){
-   if(checkoutLock.current)return;
-   const session=resumeSessions[tx.id];
-   if(!session){setNotice("Payment session is still being prepared. Please wait a moment and try again.");return;}
-   const cashfree=cashfreeInstances.current[session.mode];
-   if(!cashfree){setError("Cashfree Checkout is still loading. Please wait a moment and try again.");return;}
-   checkoutLock.current=true;setBusyAction("resume:"+tx.id);setError("");setNotice("Opening the existing Cashfree order in this tab. No new payment order is being created.");
-   // This SDK call is deliberately the first asynchronous operation after the
-   // click: session lookup and SDK initialization were completed beforehand.
-   void cashfree.checkout({paymentSessionId:session.paymentSessionId,redirectTarget:"_self"})
-    .then(async checkoutResult=>{
-     const checkoutError=getCashfreeCheckoutError(checkoutResult);
-     if(checkoutError)throw new Error("Cashfree checkout could not open: "+checkoutError);
-     if(checkoutResult&&typeof checkoutResult==="object"&&"redirect" in checkoutResult&&(checkoutResult as {redirect?:unknown}).redirect){
-      setNotice("Cashfree could not open its payment page inside this browser. Open admitos.in directly in Chrome or another full browser, then tap Continue payment again. Your existing order is still pending; no duplicate order or credit was created.");
-      return;
-     }
-     const verify=await fetch("/api/payments/cashfree/verify?order_id="+encodeURIComponent(session.orderId),{credentials:"same-origin",cache:"no-store"});
-     const verified=await verify.json();
-     if(!verify.ok||!verified.data)throw new Error(verified.error?.message||"Could not verify the existing Cashfree order.");
-     if(verified.data.status==="CONFIRMED"){
-      setNotice(verified.data.message||"Payment confirmed.");
-      setResumeSessions(current=>{const next={...current};delete next[tx.id];return next;});
-      await load({silent:true});
-      fetch("/api/workspace/credits",{credentials:"same-origin",cache:"no-store"}).then(r=>r.json()).then(payload=>{if(payload.data)setCredits(payload.data)}).catch(()=>{});
-     }else{
-      setNotice("Cashfree checkout closed. "+(verified.data.message||"Your existing order is still pending.")+" You can continue the same payment again.");
-      await load({silent:true});
-     }
-    })
-    .catch(error=>setError(error instanceof Error?error.message:"Could not resume this payment."))
-    .finally(()=>{checkoutLock.current=false;setBusyAction("");});
+  const session=resumeSessions[tx.id];
+  if(!session){setNotice("Payment session is still being prepared. Please wait a moment and refresh.");return;}
+  launchPreparedCheckout("resume:"+tx.id,session);
  }
  async function supportAdmitOS(e:FormEvent<HTMLFormElement>){
-    e.preventDefault();if(checkoutLock.current)return;checkoutLock.current=true;setBusyAction("support");setError("");setNotice("");
-    try{
-      const r=await fetch("/api/payments/cashfree/support",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({amount:Number(supportAmount),phone:supportPhone})});
-      const b=await r.json();if(!r.ok||!b.data?.paymentSessionId)throw new Error(b.error?.message||"Support checkout is unavailable.");
-      await openCashfreeCheckout(b.data.paymentSessionId,b.data.mode as CashfreeMode);
-    }catch(e){setError(e instanceof Error?e.message:"Could not start support checkout.")}finally{checkoutLock.current=false;setBusyAction("")}
-  }
+  e.preventDefault();
+  const prepared=preparedCheckouts.support;
+  if(prepared){launchPreparedCheckout("support",prepared);return;}
+  if(checkoutLock.current)return;
+  checkoutLock.current=true;setBusyAction("support-prepare");setError("");setNotice("");
+  try{
+   const response=await fetch("/api/payments/cashfree/support",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({amount:Number(supportAmount),phone:supportPhone})});
+   const payload=await response.json();
+   if(!response.ok||!payload.data?.paymentSessionId)throw new Error(payload.error?.message||"Support checkout is unavailable.");
+   setPreparedCheckouts(current=>({...current,support:{paymentSessionId:payload.data.paymentSessionId,mode:payload.data.mode as CashfreeMode,orderId:payload.data.orderId}}));
+   setNotice("Support payment prepared. Tap Support AdmitOS again to open Cashfree securely.");
+  }catch(error){setError(error instanceof Error?error.message:"Could not prepare support checkout.");}
+  finally{checkoutLock.current=false;setBusyAction("");}
+ }
  async function submit(e:FormEvent<HTMLFormElement>){e.preventDefault();setBusy(true);setError("");setNotice("");try{const r=await fetch("/api/money",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({university,amount:Number(amount),currency,destinationUrl:portal,reference,applicationId:applicationId||null})});const b=await r.json();if(!r.ok)throw new Error(b.error?.message||"Could not save record.");setNotice(b.data.message);setUniversity("");setAmount("");setPortal("");setReference("");setApplicationId("");await load()}catch(e){setError(e instanceof Error?e.message:"Could not save record.")}finally{setBusy(false)}}
  const balance=data?.balances.find(x=>x.currency==="INR")?.balance_minor??"0";
  return <main style={{maxWidth:1000,margin:"0 auto",padding:"clamp(20px,4vw,42px)",display:"grid",gap:20}}>
@@ -138,14 +197,14 @@ export default function MoneyPage(){
  <section id="support-admitos" style={{...panel,display:"grid",gap:10}}>
   <div><h2 style={{fontSize:18,margin:0}}>Support AdmitOS</h2><p style={{fontSize:13,opacity:.7,margin:"5px 0 0"}}>Help us keep building student tools. Support payments go to the AdmitOS merchant account and do not become wallet credits.</p></div>
   {data?.capabilities?.supportPayments?<form onSubmit={supportAdmitOS} style={{display:"flex",gap:9,flexWrap:"wrap",alignItems:"end"}}>
-    <label style={{fontSize:12}}>Support amount (INR)<input required type="number" min="1" max="100000" step="0.01" value={supportAmount} onChange={e=>setSupportAmount(e.target.value)} style={field}/></label>
-    <label style={{fontSize:12}}>Mobile number<input required type="tel" inputMode="numeric" maxLength={10} value={supportPhone} onChange={e=>setSupportPhone(e.target.value.replace(/\D/g,"").slice(0,10))} style={field} placeholder="10-digit number"/></label>
-    <button disabled={Boolean(busyAction)||busy} type="submit" style={{padding:"10px 14px",border:0,borderRadius:9,background:"#276b4a",color:"#fff",fontWeight:700}}>{busyAction==="support"?"Opening checkout…":"Support AdmitOS"}</button>
+    <label style={{fontSize:12}}>Support amount (INR)<input required type="number" min="1" max="100000" step="0.01" value={supportAmount} onChange={e=>{setSupportAmount(e.target.value);setPreparedCheckouts(current=>{const next={...current};delete next.support;return next;})}} style={field}/></label>
+    <label style={{fontSize:12}}>Mobile number<input required type="tel" inputMode="numeric" maxLength={10} value={supportPhone} onChange={e=>{setSupportPhone(e.target.value.replace(/\D/g,"").slice(0,10));setPreparedCheckouts(current=>{const next={...current};delete next.support;return next;})}} style={field} placeholder="10-digit number"/></label>
+    <button disabled={Boolean(busyAction)||busy} type="submit" style={{padding:"10px 14px",border:0,borderRadius:9,background:"#276b4a",color:"#fff",fontWeight:700}}>{busyAction==="support-prepare"?"Preparing…":busyAction==="support"?"Opening…":preparedCheckouts.support?"Continue to Cashfree":"Prepare support payment"}</button>
   </form>:<p style={{fontSize:12,opacity:.7,margin:0}}>Online support checkout will appear here after Cashfree approves the voluntary-support use case. You can contact support@admitos.in meanwhile.</p>}
  </section>
- <section id="add-money" style={{...panel,display:"flex",justifyContent:"space-between",alignItems:"center",gap:18,flexWrap:"wrap"}}><div><div style={{display:"flex",gap:8,alignItems:"center",opacity:.7,fontSize:13}}><Wallet size={17}/> AdmitOS wallet balance</div><div style={{fontSize:36,fontWeight:750,marginTop:7}}>{data?money(balance,"INR"):"Unavailable"}</div><small style={{opacity:.6}}>For use inside AdmitOS only</small></div><div style={{display:"flex",gap:8,flexWrap:"wrap"}}>{data?.capabilities?.walletTopUp?<form onSubmit={addMoney} style={{display:"flex",gap:8,flexWrap:"wrap",alignItems:"end"}}><label style={{fontSize:12}}>Amount (INR)<input required type="number" min="1" max="100000" step="0.01" value={topUpAmount} onChange={e=>setTopUpAmount(e.target.value)} style={field}/></label><label style={{fontSize:12}}>Mobile number<input required type="tel" inputMode="numeric" maxLength={10} value={phone} onChange={e=>setPhone(e.target.value.replace(/\D/g,"").slice(0,10))} style={field} placeholder="10-digit number"/></label><button disabled={Boolean(busyAction)||busy} type="submit" style={{padding:"10px 13px",border:0,borderRadius:9,background:"#276b4a",color:"#fff"}}>{busyAction==="topup"?"Opening checkout…":"Add money"}</button></form>:<button disabled style={{padding:"10px 13px",border:0,borderRadius:9,background:"#276b4a",color:"#fff",opacity:.55}} title="Cashfree top-ups are currently disabled">Add money unavailable</button>}<button disabled style={{padding:"10px 13px",borderRadius:9,border:"1px solid var(--border, #ddd)",background:"transparent",color:"inherit",opacity:.55}} title="Withdrawals require approved payout onboarding"><Wallet size={14} style={{display:"inline",verticalAlign:"middle"}}/> Withdraw money</button><a href="/contact" style={{padding:"10px 13px",borderRadius:9,border:"1px solid var(--border, #ddd)",background:"transparent",color:"inherit",textDecoration:"none",fontSize:13}}><HeartHandshake size={14} style={{display:"inline",verticalAlign:"middle"}}/> Contact AdmitOS</a></div></section>
+ <section id="add-money" style={{...panel,display:"flex",justifyContent:"space-between",alignItems:"center",gap:18,flexWrap:"wrap"}}><div><div style={{display:"flex",gap:8,alignItems:"center",opacity:.7,fontSize:13}}><Wallet size={17}/> AdmitOS wallet balance</div><div style={{fontSize:36,fontWeight:750,marginTop:7}}>{data?money(balance,"INR"):"Unavailable"}</div><small style={{opacity:.6}}>For use inside AdmitOS only</small></div><div style={{display:"flex",gap:8,flexWrap:"wrap"}}>{data?.capabilities?.walletTopUp?<form onSubmit={addMoney} style={{display:"flex",gap:8,flexWrap:"wrap",alignItems:"end"}}><label style={{fontSize:12}}>Amount (INR)<input required type="number" min="1" max="100000" step="0.01" value={topUpAmount} onChange={e=>{setTopUpAmount(e.target.value);setPreparedCheckouts(current=>{const next={...current};delete next.topup;return next;})}} style={field}/></label><label style={{fontSize:12}}>Mobile number<input required type="tel" inputMode="numeric" maxLength={10} value={phone} onChange={e=>{setPhone(e.target.value.replace(/\D/g,"").slice(0,10));setPreparedCheckouts(current=>{const next={...current};delete next.topup;return next;})}} style={field} placeholder="10-digit number"/></label><button disabled={Boolean(busyAction)||busy} type="submit" style={{padding:"10px 13px",border:0,borderRadius:9,background:"#276b4a",color:"#fff"}}>{busyAction==="topup-prepare"?"Preparing…":busyAction==="topup"?"Opening…":preparedCheckouts.topup?"Pay now":"Prepare payment"}</button></form>:<button disabled style={{padding:"10px 13px",border:0,borderRadius:9,background:"#276b4a",color:"#fff",opacity:.55}} title="Cashfree top-ups are currently disabled">Add money unavailable</button>}<button disabled style={{padding:"10px 13px",borderRadius:9,border:"1px solid var(--border, #ddd)",background:"transparent",color:"inherit",opacity:.55}} title="Withdrawals require approved payout onboarding"><Wallet size={14} style={{display:"inline",verticalAlign:"middle"}}/> Withdraw money</button><a href="/contact" style={{padding:"10px 13px",borderRadius:9,border:"1px solid var(--border, #ddd)",background:"transparent",color:"inherit",textDecoration:"none",fontSize:13}}><HeartHandshake size={14} style={{display:"inline",verticalAlign:"middle"}}/> Contact AdmitOS</a></div></section>
  <section id="withdraw" style={{...panel,display:"grid",gap:6}}><h2 style={{fontSize:17,margin:0}}>Withdraw money</h2><p style={{fontSize:13,opacity:.7,margin:0}}>Withdrawals are not enabled yet. Your current wallet balance remains available to view; no withdrawal request can be submitted.</p></section>
- <section id="purchase-tokens" style={{...panel,display:"grid",gap:12}}><div><h2 style={{fontSize:17,margin:0}}>Application packages & Workspace tokens</h2><p style={{fontSize:13,opacity:.7,margin:"4px 0 0"}}>Prices are displayed in your detected local currency ({pricing?.country.currency??"local currency"}). At checkout, the local price is converted to INR using the latest available Frankfurter rate and Cashfree charges the INR equivalent.</p></div>{pricing?.packages?.length?<div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(190px,1fr))",gap:10}}>{pricing.packages.map(item=><article key={item.id} style={{border:"1px solid var(--border, #dce5de)",borderRadius:11,padding:13,display:"grid",gap:7}}><strong>{item.name}</strong><div style={{fontSize:23,fontWeight:750}}>{item.price===null?"Price unavailable":new Intl.NumberFormat(undefined,{style:"currency",currency:pricing?.country.currency??"INR"}).format(item.price)}</div><div style={{fontSize:13,opacity:.75}}>{item.applications} application submissions</div><div style={{fontSize:13,opacity:.75}}>{item.tokens.toLocaleString()} Workspace tokens</div><small style={{opacity:.65}}>Local price · {pricing?.country.name??"your country"}</small><button type="button" disabled={Boolean(busyAction)||busy||item.price===null||!data?.capabilities?.packageCheckout||!/^\+[0-9]{8,15}$/.test(packageCountryCode+packagePhone)} onClick={()=>void purchasePackage(item.id)} style={{padding:"10px 12px",border:0,borderRadius:9,background:"#276b4a",color:"#fff",fontWeight:700,opacity:Boolean(busyAction)||busy||!data?.capabilities?.packageCheckout?0.65:1}}>{busyAction==="package:"+item.id?"Opening checkout…":"Buy package"}</button></article>)}</div>:<p style={{fontSize:13,opacity:.65}}>Loading current package prices…</p>}{data?.capabilities?.packageCheckout?<div style={{fontSize:12,maxWidth:420,display:"grid",gap:5}}>Mobile number for Cashfree checkout<div style={{display:"grid",gridTemplateColumns:"minmax(110px,0.7fr) minmax(160px,1.3fr)",gap:8}}><label style={{fontSize:12}}>Country code<input list="admitos-phone-codes" value={packageCountryCode} onChange={e=>setPackageCountryCode(e.target.value.startsWith("+")?e.target.value.replace(/[^+0-9]/g,"").slice(0,5):"+"+e.target.value.replace(/\D/g,"").slice(0,4))} style={field} placeholder="+91"/><datalist id="admitos-phone-codes">{PHONE_CODES.map(([country,code])=><option key={country} value={code} label={country}/>)}</datalist></label><label style={{fontSize:12}}>Mobile number<input required type="tel" inputMode="numeric" value={packagePhone} onChange={e=>setPackagePhone(e.target.value.replace(/\D/g,"").slice(0,15))} style={field} placeholder="Mobile number"/></label></div></div>:<small style={{opacity:.7}}>Package checkout will be available when Cashfree payments are enabled for this merchant account.</small>}<small style={{opacity:.7}}>On successful payment, application allowances and Workspace tokens are credited automatically. Your free account allowance is 5 submitted applications. AI Advisor questions remain free.</small></section>
+ <section id="purchase-tokens" style={{...panel,display:"grid",gap:12}}><div><h2 style={{fontSize:17,margin:0}}>Application packages & Workspace tokens</h2><p style={{fontSize:13,opacity:.7,margin:"4px 0 0"}}>Prices are displayed in your detected local currency ({pricing?.country.currency??"local currency"}). At checkout, the local price is converted to INR using the latest available Frankfurter rate and Cashfree charges the INR equivalent.</p></div>{pricing?.packages?.length?<div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(190px,1fr))",gap:10}}>{pricing.packages.map(item=><article key={item.id} style={{border:"1px solid var(--border, #dce5de)",borderRadius:11,padding:13,display:"grid",gap:7}}><strong>{item.name}</strong><div style={{fontSize:23,fontWeight:750}}>{item.price===null?"Price unavailable":new Intl.NumberFormat(undefined,{style:"currency",currency:pricing?.country.currency??"INR"}).format(item.price)}</div><div style={{fontSize:13,opacity:.75}}>{item.applications} application submissions</div><div style={{fontSize:13,opacity:.75}}>{item.tokens.toLocaleString()} Workspace tokens</div><small style={{opacity:.65}}>Local price · {pricing?.country.name??"your country"}</small><button type="button" disabled={Boolean(busyAction)||busy||item.price===null||!data?.capabilities?.packageCheckout||!/^\+[0-9]{8,15}$/.test(packageCountryCode+packagePhone)} onClick={()=>void purchasePackage(item.id)} style={{padding:"10px 12px",border:0,borderRadius:9,background:"#276b4a",color:"#fff",fontWeight:700,opacity:Boolean(busyAction)||busy||!data?.capabilities?.packageCheckout?0.65:1}}>{busyAction==="package-prepare:"+item.id?"Preparing…":busyAction==="package:"+item.id?"Opening…":preparedCheckouts["package:"+item.id]?"Pay package":"Prepare payment"}</button></article>)}</div>:<p style={{fontSize:13,opacity:.65}}>Loading current package prices…</p>}{data?.capabilities?.packageCheckout?<div style={{fontSize:12,maxWidth:420,display:"grid",gap:5}}>Mobile number for Cashfree checkout<div style={{display:"grid",gridTemplateColumns:"minmax(110px,0.7fr) minmax(160px,1.3fr)",gap:8}}><label style={{fontSize:12}}>Country code<input list="admitos-phone-codes" value={packageCountryCode} onChange={e=>{setPackageCountryCode(e.target.value.startsWith("+")?e.target.value.replace(/[^+0-9]/g,"").slice(0,5):"+"+e.target.value.replace(/\D/g,"").slice(0,4));setPreparedCheckouts({});}} style={field} placeholder="+91"/><datalist id="admitos-phone-codes">{PHONE_CODES.map(([country,code])=><option key={country} value={code} label={country}/>)}</datalist></label><label style={{fontSize:12}}>Mobile number<input required type="tel" inputMode="numeric" value={packagePhone} onChange={e=>{setPackagePhone(e.target.value.replace(/\D/g,"").slice(0,15));setPreparedCheckouts({});}} style={field} placeholder="Mobile number"/></label></div></div>:<small style={{opacity:.7}}>Package checkout will be available when Cashfree payments are enabled for this merchant account.</small>}<small style={{opacity:.7}}>On successful payment, application allowances and Workspace tokens are credited automatically. Your free account allowance is 5 submitted applications. AI Advisor questions remain free.</small></section>
  <section style={{...panel,display:"grid",gap:12}}><div><h2 style={{fontSize:19,margin:0}}>University payment record</h2><p style={{fontSize:13,opacity:.7}}>Pay on the university's official portal, then record the payment here. AdmitOS does not collect or verify the fee in this setup.</p></div>
  <form onSubmit={submit} style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(210px,1fr))",gap:12}}>
  <label style={{fontSize:12}}>University name<input required maxLength={180} value={university} onChange={e=>setUniversity(e.target.value)} style={field} placeholder="University name"/></label>
@@ -155,10 +214,10 @@ export default function MoneyPage(){
  <label style={{fontSize:12,gridColumn:"1 / -1"}}>Official university payment portal (HTTPS)<input required type="url" value={portal} onChange={e=>setPortal(e.target.value)} style={field} placeholder="https://university.edu/payment"/></label>
  <label style={{fontSize:12,gridColumn:"1 / -1"}}>Payment reference (optional)<input value={reference} onChange={e=>setReference(e.target.value)} style={field}/></label>
  <div style={{gridColumn:"1 / -1",display:"flex",gap:12,alignItems:"center",flexWrap:"wrap"}}><button disabled={busy} type="submit" style={{padding:"11px 16px",border:0,borderRadius:9,background:"#276b4a",color:"#fff",fontWeight:700}}>{busy?"Saving…":"Save payment record"}</button><small style={{opacity:.65}}>Marked as reported, not university-confirmed.</small></div></form></section>
- {notice?<p role="status">{notice}</p>:null}{error?<p role="alert">{error}</p>:null}
+ {cashfreeSdkError?<p role="alert" style={{fontSize:13}}>{cashfreeSdkError} <button type="button" onClick={()=>void retryCashfreeSdk()} style={{textDecoration:"underline",background:"transparent",border:0,color:"inherit"}}>Retry checkout setup</button></p>:null}{notice?<p role="status">{notice}</p>:null}{error?<p role="alert">{error}</p>:null}
  <section style={{...panel,display:"grid",gap:12}}><div><h2 style={{fontSize:19,margin:0}}>Workspace credit usage history</h2><small style={{opacity:.65}}>Credits earned and spent on email reads, mailbox connections and email sends. AI Advisor questions are free.</small></div><div style={{display:"flex",gap:18,flexWrap:"wrap",fontSize:13}}><strong>Available: {(credits?.balance??0).toLocaleString()}</strong><strong>Used: {(credits?.spent??0).toLocaleString()}</strong></div>{credits?.applications?<div style={{display:"flex",gap:18,flexWrap:"wrap",fontSize:13,borderTop:"1px solid var(--border, #ddd)",paddingTop:10}}><strong>Applications submitted: {credits.applications.submitted}</strong><strong>Free submissions remaining: {credits.applications.freeRemaining}</strong><strong>Purchased submissions remaining: {credits.applications.purchasedAvailable}</strong></div>:null}{credits?.history?.length?credits.history.map(event=><article key={event.id} style={{display:"flex",justifyContent:"space-between",gap:12,flexWrap:"wrap",borderTop:"1px solid var(--border, #ddd)",paddingTop:10}}><div><strong style={{fontSize:13}}>{event.description}</strong><div style={{fontSize:11,opacity:.65}}>{new Date(event.createdAt).toLocaleString()}</div></div><strong>{event.entryType==="CREDIT"?"+":"−"}{event.amount.toLocaleString()} credits</strong></article>):<p style={{fontSize:13,opacity:.65}}>No Workspace credit activity yet.</p>}</section>
  <section style={{...panel,display:"grid",gap:12}}><div style={{display:"flex",justifyContent:"space-between",alignItems:"center"}}><div><h2 style={{fontSize:19,margin:0}}>Transaction history</h2><small style={{opacity:.65}}>Wallet activity and university payments</small></div><button type="button" onClick={()=>void load()} disabled={loading} aria-label="Refresh history" style={{padding:9,borderRadius:8,border:"1px solid var(--border, #ddd)",background:"transparent",color:"inherit"}}><RefreshCw size={15}/></button></div>
- {loading?<p><LoaderCircle size={15}/> Loading wallet activity…</p>:error&&!data?<p role="alert" style={{fontSize:13,opacity:.8}}>Wallet history is unavailable: {error}</p>:!data?.transactions.length?<p style={{opacity:.65,fontSize:13}}>No transactions yet.</p>:data.transactions.map(tx=><article key={tx.id} style={{display:"flex",justifyContent:"space-between",gap:12,flexWrap:"wrap",borderTop:"1px solid var(--border, #ddd)",paddingTop:12}}><div><strong style={{fontSize:13}}>{tx.title}</strong><div style={{fontSize:11,opacity:.65}}>{tx.kind.replaceAll("_"," ")} · {new Date(tx.created_at).toLocaleString()}</div><small style={{opacity:.7}}>{tx.status==="REPORTED"?"Reported by you · Awaiting external confirmation":tx.status==="PENDING"?"Pending · payment not yet confirmed":tx.status}</small>{tx.destination_url?<div><a href={tx.destination_url} target="_blank" rel="noopener noreferrer" style={{fontSize:11}}>Open portal <ExternalLink size={11} style={{display:"inline"}}/></a></div>:null}{tx.status==="PENDING"&&(tx.kind==="TOP_UP"||tx.kind==="TOKEN_PURCHASE")?<div><button type="button" disabled={Boolean(busyAction)||busy||!resumeSessions[tx.id]} onClick={()=>resumePayment(tx)} style={{marginTop:8,padding:"7px 10px",border:0,borderRadius:8,background:"#276b4a",color:"#fff",fontSize:12,fontWeight:650,opacity:Boolean(busyAction)||busy||!resumeSessions[tx.id]?0.65:1}}>{busyAction==="resume:"+tx.id?"Opening checkout…":resumeSessions[tx.id]?"Continue payment":"Preparing payment…"}</button></div>:null}</div><strong>{money(tx.amount_minor,tx.currency)}</strong></article>)}</section>
+ {loading?<p><LoaderCircle size={15}/> Loading wallet activity…</p>:error&&!data?<p role="alert" style={{fontSize:13,opacity:.8}}>Wallet history is unavailable: {error}</p>:!data?.transactions.length?<p style={{opacity:.65,fontSize:13}}>No transactions yet.</p>:data.transactions.map(tx=><article key={tx.id} style={{display:"flex",justifyContent:"space-between",gap:12,flexWrap:"wrap",borderTop:"1px solid var(--border, #ddd)",paddingTop:12}}><div><strong style={{fontSize:13}}>{tx.title}</strong><div style={{fontSize:11,opacity:.65}}>{tx.kind.replaceAll("_"," ")} · {new Date(tx.created_at).toLocaleString()}</div><small style={{opacity:.7}}>{tx.status==="REPORTED"?"Reported by you · Awaiting external confirmation":tx.status==="PENDING"?"Pending · payment not yet confirmed":tx.status}</small>{tx.destination_url?<div><a href={tx.destination_url} target="_blank" rel="noopener noreferrer" style={{fontSize:11}}>Open portal <ExternalLink size={11} style={{display:"inline"}}/></a></div>:null}{tx.status==="PENDING"&&(tx.kind==="TOP_UP"||tx.kind==="TOKEN_PURCHASE")?<div><button type="button" disabled={Boolean(busyAction)||busy||!resumeSessions[tx.id]||!cashfreeReady} onClick={()=>resumePayment(tx)} style={{marginTop:8,padding:"7px 10px",border:0,borderRadius:8,background:"#276b4a",color:"#fff",fontSize:12,fontWeight:650,opacity:Boolean(busyAction)||busy||!resumeSessions[tx.id]?0.65:1}}>{busyAction==="resume:"+tx.id?"Opening checkout…":!cashfreeReady?"Preparing secure checkout…":resumeSessions[tx.id]?"Continue payment":"Preparing payment…"}</button></div>:null}</div><strong>{money(tx.amount_minor,tx.currency)}</strong></article>)}</section>
  <small style={{opacity:.6,lineHeight:1.5}}><Clock3 size={12} style={{display:"inline",verticalAlign:"middle"}}/> Cashfree payment confirmation is server-verified. Add money is credited in INR only. Withdrawals and purchased credits are separate services. University fees remain external.</small>
  </main>;
 }

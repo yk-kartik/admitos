@@ -195,7 +195,7 @@ export function ApplicationTracker({ applications }: ApplicationTrackerProps) {
             <label>Intake<input required value={newIntake} onChange={(event) => setNewIntake(event.target.value)} placeholder="Fall 2027" maxLength={100} /></label>
             {createError && <p className="auth-error" role="alert">{createError}</p>}
             <button className="auth-primary-action" type="submit" disabled={createPending}>{createPending ? "Creating…" : "Create application"}</button>
-          </form>}
+          </form></div>}
         </section>
       ) : <p className="data-disclaimer">Mock mode is read-only. Configure PostgreSQL and sign in to create or update applications.</p>}
 

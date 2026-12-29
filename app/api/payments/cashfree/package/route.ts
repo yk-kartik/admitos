@@ -3,7 +3,7 @@ import { sql } from "drizzle-orm";
 import { getDatabase } from "@/db/client";
 import { getAuthenticatedIdentity } from "@/lib/auth";
 import { enforceRateLimit, rateLimitResponse } from "@/lib/rate-limit";
-import { cashfreeRequest, getCashfreeConfig } from "@/lib/cashfree";
+import { cashfreeRequest, getCashfreeConfig, getCashfreeOrderExpiryTime } from "@/lib/cashfree";
 import { getPricingConfig } from "@/lib/pricing";
 import { getPackageCheckoutPrice } from "@/lib/package-checkout";
 
@@ -63,7 +63,7 @@ export async function POST(request: Request) {
     const created = await cashfreeRequest<CreateOrderResponse>("/orders", {
       method: "POST",
       body: JSON.stringify({
-        order_id: orderId, order_amount: price.inrAmount, order_currency: "INR",
+        order_id: orderId, order_amount: price.inrAmount, order_currency: "INR", order_expiry_time: getCashfreeOrderExpiryTime(),
         customer_details: { customer_id: identity.user.id.slice(0, 50), customer_email: identity.user.email, customer_phone: phone },
         order_note: "AdmitOS " + price.packageName + " package",
         order_meta: {

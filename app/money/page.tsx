@@ -118,12 +118,23 @@ export default function MoneyPage(){
   if(!cashfree){setError("Cashfree Checkout is not ready. Retry loading it, then continue.");return;}
   checkoutLock.current=true;setBusyAction(key);setError("");setNotice("Opening secure Cashfree checkout…");
   try{
-   // No fetch, await, or SDK initialization occurs between this click and checkout().
-   const checkoutPromise=cashfree.checkout({paymentSessionId:session.paymentSessionId,redirectTarget:"_top"});
-   void Promise.resolve(checkoutPromise).then(async result=>{
+   // Validate the backend-issued session without modifying it. The backend mode
+   // selects the matching SDK instance; never infer mode from the browser.
+   if(typeof session.paymentSessionId!=="string"||session.paymentSessionId.length<20||!session.orderId){
+    throw new Error("Cashfree returned an incomplete checkout session. Prepare a fresh payment and try again.");
+   }
+   // Cashfree's documented redirect checkout uses _self for same-tab navigation.
+   // Keep this call synchronous inside the user's click handler.
+   const checkoutPromise=cashfree.checkout({paymentSessionId:session.paymentSessionId,redirectTarget:"_self"});
+   let timeoutId: number | undefined;
+   const timeoutPromise=new Promise<never>((_,reject)=>{
+    timeoutId=window.setTimeout(()=>reject(new Error("Cashfree checkout did not open within 25 seconds. Check your Cashfree order status before retrying; if your bank shows a debit, do not pay again and contact support@admitos.in.")),25000);
+   });
+   void Promise.race([Promise.resolve(checkoutPromise),timeoutPromise]).then(async result=>{
     const checkoutError=getCashfreeCheckoutError(result);
     if(checkoutError){
-     try{await verifyCashfreeOrder(session.orderId);}catch{setError("Cashfree could not open checkout: "+checkoutError+". If your bank shows a debit, do not pay again; contact support@admitos.in.");}
+     console.warn("Cashfree checkout returned an error", {orderId:session.orderId,mode:session.mode,message:checkoutError});
+     try{await verifyCashfreeOrder(session.orderId);}catch{setError("Cashfree could not open checkout: "+checkoutError+". Check your bank/Cashfree status before retrying; if debited, contact support@admitos.in.");}
      return;
     }
     if(result&&typeof result==="object"&&"redirect" in result&&(result as {redirect?:unknown}).redirect){
@@ -134,9 +145,15 @@ export default function MoneyPage(){
      await verifyCashfreeOrder(session.orderId);
      return;
     }
-    setNotice("Cashfree checkout is opening. Complete payment there; when Cashfree returns to AdmitOS, we will verify the order automatically.");
-   }).catch(error=>setError(error instanceof Error?error.message:"Could not open Cashfree checkout. Your payment has not been marked successful."))
-    .finally(()=>{checkoutLock.current=false;setBusyAction("");});
+    setNotice("Cashfree checkout was invoked. Complete payment there; when Cashfree returns to AdmitOS, we will verify the order automatically.");
+   }).catch(error=>{
+    const message=error instanceof Error?error.message:"Could not open Cashfree checkout.";
+    console.error("Cashfree checkout hand-off failed", {orderId:session.orderId,mode:session.mode,message});
+    setError(message+" Your payment has not been marked successful. Check Cashfree/bank status before trying again.");
+   }).finally(()=>{
+    if(timeoutId!==undefined)window.clearTimeout(timeoutId);
+    checkoutLock.current=false;setBusyAction("");
+   });
   }catch(error){
    checkoutLock.current=false;setBusyAction("");
    setError(error instanceof Error?error.message:"Could not open Cashfree checkout.");

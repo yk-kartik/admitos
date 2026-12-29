@@ -6638,3 +6638,68 @@ a,
     transition-duration: .01ms !important;
   }
 }
+
+/* Expanding workspace search: icon-to-field transition with keyboard parity. */
+.app-frame .search-box {
+  width: 42px;
+  min-width: 42px;
+  height: 38px;
+  flex: 0 0 auto;
+  gap: 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  transition: width 240ms var(--motion-standard), border-color 180ms ease, box-shadow 180ms ease;
+}
+.app-frame .search-box-open,
+.app-frame .search-box:focus-within {
+  width: min(218px, 34vw);
+  gap: 7px;
+  padding-inline: 9px;
+  border-color: var(--green);
+  box-shadow: 0 0 0 3px rgb(38 116 86 / 10%);
+}
+.app-frame .search-expand-button {
+  display: grid;
+  width: 40px;
+  min-width: 40px;
+  height: 36px;
+  flex: 0 0 40px;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+.app-frame .search-box input {
+  width: 0;
+  min-width: 0;
+  height: 34px;
+  flex: 1 1 auto;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 140ms ease;
+}
+.app-frame .search-box-open input,
+.app-frame .search-box:focus-within input {
+  width: 100%;
+  opacity: 1;
+  pointer-events: auto;
+}
+@media (max-width: 700px) {
+  .app-frame .search-box-open,
+  .app-frame .search-box:focus-within {
+    width: min(190px, 48vw);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app-frame .search-box,
+  .app-frame .search-box input {
+    transition: none;
+  }
+}

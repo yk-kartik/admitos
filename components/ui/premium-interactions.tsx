@@ -123,7 +123,10 @@ export function HoldToConfirmButton({
     }, 16);
   }
 
-  useEffect(() => () => {\n    if (interval.current) clearInterval(interval.current);\n    if (resetTimer.current) clearTimeout(resetTimer.current);\n  }, []);
+  useEffect(() => () => {
+    if (interval.current) clearInterval(interval.current);
+    if (resetTimer.current) clearTimeout(resetTimer.current);
+  }, []);
 
   return (
     <span className="hold-confirm-wrap">

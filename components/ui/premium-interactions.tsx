@@ -85,6 +85,7 @@ export function HoldToConfirmButton({
   const [progress, setProgress] = useState(0);
   const [holding, setHolding] = useState(false);
   const [message, setMessage] = useState("");
+  const statusId = useId();
   const startedAt = useRef<number | null>(null);
   const interval = useRef<ReturnType<typeof setInterval> | null>(null);
   const completed = useRef(false);
@@ -115,7 +116,9 @@ export function HoldToConfirmButton({
         interval.current = null;
         setHolding(false);
         setMessage("Confirmed.");
-        void Promise.resolve(onConfirm()).finally(() => {\n          window.setTimeout(() => { completed.current = false; setProgress(0); }, 700);\n        });
+        void Promise.resolve(onConfirm()).finally(() => {
+          window.setTimeout(() => { completed.current = false; setProgress(0); }, 700);
+        });
       }
     }, 16);
   }

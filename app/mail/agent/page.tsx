@@ -4,6 +4,7 @@ import { FormEvent, KeyboardEvent, Suspense, useCallback, useEffect, useRef, use
 import Link from "next/link";
 import { useSearchParams, useRouter } from "next/navigation";
 import { ArrowLeft, ArrowUp, Bot, CheckCircle2, ExternalLink, LoaderCircle, Search, ShieldCheck, Sparkles, Trash2 } from "lucide-react";
+import { HoldToConfirmButton } from "@/components/ui/premium-interactions";
 
 type Citation = { title: string; url: string };
 type AgentMessage = { id: string; role: "user" | "assistant"; content: string; citations?: Citation[]; createdAt?: string };
@@ -156,7 +157,7 @@ function AdmitosAgentContent() {
   }
 
   async function clearHistory() {
-    if (!conversations.length || !window.confirm("Delete all Mugiwara chat history? This cannot be undone.")) return;
+    if (!conversations.length) return;
     setClearingHistory(true);
     setError("");
     try {
@@ -271,14 +272,14 @@ function AdmitosAgentContent() {
           <div><h2 className="text-sm font-semibold text-slate-800">Chat history</h2><p className="mt-1 text-[11px] text-slate-500">{conversations.length}/10 saved chats · delete one to make room</p></div>
           <div className="flex flex-wrap items-center gap-2">
             <label className="flex items-center gap-2 rounded-lg border border-slate-200 px-2 py-2 text-xs text-slate-600"><span>Keep chats</span><select aria-label="Chat retention period" value={retentionDays} disabled={retentionSaving} onChange={(event) => void saveRetention(Number(event.target.value))} className="max-w-28 bg-transparent font-semibold text-slate-800 outline-none"><option value={7}>7 days</option><option value={30}>1 month</option><option value={90}>3 months</option><option value={180}>6 months</option><option value={365}>1 year</option></select></label>
-            <button type="button" onClick={() => void clearHistory()} disabled={!conversations.length || clearingHistory} className="rounded-lg border border-rose-200 px-3 py-2 text-xs font-semibold text-rose-600 disabled:opacity-40">{clearingHistory ? "Clearing…" : "Clear history"}</button>
+            <HoldToConfirmButton label="Hold to clear all chat history" confirmLabel="Keep holding to clear…" onConfirm={clearHistory} disabled={!conversations.length || clearingHistory} className="rounded-lg border border-rose-200 px-3 py-2 text-xs font-semibold text-rose-600 disabled:opacity-40">{clearingHistory ? "Clearing…" : "Clear history"}</HoldToConfirmButton>
             <button type="button" onClick={createNewChat} disabled={conversations.length >= 10 || loading} title={conversations.length >= 10 ? "Delete a conversation before creating another" : "Create a new chat"} className="rounded-lg bg-indigo-600 px-3 py-2 text-xs font-semibold text-white disabled:cursor-not-allowed disabled:opacity-40">+ New chat</button>
           </div>
         </div>
         <div className="flex gap-2 overflow-x-auto pb-1">
           {conversations.map((item) => <div key={item.id} className="flex max-w-64 shrink-0 items-center overflow-hidden rounded-xl border border-slate-200 bg-white">
             <button type="button" onClick={() => void openSavedConversation(item)} className={"min-w-0 flex-1 truncate px-3 py-2 text-left text-xs " + (conversation?.id === item.id ? "bg-indigo-50 text-indigo-700" : "text-slate-600")}>{item.title}</button>
-            <button type="button" onClick={() => void deleteConversation(item)} disabled={deletingId === item.id || clearingHistory} aria-label={"Delete conversation: " + item.title} title="Delete conversation" className="border-l border-slate-100 px-2 py-2 text-slate-400 hover:bg-rose-50 hover:text-rose-600 disabled:opacity-40"><Trash2 size={13}/></button>
+            <HoldToConfirmButton onConfirm={() => deleteConversation(item)} label={"Hold to delete conversation: " + item.title} confirmLabel="Keep holding…" disabled={deletingId === item.id || clearingHistory} className="border-l border-slate-100 px-2 py-2 text-slate-400 hover:bg-rose-50 hover:text-rose-600 disabled:opacity-40"><Trash2 size={13}/></HoldToConfirmButton>
           </div>)}
           {conversations.length === 0 && <p className="px-2 py-2 text-xs text-slate-400">Your saved conversations will appear here.</p>}
         </div>

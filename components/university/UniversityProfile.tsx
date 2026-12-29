@@ -171,6 +171,7 @@ export default function UniversityProfile({ data, onSave, onCompare }: Props) {
   );
   const section = (index: number, item: University["overview"]) => slide(index, item.photo, <><p className="uni-eyebrow">{item.title}</p><h2>{item.title}</h2><Facts items={item.facts} />{index === 4 && <CurrencyConverter />}</>);
   const heroPhoto = photoReady(data.heroPhoto) ? data.heroPhoto : discoveredPhotos[0] ?? data.heroPhoto;
+  const institutionLogo = safe(data.logo?.value);
   const existingGallery = data.gallery.filter((item) => photoReady(item.photo));
   const discoveredGallery = discoveredPhotos.map((photo, index) => ({
     name: photo.alt ?? "University campus photo " + (index + 1),
@@ -193,6 +194,7 @@ export default function UniversityProfile({ data, onSave, onCompare }: Props) {
     </header>
     {slide(0, heroPhoto, <>
       <p className="uni-eyebrow">ADMITOS · UNIVERSITY PROFILE</p>
+      {institutionLogo ? <div className="uni-institution-logo"><Image src={institutionLogo} alt={name + " logo"} width={96} height={96} unoptimized /></div> : null}
       <h1 aria-label={name}>{Array.from(name).map((character, index) => <span key={index} className="uni-letter" style={{ animationDelay: Math.min(index * 18, 700) + "ms" }}>{character === " " ? "\u00a0" : character}</span>)}</h1>
       <p className="uni-tagline">{data.tagline.value ? <Value field={data.tagline} /> : "Explore the university’s sourced courses, admissions guidance, fees and campus information."}</p>
       <div className="uni-actions">

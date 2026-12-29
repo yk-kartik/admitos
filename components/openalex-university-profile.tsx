@@ -32,6 +32,9 @@ function emptyPhoto(): PhotoField {
 
 function toProfile(institution: Institution, slug: string, evidence: ProfileEvidence | null, globalCourses: GlobalCourse[]): University {
   const source = institution.id;
+  const logo = institution.imageThumbnailUrl || institution.imageUrl || (institution.website
+    ? "https://www.google.com/s2/favicons?domain_url=" + encodeURIComponent(institution.website) + "&sz=256"
+    : null);
   const facts: Fact[] = [
     { label: "Country", data: toField(institution.country, source) },
     { label: "City", data: toField(institution.city, source) },
@@ -60,7 +63,7 @@ function toProfile(institution: Institution, slug: string, evidence: ProfileEvid
     website: toField(institution.website, institution.website),
     applyUrl: toField(null, null),
     heroPhoto: emptyPhoto(),
-    logo: toField(institution.imageThumbnailUrl || institution.imageUrl, source),
+    logo: toField(logo, source),
     courses: { photo: emptyPhoto(), items: globalCourses.map((course) => ({
       name: course.title,
       officialUrl: toField(course.sourceUrl, course.sourceUrl),

@@ -1,13 +1,12 @@
 import type { MetadataRoute } from "next";
 
-export default function robots(): MetadataRoute.Robots {
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL?.trim() || "https://admitos.in";
-  const host = new URL(siteUrl).origin;
+const siteUrl = "https://www.admitos.in";
 
+export default function robots(): MetadataRoute.Robots {
   return {
     rules: {
       userAgent: "*",
-      allow: ["/", "/universities", "/scholarships", "/pathways"],
+      allow: ["/", "/universities", "/universities/", "/scholarships", "/pathways"],
       disallow: [
         "/dashboard",
         "/ai-advisor",
@@ -15,9 +14,12 @@ export default function robots(): MetadataRoute.Robots {
         "/application-copilot",
         "/profile",
         "/sign-in",
+        "/reset-password",
+        "/admin/",
         "/api/",
       ],
     },
-    sitemap: `${host}/sitemap.xml`,
+    sitemap: `${siteUrl}/sitemap.xml`,
+    host: "www.admitos.in",
   };
 }

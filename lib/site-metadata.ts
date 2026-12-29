@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 
-const siteUrl = "https://admitos.in";
+const siteUrl = "https://www.admitos.in";
 const brandTitle = "AdmitOS | Your admissions, in focus";
 const brandDescription =
   "A thoughtful workspace for exploring universities, understanding admissions, comparing costs and preparing applications in one place.";
@@ -17,9 +17,18 @@ const socialPreview = {
   ],
 };
 
+function searchDescription(description: string): string {
+  const clean = description.trim().replace(/\s+/g, " ");
+  if (clean.length >= 120) return clean;
+  let enhanced = clean + " Compare options and plan your next steps with AdmitOS.";
+  if (enhanced.length < 120) {
+    enhanced += " Find clear guidance for your next step.";
+  }
+  return enhanced;
+}
+
 export const siteMetadata: Metadata = {
   metadataBase: new URL(siteUrl),
-  alternates: { canonical: "/" },
   title: {
     default: brandTitle,
     template: "%s | AdmitOS",
@@ -49,13 +58,14 @@ export function publicPageMetadata(
   title: string,
   description: string,
 ): Metadata {
+  const optimizedDescription = searchDescription(description);
   return {
     title,
-    description,
+    description: optimizedDescription,
     alternates: { canonical: path },
     openGraph: {
       title: `${title} | AdmitOS`,
-      description,
+      description: optimizedDescription,
       url: path,
       type: "website",
       siteName: "AdmitOS",
@@ -64,20 +74,21 @@ export function publicPageMetadata(
     twitter: {
       card: "summary_large_image",
       title: `${title} | AdmitOS`,
-      description,
+      description: optimizedDescription,
       ...socialPreview,
     },
   };
 }
 
 export function noIndexMetadata(title: string, description: string): Metadata {
+  const optimizedDescription = searchDescription(description);
   return {
     title,
-    description,
-    robots: { index: false, follow: false },
+    description: optimizedDescription,
+    robots: { index: false, follow: true },
     openGraph: {
       title: `${title} | AdmitOS`,
-      description,
+      description: optimizedDescription,
       type: "website",
       siteName: "AdmitOS",
       ...socialPreview,
@@ -85,7 +96,7 @@ export function noIndexMetadata(title: string, description: string): Metadata {
     twitter: {
       card: "summary_large_image",
       title: `${title} | AdmitOS`,
-      description,
+      description: optimizedDescription,
       ...socialPreview,
     },
   };

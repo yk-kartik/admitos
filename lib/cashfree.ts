@@ -20,6 +20,11 @@ export function getCashfreeConfig() {
   };
 }
 
+export function getCashfreeOrderExpiryTime(): string {
+  // Keep newly-created checkout orders usable for a full day instead of the short provider default.
+  return new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
+}
+
 export async function cashfreeRequest<T>(path: string, init: RequestInit = {}, idempotencyKey?: string): Promise<T> {
   const config = getCashfreeConfig();
   if (!config.ready) throw new Error("Cashfree credentials are not configured.");

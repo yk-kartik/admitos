@@ -68,7 +68,7 @@ function formatUpdatedAt(value: unknown): string {
     : new Intl.DateTimeFormat(undefined, { year: "numeric", month: "short", day: "numeric" }).format(date);
 }
 
-function InstitutionMark({ institution }: { institution: Institution }) {
+function InstitutionMark({ institution, priority = false }: { institution: Institution; priority?: boolean }) {
   const faviconUrl = institution.website
     ? "https://www.google.com/s2/favicons?domain_url=" + encodeURIComponent(institution.website) + "&sz=128"
     : null;
@@ -84,7 +84,8 @@ function InstitutionMark({ institution }: { institution: Institution }) {
           width={64}
           height={64}
           unoptimized
-          loading="lazy"
+          loading={priority ? "eager" : "lazy"}
+          fetchPriority={priority ? "high" : "auto"}
           onError={() => setSrc((current) => current && current !== faviconUrl ? faviconUrl : null)}
         />
       ) : <Building2 size={24} aria-hidden="true" />}
@@ -226,9 +227,9 @@ export function LiveUniversityDirectory() {
 
       {!loading && !error && institutions.length > 0 && (
         <div className="university-list">
-          {institutions.map((institution) => (
+          {institutions.map((institution, index) => (
             <article className="university-card" key={institution.id}>
-              <InstitutionMark institution={institution} />
+              <InstitutionMark institution={institution} priority={index < 8} />
               <div className="university-card-main">
                 <div className="university-card-heading">
                   <div><span className="university-kind">{safeLabel(institution.type, "Education institution") === "education" ? "Education institution" : safeLabel(institution.type, "Education institution")}</span><h2><a className="live-university-title-link" href={"/universities/" + institution.name.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + "?id=" + encodeURIComponent(institution.id)} aria-label={`View ${institution.name} profile in AdmitOS`}>{institution.name}</a></h2></div>

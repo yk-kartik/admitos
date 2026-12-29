@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import Image from "next/image";
 import { ArrowUpRight, Building2, Globe2, Search, Sparkles } from "lucide-react";
 import { PageHeading } from "@/components/ui/page-heading";
 
@@ -9,6 +10,8 @@ type Institution = {
   name: string;
   ror: string | null;
   website: string | null;
+  imageUrl: string | null;
+  imageThumbnailUrl: string | null;
   countryCode: string | null;
   city: string | null;
   region: string | null;
@@ -63,6 +66,30 @@ function formatUpdatedAt(value: unknown): string {
   return Number.isNaN(date.getTime())
     ? "date unavailable"
     : new Intl.DateTimeFormat(undefined, { year: "numeric", month: "short", day: "numeric" }).format(date);
+}
+
+function InstitutionMark({ institution }: { institution: Institution }) {
+  const faviconUrl = institution.website
+    ? "https://www.google.com/s2/favicons?domain_url=" + encodeURIComponent(institution.website) + "&sz=128"
+    : null;
+  const preferred = institution.imageThumbnailUrl || institution.imageUrl || faviconUrl;
+  const [src, setSrc] = useState<string | null>(preferred);
+  useEffect(() => setSrc(preferred), [preferred]);
+  return (
+    <div className="university-card-mark" aria-label={institution.name + " logo"}>
+      {src ? (
+        <Image
+          src={src}
+          alt={institution.name + " logo"}
+          width={64}
+          height={64}
+          unoptimized
+          loading="lazy"
+          onError={() => setSrc((current) => current && current !== faviconUrl ? faviconUrl : null)}
+        />
+      ) : <Building2 size={24} aria-hidden="true" />}
+    </div>
+  );
 }
 
 export function LiveUniversityDirectory() {
@@ -201,7 +228,7 @@ export function LiveUniversityDirectory() {
         <div className="university-list">
           {institutions.map((institution) => (
             <article className="university-card" key={institution.id}>
-              <div className="university-card-mark" aria-hidden="true"><Building2 size={20} /></div>
+              <InstitutionMark institution={institution} />
               <div className="university-card-main">
                 <div className="university-card-heading">
                   <div><span className="university-kind">{safeLabel(institution.type, "Education institution") === "education" ? "Education institution" : safeLabel(institution.type, "Education institution")}</span><h2><a className="live-university-title-link" href={"/universities/" + institution.name.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + "?id=" + encodeURIComponent(institution.id)} aria-label={`View ${institution.name} profile in AdmitOS`}>{institution.name}</a></h2></div>

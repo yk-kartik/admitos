@@ -77,9 +77,11 @@ export default function MoneyPage(){
        return;
      }
      if(b.data.paymentSessionId){
-       setNotice("Opening your existing Cashfree checkout in a secure on-page window. No new payment order is being created.");
-       const checkoutResult=await openCashfreeCheckout(b.data.paymentSessionId,b.data.mode as CashfreeMode,"_modal");
+       setNotice("Redirecting to the secure Cashfree checkout in this tab. No new payment order is being created.");
+       const checkoutResult=await openCashfreeCheckout(b.data.paymentSessionId,b.data.mode as CashfreeMode,"_top");
        const checkoutError=getCashfreeCheckoutError(checkoutResult);
+       if(checkoutError)throw new Error("Cashfree checkout could not open: "+checkoutError);
+       if(checkoutResult&&typeof checkoutResult==="object"&&"redirect" in checkoutResult&&(checkoutResult as {redirect?:unknown}).redirect)return;
        const verify=await fetch("/api/payments/cashfree/verify?order_id="+encodeURIComponent(String(b.data.orderId||tx.reference||"")),{credentials:"same-origin",cache:"no-store"});
        const verified=await verify.json();
        if(!verify.ok||!verified.data)throw new Error(verified.error?.message||"Could not verify the existing Cashfree order.");

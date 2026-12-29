@@ -9,7 +9,7 @@ export type Fact = { label: string; data: Field };
 export type Course = { name: string; facts: Fact[]; officialUrl: Field };
 export type Section = { id: string; title: string; photo: PhotoField; facts: Fact[] };
 export type University = {
-  slug: string; name: Field; tagline: Field; website: Field; applyUrl: Field; heroPhoto: PhotoField;
+  slug: string; name: Field; tagline: Field; website: Field; applyUrl: Field; heroPhoto: PhotoField; logo?: Field<string>;
   courses: { photo: PhotoField; items: Course[] };
   admissions: Section; fees: Section; rankings: Section; overview: Section; campus: Section;
   gallery: { name: string; caption: string; photo: PhotoField }[];

@@ -47,6 +47,10 @@ const panel={border:"1px solid var(--border, #dce5de)",borderRadius:14,padding:1
 function money(value:string|number,currency:string){const n=Number(value)/100;try{return new Intl.NumberFormat(undefined,{style:"currency",currency}).format(n)}catch{return n.toFixed(2)+" "+currency}}
 export default function MoneyPage(){
  const checkoutLock=useRef(false);
+ // Warm the Cashfree SDK before the user presses Continue payment. Loading a
+ // third-party checkout script only after the click can lose the browser's
+ // transient user activation and prevent the redirect from opening.
+ useEffect(()=>{void loadCashfreeSdk().catch(()=>{});},[]);
  const[data,setData]=useState<Data|null>(null),[loading,setLoading]=useState(true),[error,setError]=useState(""),[notice,setNotice]=useState(""),[busy,setBusy]=useState(false),[busyAction,setBusyAction]=useState(''),[credits,setCredits]=useState<CreditData|null>(null),[pricing,setPricing]=useState<PublicPricing|null>(null);
  const[university,setUniversity]=useState(""),[amount,setAmount]=useState(""),[currency,setCurrency]=useState("INR"),[portal,setPortal]=useState(""),[reference,setReference]=useState(""),[applicationId,setApplicationId]=useState("");
  const[topUpAmount,setTopUpAmount]=useState("100"),[phone,setPhone]=useState(""),[supportAmount,setSupportAmount]=useState("50"),[supportPhone,setSupportPhone]=useState(""),[packagePhone,setPackagePhone]=useState(""),[packageCountryCode,setPackageCountryCode]=useState("+91");
@@ -78,10 +82,13 @@ export default function MoneyPage(){
      }
      if(b.data.paymentSessionId){
        setNotice("Redirecting to the secure Cashfree checkout in this tab. No new payment order is being created.");
-       const checkoutResult=await openCashfreeCheckout(b.data.paymentSessionId,b.data.mode as CashfreeMode,"_top");
+       const checkoutResult=await openCashfreeCheckout(b.data.paymentSessionId,b.data.mode as CashfreeMode,"_self");
        const checkoutError=getCashfreeCheckoutError(checkoutResult);
        if(checkoutError)throw new Error("Cashfree checkout could not open: "+checkoutError);
-       if(checkoutResult&&typeof checkoutResult==="object"&&"redirect" in checkoutResult&&(checkoutResult as {redirect?:unknown}).redirect)return;
+       if(checkoutResult&&typeof checkoutResult==="object"&&"redirect" in checkoutResult&&(checkoutResult as {redirect?:unknown}).redirect){
+         setNotice("Cashfree could not open its payment page inside this browser. Open admitos.in directly in Chrome or another full browser, then tap Continue payment again. Your existing order is still pending; no duplicate order or credit was created.");
+         return;
+       }
        const verify=await fetch("/api/payments/cashfree/verify?order_id="+encodeURIComponent(String(b.data.orderId||tx.reference||"")),{credentials:"same-origin",cache:"no-store"});
        const verified=await verify.json();
        if(!verify.ok||!verified.data)throw new Error(verified.error?.message||"Could not verify the existing Cashfree order.");

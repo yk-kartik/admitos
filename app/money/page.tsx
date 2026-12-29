@@ -11,6 +11,7 @@ type PublicPricing={country:{code:string;name:string;currency:string};packages:A
 type CashfreeMode="sandbox"|"production";
 type CashfreeInstance={checkout:(options:{paymentSessionId:string;redirectTarget:"_top"|"_modal"|"_self"})=>Promise<unknown>};
 declare global { interface Window { Cashfree?:(options:{mode:CashfreeMode})=>CashfreeInstance } }
+type ResumedCheckout={paymentSessionId:string;mode:CashfreeMode;orderId:string};
 let cashfreeSdkPromise:Promise<void>|null=null;
 const PHONE_CODES=[['India','+91'],['United States','+1'],['Canada','+1'],['United Kingdom','+44'],['Australia','+61'],['New Zealand','+64'],['UAE','+971'],['Saudi Arabia','+966'],['Singapore','+65'],['Malaysia','+60'],['Pakistan','+92'],['Bangladesh','+880'],['Nepal','+977'],['Sri Lanka','+94'],['China','+86'],['Japan','+81'],['South Korea','+82'],['Indonesia','+62'],['Thailand','+66'],['Philippines','+63'],['Vietnam','+84'],['Germany','+49'],['France','+33'],['Italy','+39'],['Spain','+34'],['Netherlands','+31'],['Switzerland','+41'],['Sweden','+46'],['Ireland','+353'],['Portugal','+351'],['South Africa','+27'],['Nigeria','+234'],['Kenya','+254'],['Egypt','+20'],['Brazil','+55'],['Mexico','+52'],['Argentina','+54'],['Russia','+7'],['Qatar','+974'],['Kuwait','+965'],['Oman','+968'],['Bahrain','+973']] as const;
 function getCashfreeCheckoutError(result:unknown):string|null{
@@ -47,15 +48,37 @@ const panel={border:"1px solid var(--border, #dce5de)",borderRadius:14,padding:1
 function money(value:string|number,currency:string){const n=Number(value)/100;try{return new Intl.NumberFormat(undefined,{style:"currency",currency}).format(n)}catch{return n.toFixed(2)+" "+currency}}
 export default function MoneyPage(){
  const checkoutLock=useRef(false);
+ const cashfreeInstances=useRef<Partial<Record<CashfreeMode,CashfreeInstance>>>({});
+ const[resumeSessions,setResumeSessions]=useState<Record<string,ResumedCheckout>>({});
  // Warm the Cashfree SDK before the user presses Continue payment. Loading a
  // third-party checkout script only after the click can lose the browser's
  // transient user activation and prevent the redirect from opening.
- useEffect(()=>{void loadCashfreeSdk().catch(()=>{});},[]);
+ useEffect(()=>{void loadCashfreeSdk().then(()=>{if(window.Cashfree){cashfreeInstances.current.production=window.Cashfree({mode:"production"});cashfreeInstances.current.sandbox=window.Cashfree({mode:"sandbox"});}}).catch(()=>{});},[]);
  const[data,setData]=useState<Data|null>(null),[loading,setLoading]=useState(true),[error,setError]=useState(""),[notice,setNotice]=useState(""),[busy,setBusy]=useState(false),[busyAction,setBusyAction]=useState(''),[credits,setCredits]=useState<CreditData|null>(null),[pricing,setPricing]=useState<PublicPricing|null>(null);
  const[university,setUniversity]=useState(""),[amount,setAmount]=useState(""),[currency,setCurrency]=useState("INR"),[portal,setPortal]=useState(""),[reference,setReference]=useState(""),[applicationId,setApplicationId]=useState("");
  const[topUpAmount,setTopUpAmount]=useState("100"),[phone,setPhone]=useState(""),[supportAmount,setSupportAmount]=useState("50"),[supportPhone,setSupportPhone]=useState(""),[packagePhone,setPackagePhone]=useState(""),[packageCountryCode,setPackageCountryCode]=useState("+91");
  const load=useCallback(async(options?:{silent?:boolean})=>{if(!options?.silent)setLoading(true);setError("");try{const r=await fetch("/api/money",{credentials:"same-origin",cache:"no-store"});const b=await r.json();if(!r.ok||!b.data)throw new Error(b.error?.message||"Could not load money history.");setData(b.data)}catch(e){setError(e instanceof Error?e.message:"Could not load money history.")}finally{if(!options?.silent)setLoading(false)}},[]);
  useEffect(()=>{void load();fetch("/api/workspace/credits",{credentials:"same-origin",cache:"no-store"}).then(r=>r.json()).then(b=>{if(b.data)setCredits(b.data)}).catch(()=>{});fetch("/api/pricing",{credentials:"same-origin",cache:"no-store"}).then(r=>r.json()).then(b=>{if(b.data)setPricing(b.data)}).catch(()=>{})},[load]);
+ // Prepare each pending payment session before the user presses Continue.
+ // The click handler can then invoke Cashfree synchronously, without waiting
+ // for an API request or SDK script load and losing browser user activation.
+ useEffect(()=>{
+  let cancelled=false;
+  const pending=(data?.transactions??[]).filter(tx=>tx.status==="PENDING"&&(tx.kind==="TOP_UP"||tx.kind==="TOKEN_PURCHASE"));
+  for(const tx of pending){
+   fetch("/api/payments/cashfree/resume",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({transactionId:tx.id}),cache:"no-store"})
+    .then(async r=>{const b=await r.json();if(!r.ok||!b.data)throw new Error(b.error?.message||"Could not prepare payment.");return b.data;})
+    .then(result=>{
+     if(cancelled)return;
+     if(result.status==="CONFIRMED"){void load({silent:true});return;}
+     if(result.paymentSessionId&&result.mode&&result.orderId){
+      setResumeSessions(current=>({...current,[tx.id]:{paymentSessionId:result.paymentSessionId,mode:result.mode,orderId:result.orderId}}));
+     }
+    })
+    .catch(error=>{if(!cancelled)console.warn("Could not pre-load Cashfree payment session",tx.id,error instanceof Error?error.message:"unknown");});
+  }
+  return()=>{cancelled=true;};
+ },[data?.transactions,load]);
  useEffect(()=>{const orderId=new URLSearchParams(window.location.search).get("cashfree_order_id");if(!orderId)return;setNotice("Checking your payment with Cashfree…");fetch("/api/payments/cashfree/verify?order_id="+encodeURIComponent(orderId),{credentials:"same-origin",cache:"no-store"}).then(async r=>{const b=await r.json();if(!r.ok)throw new Error(b.error?.message||"Payment verification is temporarily unavailable.");setNotice(b.data?.message||"Payment status checked.")}).catch(e=>setError(e instanceof Error?e.message:"Payment verification failed.")).finally(()=>{window.history.replaceState({},"","/money");void load()})},[load]);
  async function addMoney(e:FormEvent<HTMLFormElement>){e.preventDefault();if(checkoutLock.current)return;checkoutLock.current=true;setBusyAction("topup");setError("");setNotice("");try{const r=await fetch("/api/payments/cashfree/create-order",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({amount:Number(topUpAmount),phone})});const b=await r.json();if(!r.ok||!b.data?.paymentSessionId)throw new Error(b.error?.message||"Could not start checkout.");await openCashfreeCheckout(b.data.paymentSessionId,b.data.mode as CashfreeMode)}catch(e){setError(e instanceof Error?e.message:"Could not start Cashfree Checkout.")}finally{checkoutLock.current=false;setBusyAction('')}}
   async function purchasePackage(packageId:string){
@@ -67,53 +90,38 @@ export default function MoneyPage(){
      await openCashfreeCheckout(b.data.paymentSessionId,b.data.mode as CashfreeMode);
    }catch(e){setError(e instanceof Error?e.message:"Could not start package checkout.")}finally{checkoutLock.current=false;setBusyAction('')}
  }
- async function resumePayment(tx:Tx){
+ function resumePayment(tx:Tx){
    if(checkoutLock.current)return;
-   checkoutLock.current=true;setBusyAction("resume:"+tx.id);setError("");setNotice("Checking the existing Cashfree order…");
-   try{
-     const r=await fetch("/api/payments/cashfree/resume",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({transactionId:tx.id})});
-     const b=await r.json();
-     if(!r.ok||!b.data)throw new Error(b.error?.message||"Could not resume this payment.");
-     if(b.data.status==="CONFIRMED"){
-       setNotice(b.data.message||"Payment confirmed.");
-       await load();
-       fetch("/api/workspace/credits",{credentials:"same-origin",cache:"no-store"}).then(r=>r.json()).then(payload=>{if(payload.data)setCredits(payload.data)}).catch(()=>{});
-       return;
+   const session=resumeSessions[tx.id];
+   if(!session){setNotice("Payment session is still being prepared. Please wait a moment and try again.");return;}
+   const cashfree=cashfreeInstances.current[session.mode];
+   if(!cashfree){setError("Cashfree Checkout is still loading. Please wait a moment and try again.");return;}
+   checkoutLock.current=true;setBusyAction("resume:"+tx.id);setError("");setNotice("Opening the existing Cashfree order in this tab. No new payment order is being created.");
+   // This SDK call is deliberately the first asynchronous operation after the
+   // click: session lookup and SDK initialization were completed beforehand.
+   void cashfree.checkout({paymentSessionId:session.paymentSessionId,redirectTarget:"_self"})
+    .then(async checkoutResult=>{
+     const checkoutError=getCashfreeCheckoutError(checkoutResult);
+     if(checkoutError)throw new Error("Cashfree checkout could not open: "+checkoutError);
+     if(checkoutResult&&typeof checkoutResult==="object"&&"redirect" in checkoutResult&&(checkoutResult as {redirect?:unknown}).redirect){
+      setNotice("Cashfree could not open its payment page inside this browser. Open admitos.in directly in Chrome or another full browser, then tap Continue payment again. Your existing order is still pending; no duplicate order or credit was created.");
+      return;
      }
-     if(b.data.paymentSessionId){
-       setNotice("Redirecting to the secure Cashfree checkout in this tab. No new payment order is being created.");
-       const checkoutResult=await openCashfreeCheckout(b.data.paymentSessionId,b.data.mode as CashfreeMode,"_self");
-       const checkoutError=getCashfreeCheckoutError(checkoutResult);
-       if(checkoutError)throw new Error("Cashfree checkout could not open: "+checkoutError);
-       if(checkoutResult&&typeof checkoutResult==="object"&&"redirect" in checkoutResult&&(checkoutResult as {redirect?:unknown}).redirect){
-         setNotice("Cashfree could not open its payment page inside this browser. Open admitos.in directly in Chrome or another full browser, then tap Continue payment again. Your existing order is still pending; no duplicate order or credit was created.");
-         return;
-       }
-       const verify=await fetch("/api/payments/cashfree/verify?order_id="+encodeURIComponent(String(b.data.orderId||tx.reference||"")),{credentials:"same-origin",cache:"no-store"});
-       const verified=await verify.json();
-       if(!verify.ok||!verified.data)throw new Error(verified.error?.message||"Could not verify the existing Cashfree order.");
-       if(verified.data.status==="CONFIRMED"){
-         setNotice(verified.data.message||"Payment confirmed.");
-         await load({silent:true});
-         fetch("/api/workspace/credits",{credentials:"same-origin",cache:"no-store"}).then(r=>r.json()).then(payload=>{if(payload.data)setCredits(payload.data)}).catch(()=>{});
-       }else{
-         setNotice(checkoutError
-           ? "Cashfree checkout was closed or could not complete: "+checkoutError+". Your existing order is still pending; no new order was created."
-           : "Cashfree checkout closed. "+(verified.data.message||"Your existing order is still pending.")+" You can continue the same payment again.");
-         await load({silent:true});
-       }
+     const verify=await fetch("/api/payments/cashfree/verify?order_id="+encodeURIComponent(session.orderId),{credentials:"same-origin",cache:"no-store"});
+     const verified=await verify.json();
+     if(!verify.ok||!verified.data)throw new Error(verified.error?.message||"Could not verify the existing Cashfree order.");
+     if(verified.data.status==="CONFIRMED"){
+      setNotice(verified.data.message||"Payment confirmed.");
+      setResumeSessions(current=>{const next={...current};delete next[tx.id];return next;});
+      await load({silent:true});
+      fetch("/api/workspace/credits",{credentials:"same-origin",cache:"no-store"}).then(r=>r.json()).then(payload=>{if(payload.data)setCredits(payload.data)}).catch(()=>{});
      }else{
-       setNotice(b.data.message||"Payment status checked.");
-       // Keep the wallet visible while refreshing; a PAID-but-not-yet-
-       // verifiable Cashfree record must not replace the whole screen with
-       // the initial loading state.
-       await load({silent:true});
+      setNotice("Cashfree checkout closed. "+(verified.data.message||"Your existing order is still pending.")+" You can continue the same payment again.");
+      await load({silent:true});
      }
-   }catch(e){
-     setError(e instanceof Error?e.message:"Could not resume this payment.");
-   }finally{
-     checkoutLock.current=false;setBusyAction("");
-   }
+    })
+    .catch(error=>setError(error instanceof Error?error.message:"Could not resume this payment."))
+    .finally(()=>{checkoutLock.current=false;setBusyAction("");});
  }
  async function supportAdmitOS(e:FormEvent<HTMLFormElement>){
     e.preventDefault();if(checkoutLock.current)return;checkoutLock.current=true;setBusyAction("support");setError("");setNotice("");
@@ -150,7 +158,7 @@ export default function MoneyPage(){
  {notice?<p role="status">{notice}</p>:null}{error?<p role="alert">{error}</p>:null}
  <section style={{...panel,display:"grid",gap:12}}><div><h2 style={{fontSize:19,margin:0}}>Workspace credit usage history</h2><small style={{opacity:.65}}>Credits earned and spent on email reads, mailbox connections and email sends. AI Advisor questions are free.</small></div><div style={{display:"flex",gap:18,flexWrap:"wrap",fontSize:13}}><strong>Available: {(credits?.balance??0).toLocaleString()}</strong><strong>Used: {(credits?.spent??0).toLocaleString()}</strong></div>{credits?.applications?<div style={{display:"flex",gap:18,flexWrap:"wrap",fontSize:13,borderTop:"1px solid var(--border, #ddd)",paddingTop:10}}><strong>Applications submitted: {credits.applications.submitted}</strong><strong>Free submissions remaining: {credits.applications.freeRemaining}</strong><strong>Purchased submissions remaining: {credits.applications.purchasedAvailable}</strong></div>:null}{credits?.history?.length?credits.history.map(event=><article key={event.id} style={{display:"flex",justifyContent:"space-between",gap:12,flexWrap:"wrap",borderTop:"1px solid var(--border, #ddd)",paddingTop:10}}><div><strong style={{fontSize:13}}>{event.description}</strong><div style={{fontSize:11,opacity:.65}}>{new Date(event.createdAt).toLocaleString()}</div></div><strong>{event.entryType==="CREDIT"?"+":"−"}{event.amount.toLocaleString()} credits</strong></article>):<p style={{fontSize:13,opacity:.65}}>No Workspace credit activity yet.</p>}</section>
  <section style={{...panel,display:"grid",gap:12}}><div style={{display:"flex",justifyContent:"space-between",alignItems:"center"}}><div><h2 style={{fontSize:19,margin:0}}>Transaction history</h2><small style={{opacity:.65}}>Wallet activity and university payments</small></div><button type="button" onClick={()=>void load()} disabled={loading} aria-label="Refresh history" style={{padding:9,borderRadius:8,border:"1px solid var(--border, #ddd)",background:"transparent",color:"inherit"}}><RefreshCw size={15}/></button></div>
- {loading?<p><LoaderCircle size={15}/> Loading wallet activity…</p>:error&&!data?<p role="alert" style={{fontSize:13,opacity:.8}}>Wallet history is unavailable: {error}</p>:!data?.transactions.length?<p style={{opacity:.65,fontSize:13}}>No transactions yet.</p>:data.transactions.map(tx=><article key={tx.id} style={{display:"flex",justifyContent:"space-between",gap:12,flexWrap:"wrap",borderTop:"1px solid var(--border, #ddd)",paddingTop:12}}><div><strong style={{fontSize:13}}>{tx.title}</strong><div style={{fontSize:11,opacity:.65}}>{tx.kind.replaceAll("_"," ")} · {new Date(tx.created_at).toLocaleString()}</div><small style={{opacity:.7}}>{tx.status==="REPORTED"?"Reported by you · Awaiting external confirmation":tx.status==="PENDING"?"Pending · payment not yet confirmed":tx.status}</small>{tx.destination_url?<div><a href={tx.destination_url} target="_blank" rel="noopener noreferrer" style={{fontSize:11}}>Open portal <ExternalLink size={11} style={{display:"inline"}}/></a></div>:null}{tx.status==="PENDING"&&(tx.kind==="TOP_UP"||tx.kind==="TOKEN_PURCHASE")?<div><button type="button" disabled={Boolean(busyAction)||busy} onClick={()=>void resumePayment(tx)} style={{marginTop:8,padding:"7px 10px",border:0,borderRadius:8,background:"#276b4a",color:"#fff",fontSize:12,fontWeight:650,opacity:Boolean(busyAction)||busy?0.65:1}}>{busyAction==="resume:"+tx.id?"Checking order…":"Continue payment"}</button></div>:null}</div><strong>{money(tx.amount_minor,tx.currency)}</strong></article>)}</section>
+ {loading?<p><LoaderCircle size={15}/> Loading wallet activity…</p>:error&&!data?<p role="alert" style={{fontSize:13,opacity:.8}}>Wallet history is unavailable: {error}</p>:!data?.transactions.length?<p style={{opacity:.65,fontSize:13}}>No transactions yet.</p>:data.transactions.map(tx=><article key={tx.id} style={{display:"flex",justifyContent:"space-between",gap:12,flexWrap:"wrap",borderTop:"1px solid var(--border, #ddd)",paddingTop:12}}><div><strong style={{fontSize:13}}>{tx.title}</strong><div style={{fontSize:11,opacity:.65}}>{tx.kind.replaceAll("_"," ")} · {new Date(tx.created_at).toLocaleString()}</div><small style={{opacity:.7}}>{tx.status==="REPORTED"?"Reported by you · Awaiting external confirmation":tx.status==="PENDING"?"Pending · payment not yet confirmed":tx.status}</small>{tx.destination_url?<div><a href={tx.destination_url} target="_blank" rel="noopener noreferrer" style={{fontSize:11}}>Open portal <ExternalLink size={11} style={{display:"inline"}}/></a></div>:null}{tx.status==="PENDING"&&(tx.kind==="TOP_UP"||tx.kind==="TOKEN_PURCHASE")?<div><button type="button" disabled={Boolean(busyAction)||busy||!resumeSessions[tx.id]} onClick={()=>resumePayment(tx)} style={{marginTop:8,padding:"7px 10px",border:0,borderRadius:8,background:"#276b4a",color:"#fff",fontSize:12,fontWeight:650,opacity:Boolean(busyAction)||busy||!resumeSessions[tx.id]?0.65:1}}>{busyAction==="resume:"+tx.id?"Opening checkout…":resumeSessions[tx.id]?"Continue payment":"Preparing payment…"}</button></div>:null}</div><strong>{money(tx.amount_minor,tx.currency)}</strong></article>)}</section>
  <small style={{opacity:.6,lineHeight:1.5}}><Clock3 size={12} style={{display:"inline",verticalAlign:"middle"}}/> Cashfree payment confirmation is server-verified. Add money is credited in INR only. Withdrawals and purchased credits are separate services. University fees remain external.</small>
  </main>;
 }

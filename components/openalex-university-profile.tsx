@@ -7,7 +7,7 @@ import UniversityProfile from "@/components/university/UniversityProfile";
 import type { University, Field, PhotoField, Fact } from "@/components/university/types";
 
 type Institution = {
-  id: string; name: string; website: string | null; countryCode: string | null;
+  id: string; name: string; website: string | null; imageUrl: string | null; imageThumbnailUrl: string | null; countryCode: string | null;
   city: string | null; region: string | null; country: string | null;
   type: string; worksCount: number | null; updatedAt: string | null;
 };
@@ -60,6 +60,7 @@ function toProfile(institution: Institution, slug: string, evidence: ProfileEvid
     website: toField(institution.website, institution.website),
     applyUrl: toField(null, null),
     heroPhoto: emptyPhoto(),
+    logo: toField(institution.imageThumbnailUrl || institution.imageUrl, source),
     courses: { photo: emptyPhoto(), items: globalCourses.map((course) => ({
       name: course.title,
       officialUrl: toField(course.sourceUrl, course.sourceUrl),

@@ -6889,3 +6889,16 @@ a,
   .magnetic-cta { transform: none !important; }
   .magnetic-cta-label { transform: none !important; }
 }
+
+.origin-disclosure-panel {
+  animation: admitos-origin-menu-in 220ms var(--motion-spring) both;
+  transform-origin: var(--disclosure-origin, 50% 0%);
+}
+.hold-confirm-button .hold-confirm-fill { border-radius: inherit; }
+.hold-confirm-wrap .hold-confirm-status:empty { display: none; }
+.checkButton[aria-pressed="true"] {
+  color: var(--green, #397653);
+}
+@media (prefers-reduced-motion: reduce) {
+  .origin-disclosure-panel { animation: none; }
+}

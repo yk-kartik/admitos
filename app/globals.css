@@ -1906,6 +1906,16 @@ input:focus-visible {
   font-weight: 700;
 }
 
+.university-card-mark img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 4px;
+  object-fit: contain;
+  border-radius: inherit;
+}
+
+
 .university-card-main {
   min-width: 0;
 }

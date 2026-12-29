@@ -313,7 +313,7 @@ function ProfileDocuments({ disabled }: { disabled: boolean }) {
   }
 
   async function remove(id: string) {
-    if (!window.confirm("Delete this private document?")) return;
+
     setBusy(true);
     try {
       const response = await fetch("/api/profile/documents", { method: "DELETE", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id }) });

@@ -170,7 +170,7 @@ export function ElasticTabs({
   const [indicator, setIndicator] = useState({ left: 0, width: 0, visible: false });
   useEffect(() => {
     const update = () => {
-      const active = root.current?.querySelector<HTMLButtonElement>(`[data-tab-id="${CSS.escape(selectedId)}"]`);
+      const active = Array.from(root.current?.querySelectorAll<HTMLButtonElement>("[data-tab-id]") ?? []).find((button) => button.dataset.tabId === selectedId);
       if (active) setIndicator({ left: active.offsetLeft, width: active.offsetWidth, visible: true });
     };
     update();

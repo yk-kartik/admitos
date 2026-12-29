@@ -115,7 +115,7 @@ export function HoldToConfirmButton({
         interval.current = null;
         setHolding(false);
         setMessage("Confirmed.");
-        void onConfirm();
+        void Promise.resolve(onConfirm()).finally(() => {\n          window.setTimeout(() => { completed.current = false; setProgress(0); }, 700);\n        });
       }
     }, 16);
   }

@@ -54,7 +54,7 @@ export async function POST(request: Request) {
     }, randomUUID());
     if (!created.payment_session_id || created.order_id !== orderId) throw new Error("Cashfree returned an incomplete order response.");
     await database.execute(sql`UPDATE admitos_money_transactions SET cashfree_order_id=${orderId},updated_at=now() WHERE id=${transactionId} AND user_id=${identity.user.id}`);
-    return Response.json({ data: { paymentSessionId: created.payment_session_id, mode: config.mode } }, { status: 201, headers: { "Cache-Control": "no-store" } });
+    return Response.json({ data: { orderId, paymentSessionId: created.payment_session_id, mode: config.mode } }, { status: 201, headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     console.error("Cashfree support order failed", error instanceof Error ? error.message : "unknown");
     await database.execute(sql`UPDATE admitos_money_transactions SET status='FAILED',updated_at=now() WHERE id=${transactionId} AND status='PENDING'`).catch(() => undefined);

@@ -1,7 +1,7 @@
 "use client";
 
 import { Heart } from "lucide-react";
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from "react";
 
 type MagneticButtonProps = {
   children: ReactNode;
@@ -128,7 +128,7 @@ export function HoldToConfirmButton({
         type="button"
         className={`hold-confirm-button ${className}`}
         aria-label={label}
-        aria-describedby={`hold-status-${label.replace(/[^a-z0-9]/gi, "-")}`}
+        aria-describedby={statusId}
         disabled={disabled}
         onPointerDown={(event) => { event.currentTarget.setPointerCapture(event.pointerId); begin(); }}
         onPointerUp={stop}
@@ -144,7 +144,7 @@ export function HoldToConfirmButton({
         <span className="hold-confirm-fill" aria-hidden="true" />
         <span className="hold-confirm-copy">{holding ? confirmLabel : children}</span>
       </button>
-      <span className="hold-confirm-status" id={`hold-status-${label.replace(/[^a-z0-9]/gi, "-")}`} role="status">{message}</span>
+      <span className="hold-confirm-status" id={statusId} role="status">{message}</span>
     </span>
   );
 }

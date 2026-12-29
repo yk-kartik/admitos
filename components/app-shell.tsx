@@ -11,7 +11,7 @@ import {
   X,
 } from "lucide-react";
 import { usePathname } from "next/navigation";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { navigationItems } from "@/data/navigation";
 import { Sidebar } from "@/components/sidebar";
 import { AccountNavigation } from "@/components/account-navigation";
@@ -29,6 +29,8 @@ export function AppShell({ children, initialUser }: AppShellProps) {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [theme, setTheme] = useState<"light" | "dark">("light");
   const [themeReady, setThemeReady] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const searchInputRef = useRef<HTMLInputElement>(null);
 
   // Read the saved preference after hydration. Reading localStorage in the
   // state initializer can disagree with the server render and overwrite the
@@ -121,14 +123,27 @@ export function AppShell({ children, initialUser }: AppShellProps) {
             >
               <SunMoon size={17} strokeWidth={1.8} aria-hidden="true" />
             </button>
-            <label className="search-box">
-              <Search size={15} aria-hidden="true" />
+            <div className={`search-box${searchOpen ? " search-box-open" : ""}`}>
+              <button
+                className="search-expand-button"
+                type="button"
+                aria-label={searchOpen ? "Close workspace search" : "Open workspace search"}
+                aria-expanded={searchOpen}
+                onClick={() => setSearchOpen((open) => !open)}
+              >
+                {searchOpen ? <X size={15} aria-hidden="true" /> : <Search size={15} aria-hidden="true" />}
+              </button>
               <input
+                ref={searchInputRef}
                 type="search"
                 aria-label="Search workspace"
                 placeholder="Search workspace"
+                tabIndex={searchOpen ? 0 : -1}
+                onKeyDown={(event) => {
+                  if (event.key === "Escape") setSearchOpen(false);
+                }}
               />
-            </label>
+            </div>
             <button
               className="icon-button"
               type="button"

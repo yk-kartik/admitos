@@ -143,7 +143,7 @@ function AdmitosAgentContent() {
   }
 
   async function deleteConversation(item: Conversation) {
-    if (!window.confirm("Delete this conversation and its messages?")) return;
+
     setDeletingId(item.id);
     setError("");
     try {

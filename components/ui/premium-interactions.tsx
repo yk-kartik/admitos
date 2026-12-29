@@ -157,12 +157,14 @@ export function ElasticTabs({
   onSelect,
   label,
   className = "",
+  roleType = "tablist",
 }: {
   items: ElasticTabItem[];
   selectedId: string;
   onSelect: (id: string) => void;
   label: string;
   className?: string;
+  roleType?: "tablist" | "group";
 }) {
   const root = useRef<HTMLDivElement>(null);
   const [indicator, setIndicator] = useState({ left: 0, width: 0, visible: false });
@@ -179,15 +181,16 @@ export function ElasticTabs({
   }, [selectedId, items.length]);
 
   return (
-    <div ref={root} className={`elastic-tabs ${className}`} role="tablist" aria-label={label}>
+    <div ref={root} className={`elastic-tabs ${className}`} role={roleType} aria-label={label}>
       <span className="elastic-tab-indicator" aria-hidden="true" style={{ transform: `translateX(${indicator.left}px)`, width: indicator.width, opacity: indicator.visible ? 1 : 0 }} />
       {items.map((item) => (
         <button
           key={item.id}
           type="button"
-          role="tab"
+          role={roleType === "tablist" ? "tab" : undefined}
           data-tab-id={item.id}
-          aria-selected={selectedId === item.id}
+          aria-selected={roleType === "tablist" ? selectedId === item.id : undefined}
+          aria-pressed={roleType === "group" ? selectedId === item.id : undefined}
           className={selectedId === item.id ? "elastic-tab is-active" : "elastic-tab"}
           onClick={() => onSelect(item.id)}
         >

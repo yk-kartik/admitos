@@ -117,13 +117,13 @@ export function HoldToConfirmButton({
         setHolding(false);
         setMessage("Confirmed.");
         void Promise.resolve(onConfirm()).finally(() => {
-          window.setTimeout(() => { completed.current = false; setProgress(0); }, 700);
+          resetTimer.current = window.setTimeout(() => { completed.current = false; setProgress(0); resetTimer.current = null; }, 700);
         });
       }
     }, 16);
   }
 
-  useEffect(() => () => { if (interval.current) clearInterval(interval.current); }, []);
+  useEffect(() => () => {\n    if (interval.current) clearInterval(interval.current);\n    if (resetTimer.current) clearTimeout(resetTimer.current);\n  }, []);
 
   return (
     <span className="hold-confirm-wrap">

@@ -119,7 +119,7 @@ export default function MoneyPage(){
   checkoutLock.current=true;setBusyAction(key);setError("");setNotice("Opening secure Cashfree checkout…");
   try{
    // No fetch, await, or SDK initialization occurs between this click and checkout().
-   const checkoutPromise=cashfree.checkout({paymentSessionId:session.paymentSessionId,redirectTarget:"_self"});
+   const checkoutPromise=cashfree.checkout({paymentSessionId:session.paymentSessionId,redirectTarget:"_top"});
    void Promise.resolve(checkoutPromise).then(async result=>{
     const checkoutError=getCashfreeCheckoutError(result);
     if(checkoutError){

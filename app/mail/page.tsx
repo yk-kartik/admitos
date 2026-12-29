@@ -54,7 +54,7 @@ export default function MailPage() {
 
   function connect() { router.push("/api/mail/google/connect"); }
   async function disconnect(accountId: string) {
-    if (!window.confirm("Disconnect this mailbox and delete its imported messages and drafts from Admitos?")) return;
+
     setBusy(true); setError("");
     try {
       const response = await fetch(`/api/mail/accounts/${accountId}`, { method: "DELETE" });

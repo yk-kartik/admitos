@@ -151,7 +151,7 @@ export function LifeWorkspace() {
         </form>
         {loading ? <p className={styles.muted}>Loading your tasks…</p> : tasks.length === 0 ? <div className={styles.empty}><Circle/><strong>Your day is open.</strong><span>Add a task or deadline to get started.</span></div> :
           <ul className={styles.itemList}>{tasks.map((item) => <li key={item.id}>
-            <button className={styles.checkButton} onClick={() => void toggleTask(item)} aria-label={Boolean(item.metadata.completed) ? "Mark task incomplete" : "Complete task"}>{Boolean(item.metadata.completed) ? <Check/> : <Circle/>}</button>
+            <button className={styles.checkButton} onClick={() => void toggleTask(item)} aria-label={Boolean(item.metadata.completed) ? "Mark task incomplete" : "Complete task"} aria-pressed={Boolean(item.metadata.completed)}>{Boolean(item.metadata.completed) ? <Check/> : <Circle/>}</button>
             <span className={Boolean(item.metadata.completed) ? styles.done : ""}><strong>{item.title}</strong>{typeof item.metadata.dueDate === "string" && <small>Due {item.metadata.dueDate}</small>}{(typeof item.metadata.priority === "string" || typeof item.metadata.category === "string") && <small className={styles.taskMeta}>{String(item.metadata.priority || "normal").toUpperCase()} · {String(item.metadata.category || "Personal")}</small>}</span>
             <HoldToConfirmButton className={styles.deleteButton} label="Hold to delete task" confirmLabel="Keep holding to delete…" onConfirm={() => removeItem(item.id)}><Trash2/></HoldToConfirmButton>
           </li>)}</ul>}

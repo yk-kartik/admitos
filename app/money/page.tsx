@@ -116,10 +116,10 @@ export default function MoneyPage(){
   if(checkoutLock.current)return;
   const cashfree=cashfreeInstances.current[session.mode];
   if(!cashfree){setError("Cashfree Checkout is not ready. Retry loading it, then continue.");return;}
-  checkoutLock.current=true;setBusyAction(key);setError("");setNotice("Opening secure Cashfree checkout in a new tab…");
+  checkoutLock.current=true;setBusyAction(key);setError("");setNotice("Opening secure Cashfree checkout…");
   try{
    // No fetch, await, or SDK initialization occurs between this click and checkout().
-   const checkoutPromise=cashfree.checkout({paymentSessionId:session.paymentSessionId,redirectTarget:"_blank"});
+   const checkoutPromise=cashfree.checkout({paymentSessionId:session.paymentSessionId,redirectTarget:"_self"});
    void Promise.resolve(checkoutPromise).then(async result=>{
     const checkoutError=getCashfreeCheckoutError(result);
     if(checkoutError){
@@ -134,7 +134,7 @@ export default function MoneyPage(){
      await verifyCashfreeOrder(session.orderId);
      return;
     }
-    setNotice("Cashfree checkout has been opened in a new tab. Complete payment there. AdmitOS will verify it when Cashfree returns.");
+    setNotice("Cashfree checkout is opening. Complete payment there; when Cashfree returns to AdmitOS, we will verify the order automatically.");
    }).catch(error=>setError(error instanceof Error?error.message:"Could not open Cashfree checkout. Your payment has not been marked successful."))
     .finally(()=>{checkoutLock.current=false;setBusyAction("");});
   }catch(error){

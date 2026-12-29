@@ -48,6 +48,7 @@ export function ApplicationTracker({ applications }: ApplicationTrackerProps) {
   const [universities, setUniversities] = useState<University[]>([]);
   const [selectedStatus, setSelectedStatus] = useState<ApplicationStatus | "All">("All");
   const [createOpen, setCreateOpen] = useState(false);
+  const [createOrigin, setCreateOrigin] = useState("50% 0%");
   const [createPending, setCreatePending] = useState(false);
   const [createError, setCreateError] = useState<string | null>(null);
   const [newUniversitySlug, setNewUniversitySlug] = useState("");
@@ -187,8 +188,8 @@ export function ApplicationTracker({ applications }: ApplicationTrackerProps) {
 
       {dataSource === "DATABASE" ? (
         <section className="section-card tracker-create-panel">
-          <div className="copilot-panel-heading"><div><span className="panel-eyebrow">NEW APPLICATION</span><h2>Start an application</h2></div><button className="secondary-button" type="button" onClick={() => { setCreateOpen((current) => !current); setCreateError(null); }}>{createOpen ? "Close" : "Create application"}</button></div>
-          {createOpen && <form className="auth-form" onSubmit={createApplication}>
+          <div className="copilot-panel-heading"><div><span className="panel-eyebrow">NEW APPLICATION</span><h2>Start an application</h2></div><button className="secondary-button" type="button" onPointerDown={(event) => { const rect = event.currentTarget.getBoundingClientRect(); setCreateOrigin(`${event.clientX - rect.left}px ${event.clientY - rect.top}px`); }} onClick={() => { setCreateOpen((current) => !current); setCreateError(null); }}>{createOpen ? "Close" : "Create application"}</button></div>
+          {createOpen && <div className="origin-disclosure-panel" style={{ transformOrigin: createOrigin }}><form className="auth-form" onSubmit={createApplication}>
             <label className="select-control"><span>University</span><select required value={newUniversitySlug} onChange={(event) => { setNewUniversitySlug(event.target.value); setNewProgramId(""); }}><option value="">Choose a university</option>{universities.map((university) => <option key={university.slug} value={university.slug}>{university.name}</option>)}</select></label>
             <label className="select-control"><span>Program</span><select required value={newProgramId} onChange={(event) => setNewProgramId(event.target.value)} disabled={!selectedUniversity}><option value="">Choose a program</option>{selectedUniversity?.programs.map((program) => <option key={program.id} value={program.id}>{program.credential ? `${program.credential} ` : ""}{program.name}</option>)}</select></label>
             <label>Intake<input required value={newIntake} onChange={(event) => setNewIntake(event.target.value)} placeholder="Fall 2027" maxLength={100} /></label>

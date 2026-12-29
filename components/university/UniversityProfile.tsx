@@ -194,7 +194,7 @@ export default function UniversityProfile({ data, onSave, onCompare }: Props) {
     </header>
     {slide(0, heroPhoto, <>
       <p className="uni-eyebrow">ADMITOS · UNIVERSITY PROFILE</p>
-      {institutionLogo ? <div className="uni-institution-logo"><Image src={institutionLogo} alt={name + " logo"} width={96} height={96} unoptimized /></div> : null}
+      {institutionLogo ? <div className="uni-institution-logo"><Image src={institutionLogo} alt={name + " logo"} width={96} height={96} unoptimized priority loading="eager" fetchPriority="high" /></div> : null}
       <h1 aria-label={name}>{Array.from(name).map((character, index) => <span key={index} className="uni-letter" style={{ animationDelay: Math.min(index * 18, 700) + "ms" }}>{character === " " ? "\u00a0" : character}</span>)}</h1>
       <p className="uni-tagline">{data.tagline.value ? <Value field={data.tagline} /> : "Explore the university’s sourced courses, admissions guidance, fees and campus information."}</p>
       <div className="uni-actions">

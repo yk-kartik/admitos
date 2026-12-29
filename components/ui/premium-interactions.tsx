@@ -88,6 +88,7 @@ export function HoldToConfirmButton({
   const statusId = useId();
   const startedAt = useRef<number | null>(null);
   const interval = useRef<ReturnType<typeof setInterval> | null>(null);
+  const resetTimer = useRef<number | null>(null);
   const completed = useRef(false);
 
   function stop() {

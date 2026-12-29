@@ -1,24 +1,45 @@
 import type { Metadata } from "next";
 
 const siteUrl = "https://admitos.in";
+const brandTitle = "AdmitOS | Your admissions, in focus";
+const brandDescription =
+  "A thoughtful workspace for exploring universities, understanding admissions, comparing costs and preparing applications in one place.";
+const socialImage = "/opengraph-image";
+
+const socialPreview = {
+  images: [
+    {
+      url: socialImage,
+      width: 1200,
+      height: 630,
+      alt: "AdmitOS — your university journey, in focus",
+    },
+  ],
+};
 
 export const siteMetadata: Metadata = {
-  metadataBase: siteUrl ? new URL(siteUrl) : undefined,
+  metadataBase: new URL(siteUrl),
   alternates: { canonical: "/" },
   title: {
-    default: "AdmitOS | Your admissions, in focus",
+    default: brandTitle,
     template: "%s | AdmitOS",
   },
-  description:
-    "A thoughtful workspace for planning your international university journey.",
+  description: brandDescription,
   applicationName: "AdmitOS",
   icons: { icon: "/favicon.ico" },
   openGraph: {
     type: "website",
     siteName: "AdmitOS",
-    title: "AdmitOS | Your admissions, in focus",
-    description:
-      "A thoughtful workspace for planning your international university journey.",
+    title: brandTitle,
+    description: brandDescription,
+    url: siteUrl,
+    ...socialPreview,
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: brandTitle,
+    description: brandDescription,
+    ...socialPreview,
   },
   robots: { index: true, follow: true },
 };
@@ -32,7 +53,20 @@ export function publicPageMetadata(
     title,
     description,
     alternates: { canonical: path },
-    openGraph: { title, description, url: path, type: "website" },
+    openGraph: {
+      title: `${title} | AdmitOS`,
+      description,
+      url: path,
+      type: "website",
+      siteName: "AdmitOS",
+      ...socialPreview,
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: `${title} | AdmitOS`,
+      description,
+      ...socialPreview,
+    },
   };
 }
 
@@ -41,5 +75,18 @@ export function noIndexMetadata(title: string, description: string): Metadata {
     title,
     description,
     robots: { index: false, follow: false },
+    openGraph: {
+      title: `${title} | AdmitOS`,
+      description,
+      type: "website",
+      siteName: "AdmitOS",
+      ...socialPreview,
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: `${title} | AdmitOS`,
+      description,
+      ...socialPreview,
+    },
   };
 }

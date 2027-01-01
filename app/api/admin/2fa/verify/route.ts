@@ -2,16 +2,11 @@ import { sql } from "drizzle-orm";
 import { getDatabase } from "@/db/client";
 import { enforceRateLimit, rateLimitResponse } from "@/lib/rate-limit";
 import { getAdminGate, loadTotpSecret, makeAdmin2faCookie, verifyTotp } from "@/lib/admin-2fa";
+import { isTrustedAuthOrigin } from "@/lib/auth-origin";
 
 export const dynamic = "force-dynamic";
-function sameOrigin(request: Request) {
-  const origin = request.headers.get("origin");
-  const host = request.headers.get("host");
-  if (!origin || !host) return false;
-  try { return new URL(origin).host === host; } catch { return false; }
-}
 export async function POST(request: Request) {
-  if (!sameOrigin(request)) return Response.json({ error: "Invalid request origin." }, { status: 403 });
+  if (!isTrustedAuthOrigin(request)) return Response.json({ error: "Invalid request origin." }, { status: 403 });
   const gate = await getAdminGate(request.headers);
   if (gate.status !== "authenticated") return Response.json({ error: "Admin sign-in required." }, { status: gate.status === "unavailable" ? 503 : 403 });
   const limit = await enforceRateLimit({ policy: "otp", request, userId: gate.user.id });

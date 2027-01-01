@@ -35,8 +35,8 @@ type Dependencies = {
 
 export function createCopilotApiHandlers({ authenticate, getRepositories, assess }: Dependencies) {
   return {
-    async GET(request: Request, applicationId: string): Promise<Response> {
-      const identity = await authenticate(request.headers);
+    async GET(request: Request, applicationId: string, resolvedIdentity?: Awaited<ReturnType<typeof authenticate>>): Promise<Response> {
+      const identity = resolvedIdentity ?? await authenticate(request.headers);
       if (!/^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,127}$/.test(applicationId)) {
         return apiError("INVALID_APPLICATION_ID", "A valid application id is required.", 400);
       }
@@ -73,8 +73,8 @@ export function createCopilotApiHandlers({ authenticate, getRepositories, assess
       }
     },
 
-    async PUT(request: Request, applicationId: string): Promise<Response> {
-      const identity = await authenticate(request.headers);
+    async PUT(request: Request, applicationId: string, resolvedIdentity?: Awaited<ReturnType<typeof authenticate>>): Promise<Response> {
+      const identity = resolvedIdentity ?? await authenticate(request.headers);
       if (!/^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,127}$/.test(applicationId)) {
         return apiError("INVALID_APPLICATION_ID", "A valid application id is required.", 400);
       }

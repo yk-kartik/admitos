@@ -281,6 +281,7 @@ export const applications = pgTable("applications", {
   intake: text("intake").notNull(),
   status: applicationStatusEnum("status").notNull(),
   readinessState: applicationReadinessEnum("readiness_state").notNull().default("DRAFT"),
+  humanReviewed: boolean("human_reviewed").notNull().default(false),
   deadline: text("deadline"),
   tasks: jsonb("tasks").$type<{ label: string; complete: boolean }[]>().notNull().default([]),
   sourceId: text("source_id").notNull().references(() => officialSources.sourceId, { onDelete: "restrict" }),
@@ -296,6 +297,7 @@ export const applicationFields = pgTable("application_fields", {
   fieldId: text("field_id").notNull(),
   category: applicationFieldCategoryEnum("category").notNull(),
   label: text("label").notNull(),
+  required: boolean("required").notNull().default(false),
   value: text("value"),
   status: applicationFieldStatusEnum("status").notNull(),
   provenance: jsonb("provenance").$type<Record<string, unknown> | null>(),
@@ -606,6 +608,8 @@ export const institutionCatalogue = pgTable("institution_catalogue", {
   displayName: text("display_name").notNull(),
   ror: text("ror"),
   homepageUrl: text("homepage_url"),
+  imageUrl: text("image_url"),
+  imageThumbnailUrl: text("image_thumbnail_url"),
   countryCode: text("country_code"),
   country: text("country"),
   city: text("city"),
@@ -718,6 +722,7 @@ export const universityCourseCatalogueSync = pgTable("university_course_catalogu
   universityName: text("university_name").notNull(),
   studyLevel: text("study_level").notNull(),
   pendingUrls: jsonb("pending_urls").$type<string[]>().notNull().default([]),
+  failedUrlCounts: jsonb("failed_url_counts").$type<Record<string, number>>().notNull().default({}),
   visitedUrls: jsonb("visited_urls").$type<string[]>().notNull().default([]),
   complete: boolean("complete").notNull().default(false),
   pagesProcessed: integer("pages_processed").notNull().default(0),
@@ -742,7 +747,7 @@ export const universityCourseCatalogueRecords = pgTable("university_course_catal
   duration: text("duration"),
   academicYear: text("academic_year"),
   metadata: jsonb("metadata").notNull().default({}),
-  parserVersion: integer("parser_version").notNull().default(9),
+  parserVersion: integer("parser_version").notNull().default(10),
   lastSeenAt: timestamp("last_seen_at", { withTimezone: true }).notNull().defaultNow(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
@@ -773,7 +778,7 @@ export const admitosReferralInvites = pgTable("admitos_referral_invites", {
   uniqueIndex("admitos_referral_invites_email_unique").on(table.invitedEmail),
   unique("admitos_referral_invites_invitee_user_id_key").on(table.inviteeUserId),
   check("admitos_referral_status_check", sql`${table.status} IN ('PENDING','QUALIFIED','REJECTED')`),
-  check("admitos_referral_reward_check", sql`${table.rewardTokens} = 1000`),
+  check("admitos_referral_reward_check", sql`${table.rewardTokens} > 0 AND ${table.rewardTokens} <= 100000`),
   check("admitos_referral_email_lower_check", sql`${table.invitedEmail} = lower(${table.invitedEmail})`),
 ]);
 
@@ -871,6 +876,7 @@ export const institutionCourseCatalogueRecords = pgTable("institution_course_cat
 }, (table) => [
   unique("institution_course_catalogue_records_institution_key_course_key_key").on(table.institutionKey, table.courseKey),
   index("institution_course_catalogue_institution_idx").on(table.institutionKey, table.studyLevel, table.title),
+  index("institution_course_catalogue_records_title_trgm_idx").using("gin", sql`${table.title} gin_trgm_ops`),
 ]);
 
 export const accountRetentionNotices = pgTable("account_retention_notices", {

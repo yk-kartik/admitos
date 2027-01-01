@@ -53,7 +53,10 @@ function useHubItems(kind: "life" | "community") {
       setLoading(false);
     }
   }, [kind]);
-  useEffect(() => { void refresh(); }, [refresh]);
+  useEffect(() => {
+    const timer = window.setTimeout(() => { void refresh(); }, 0);
+    return () => window.clearTimeout(timer);
+  }, [refresh]);
   return { items, setItems, loading, error, refresh };
 }
 
@@ -69,7 +72,7 @@ async function createItem(payload: { kind: HubKind; title: string; body?: string
 }
 
 export function LifeWorkspace() {
-  const { items, setItems, loading, error, refresh } = useHubItems("life");
+  const { items, setItems, loading } = useHubItems("life");
   const [task, setTask] = useState("");
   const [taskDate, setTaskDate] = useState("");
   const [taskPriority, setTaskPriority] = useState("normal");
@@ -138,7 +141,7 @@ export function LifeWorkspace() {
       <div className={styles.metric}><Target/><strong>{goals.length}</strong><span>Personal goals</span></div>
       <div className={styles.metric}><Coins/><strong>{expenses.length}</strong><span>Tracked expenses</span></div>
     </div>
-    {message && <p className={styles.notice} role="alert">{message}</p>}
+    {message && <p className={styles.notice} role={message.startsWith("Your post was submitted") ? "status" : "alert"}>{message}</p>}
     <div className={styles.columns}>
       <section className={styles.panel}>
         <div className={styles.panelTitle}><div><span className={styles.panelEyebrow}>PLAN YOUR DAY</span><h2>Tasks & calendar</h2></div><CalendarDays/></div>
@@ -219,7 +222,7 @@ export function CommunityWorkspace() {
     try {
       const response = await fetch("/api/student-hub/interactions", { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "comment", postId, body }) });
       if (!response.ok) throw new Error(await readError(response));
-      const result = await response.json() as { data: { id: string; body: string; authorName: string | null; createdAt: string } };
+      await response.json();
       setCommentDrafts((current) => ({ ...current, [postId]: "" }));
       setInteractionError("Your comment was submitted for admin review and will appear after approval.");
     } catch (reason) { setInteractionError(reason instanceof Error ? reason.message : "Could not add comment."); }
@@ -250,7 +253,7 @@ export function CommunityWorkspace() {
       <section className={styles.feed}>
         <div className={styles.panelTitle}><div><span className={styles.panelEyebrow}>GLOBAL STUDENT NETWORK</span><h2>Community conversations</h2></div><UsersIcon/></div>
         <input className={styles.feedSearch} aria-label="Search community posts" value={feedSearch} onChange={(event) => setFeedSearch(event.target.value)} placeholder="Search conversations, topics or students…" />
-        {interactionError && <p className={styles.notice} role="alert">{interactionError}</p>}
+        {interactionError && <p className={styles.notice} role={interactionError.startsWith("Your comment was submitted") ? "status" : "alert"}>{interactionError}</p>}
         {loading ? <p className={styles.muted}>Loading conversations…</p> : error ? <div className={styles.empty}><strong>Community unavailable</strong><span>{error}</span><button className={styles.secondaryButton} onClick={() => void refresh()}><RefreshCw size={14}/> Try again</button></div> : items.length === 0 ? <div className={styles.empty}><MessageCircle/><strong>Start the first conversation.</strong><span>Ask a question or share something that could help another student.</span></div> :
           visibleItems.map((item) => <article className={styles.post} key={item.id}><div className={styles.avatar}>{(item.authorName || "S").trim().charAt(0).toUpperCase()}</div><div><div className={styles.postMeta}><strong>{item.authorName || "AdmitOS student"}</strong><span>{new Date(item.createdAt).toLocaleDateString()}</span></div><h3>{item.title}</h3><p>{item.body}</p><div className={styles.postActions}><LiquidHeartButton pressed={Boolean(item.reactedByMe)} count={Number(item.reactionCount || 0)} onPress={() => reactToPost(item)} /><button type="button" onClick={() => void loadComments(item.id)}>Comments · {Number(item.commentCount || 0)}</button></div>{expandedPost === item.id && <div className={styles.commentPanel}>{(comments[item.id] || []).map((comment) => <div className={styles.comment} key={comment.id}><strong>{comment.authorName || "Student"}</strong><p>{comment.body}</p><small>{new Date(comment.createdAt).toLocaleString()}</small></div>)}{comments[item.id]?.length === 0 && <p className={styles.muted}>No comments yet. Start the conversation.</p>}<form className={styles.commentForm} onSubmit={(event) => { event.preventDefault(); void addComment(item.id); }}><input aria-label="Write a comment" value={commentDrafts[item.id] || ""} onChange={(event) => setCommentDrafts((current) => ({ ...current, [item.id]: event.target.value }))} placeholder="Write a thoughtful comment…" maxLength={1000} required/><button type="submit" disabled={!(commentDrafts[item.id] || "").trim()}>Reply</button></form></div>}</div></article>)}
       </section>

@@ -8,6 +8,13 @@ export const metadata = publicPageMetadata(
   "Search a live global directory of universities and education institutions in AdmitOS.",
 );
 
-export default function UniversitiesPage() {
-  return <LiveUniversityDirectory />;
+export default async function UniversitiesPage({
+  searchParams,
+}: {
+  searchParams?: Promise<{ q?: string | string[] }>;
+}) {
+  const params = searchParams ? await searchParams : {};
+  const rawQuery = Array.isArray(params.q) ? params.q[0] : params.q;
+  const initialQuery = rawQuery?.trim().slice(0, 120) ?? "";
+  return <LiveUniversityDirectory key={initialQuery} initialQuery={initialQuery} />;
 }

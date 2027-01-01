@@ -18,6 +18,12 @@ const CURRENCIES = [
 type Props = { compact?: boolean };
 type UniversityResponse = { data?: University[]; dataSource?: string };
 
+function getVerifiedTuition(program?: UniversityProgram | null) {
+  return program?.source.verificationStatus === "verified" && program.source.sourceUrl
+    ? parseTuition(program.annualTuition)
+    : null;
+}
+
 export function BudgetCalculator({ compact = false }: Props) {
   const [currency, setCurrency] = useState("INR");
   const [convertTo, setConvertTo] = useState("GBP");
@@ -43,9 +49,15 @@ export function BudgetCalculator({ compact = false }: Props) {
         const payload = await response.json() as UniversityResponse;
         if (!Array.isArray(payload.data)) throw new Error("University data could not be read.");
         if (active) {
+          const firstProgram = payload.data[0]?.programs[0];
+          const tuition = getVerifiedTuition(firstProgram);
           setUniversities(payload.data);
           setSelectedUniversity(payload.data[0]?.slug ?? "");
-          setSelectedProgram(payload.data[0]?.programs[0]?.id ?? "");
+          setSelectedProgram(firstProgram?.id ?? "");
+          if (tuition) {
+            setCosts((current) => ({ ...current, tuition: String(tuition.amount) }));
+            setCurrency(tuition.currency);
+          }
         }
       } catch (error) {
         if (active) setUniversityError(error instanceof Error ? error.message : "Could not load universities.");
@@ -58,20 +70,10 @@ export function BudgetCalculator({ compact = false }: Props) {
 
   const university = universities.find((item) => item.slug === selectedUniversity) ?? null;
   const program = university?.programs.find((item) => item.id === selectedProgram) ?? null;
-  const verifiedTuition = program?.source.verificationStatus === "verified" && Boolean(program.source.sourceUrl)
-    ? parseTuition(program.annualTuition)
-    : null;
+  const verifiedTuition = getVerifiedTuition(program);
   const durationYears = parseDurationYears(program?.duration);
 
-  useEffect(() => {
-    if (!verifiedTuition) return;
-    setCosts((current) => ({ ...current, tuition: String(verifiedTuition.amount) }));
-    setCurrency(verifiedTuition.currency);
-  }, [verifiedTuition?.amount, verifiedTuition?.currency]);
-
   const refreshRates = useCallback(async () => {
-    setLoading(true);
-    setRateError("");
     try {
       const response = await fetch(`/api/currency-rates?base=${encodeURIComponent(currency)}`, { cache: "no-store" });
       if (!response.ok) throw new Error("Rates are temporarily unavailable.");
@@ -80,6 +82,7 @@ export function BudgetCalculator({ compact = false }: Props) {
       setRates(data.rates);
       setRateDate(data.date ?? null);
       setLastChecked(new Date().toISOString());
+      setRateError("");
     } catch (error) {
       setRateError(error instanceof Error ? error.message : "Could not refresh exchange rates.");
     } finally {
@@ -88,11 +91,12 @@ export function BudgetCalculator({ compact = false }: Props) {
   }, [currency]);
 
   useEffect(() => {
-    void refreshRates();
+    const initialRefresh = window.setTimeout(() => void refreshRates(), 0);
     const interval = window.setInterval(() => void refreshRates(), 12 * 60 * 60 * 1000);
     const onVisible = () => { if (document.visibilityState === "visible") void refreshRates(); };
     document.addEventListener("visibilitychange", onVisible);
     return () => {
+      window.clearTimeout(initialRefresh);
       window.clearInterval(interval);
       document.removeEventListener("visibilitychange", onVisible);
     };
@@ -113,17 +117,18 @@ export function BudgetCalculator({ compact = false }: Props) {
 
   function chooseUniversity(slug: string) {
     const next = universities.find((item) => item.slug === slug);
+    const firstProgram = next?.programs[0];
+    const tuition = getVerifiedTuition(firstProgram);
     setSelectedUniversity(slug);
-    setSelectedProgram(next?.programs[0]?.id ?? "");
-    setCosts((current) => ({ ...current, tuition: "" }));
+    setSelectedProgram(firstProgram?.id ?? "");
+    setCosts((current) => ({ ...current, tuition: tuition ? String(tuition.amount) : "" }));
+    if (tuition) setCurrency(tuition.currency);
   }
 
   function chooseProgram(id: string) {
-    const next = university?.programs.find((item) => item.id === id) as UniversityProgram | undefined;
+    const next = university?.programs.find((item) => item.id === id);
     setSelectedProgram(id);
-    const tuition = next?.source.verificationStatus === "verified" && next.source.sourceUrl
-      ? parseTuition(next.annualTuition)
-      : null;
+    const tuition = getVerifiedTuition(next);
     setCosts((current) => ({ ...current, tuition: tuition ? String(tuition.amount) : "" }));
     if (tuition) setCurrency(tuition.currency);
   }
@@ -215,7 +220,7 @@ export function BudgetCalculator({ compact = false }: Props) {
           <strong>{formatter(currency).format(yearlyCosts)}</strong>
           {largestCost && largestCost[1] > 0 && <span className={styles.converted}>Largest cost: {costLabels[largestCost[0]]}</span>}
         </div>
-        <button type="button" onClick={() => void refreshRates()} disabled={loading} aria-label="Refresh exchange rates">
+        <button type="button" onClick={() => { setLoading(true); setRateError(""); void refreshRates(); }} disabled={loading} aria-label="Refresh exchange rates">
           <RefreshCw size={15} className={loading ? styles.spinning : ""} /> {loading ? "Updating" : "Refresh rates"}
         </button>
       </div>

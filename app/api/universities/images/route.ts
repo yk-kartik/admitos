@@ -94,7 +94,7 @@ export async function GET(request: NextRequest): Promise<Response> {
         next: { revalidate: 86400 },
         signal: AbortSignal.timeout(12000),
       });
-      if (!response.ok) return [];
+      if (!response.ok) throw new Error(`Wikimedia returned ${response.status}.`);
       const payload = await response.json() as { query?: { pages?: Record<string, CommonsImage> } };
       return Object.values(payload.query?.pages ?? {});
     }));
@@ -137,8 +137,8 @@ export async function GET(request: NextRequest): Promise<Response> {
     });
   } catch {
     return Response.json({ error: "Licensed university photography is temporarily unavailable.", data: [] }, {
-      status: 200,
-      headers: { "Cache-Control": "public, s-maxage=3600, stale-while-revalidate=86400" },
+      status: 503,
+      headers: { "Cache-Control": "no-store" },
     });
   }
 }

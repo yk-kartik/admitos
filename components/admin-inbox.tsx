@@ -44,7 +44,10 @@ export function AdminInbox({ adminEmail }: { adminEmail: string }) {
     }
   }, []);
 
-  useEffect(() => { void refresh(); }, [refresh]);
+  useEffect(() => {
+    const timer = window.setTimeout(() => { void refresh(); }, 0);
+    return () => window.clearTimeout(timer);
+  }, [refresh]);
 
   const visible = useMemo(() => items.filter((item) => {
     const matchesType = filter === "all" || item.type === filter;

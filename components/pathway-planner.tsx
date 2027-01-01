@@ -1,7 +1,8 @@
 "use client";
 
 import { ArrowRight, CircleHelp, Compass, Info } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import Link from "next/link";
 import type { StudyPathway } from "@/types";
 import { PageHeading } from "@/components/ui/page-heading";
 import { ElasticTabs } from "@/components/ui/premium-interactions";
@@ -12,12 +13,7 @@ type PathwayPlannerProps = {
 
 export function PathwayPlanner({ pathways }: PathwayPlannerProps) {
   const [activePathwayId, setActivePathwayId] = useState(pathways[0]?.id ?? "");
-  useEffect(() => {
-    if (!pathways.some((pathway) => pathway.id === activePathwayId) && pathways.length > 0) {
-      setActivePathwayId(pathways[0].id);
-    }
-  }, [activePathwayId, pathways]);
-  const activePathway = pathways.find((pathway) => pathway.id === activePathwayId);
+  const activePathway = pathways.find((pathway) => pathway.id === activePathwayId) ?? pathways[0];
 
   if (!pathways.length) return (
     <div className="workspace-page pathway-planner">
@@ -26,7 +22,7 @@ export function PathwayPlanner({ pathways }: PathwayPlannerProps) {
         <span className="profile-section-icon"><Compass size={18} aria-hidden="true" /></span>
         <h2>Pathway options are being prepared</h2>
         <p>There are no reviewed route records available to display yet. We will only publish routes after checking the relevant university guidance, rather than showing unverified transfer promises.</p>
-        <a className="secondary-button" href="/universities">Explore universities</a>
+        <Link className="secondary-button" href="/universities">Explore universities</Link>
       </section>
     </div>
   );

@@ -157,7 +157,7 @@ export async function POST(request: Request) {
       return Response.json({ error: "You can keep up to 10 AI chats. Delete an older conversation before creating another." }, { status: 409 });
     }
     const [created] = await db.insert(mailAgentConversations).values({ id: randomUUID(), userId: auth.user.id, title: "New chat" }).returning();
-    const greeting = "Moshi mosh! Ore wa Monkey D. Luffy! Kaizoku oni, ore wa naru! How may I help youu??";
+    const greeting = "Hello, I’m your AdmitOS Workforce assistant. How can I help with your email and study planning today?";
     const [welcome] = await db.insert(mailAgentMessages).values({ id: randomUUID(), conversationId: created.id, role: "assistant", contentCiphertext: encryptMailSecret(greeting), citations: [] }).returning();
     return Response.json({ conversation: { id: created.id, title: created.title }, message: { id: welcome.id, role: welcome.role, content: greeting, citations: [], createdAt: welcome.createdAt } });
   }

@@ -46,7 +46,10 @@ export function PaymentApprovals({ adminEmail }: { adminEmail: string }) {
     } finally { setLoading(false); }
   }, []);
 
-  useEffect(() => { void refresh(); }, [refresh]);
+  useEffect(() => {
+    const timer = window.setTimeout(() => { void refresh(); }, 0);
+    return () => window.clearTimeout(timer);
+  }, [refresh]);
 
   const visible = useMemo(() => payments.filter((payment) =>
     filter === "all" || (filter === "needs_review" ? ["PENDING", "REPORTED"].includes(payment.status) : payment.status === filter)

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
-const siteUrl = "https://www.admitos.in";
+export const SITE_URL = "https://www.admitos.in";
+const siteUrl = SITE_URL;
 const brandTitle = "AdmitOS | Your admissions, in focus";
 const brandDescription =
   "A thoughtful workspace for exploring universities, understanding admissions, comparing costs and preparing applications in one place.";

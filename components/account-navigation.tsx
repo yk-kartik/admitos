@@ -24,21 +24,23 @@ export function AccountNavigation({ activePath, onNavigate, variant, initialUser
   const [signedOut, setSignedOut] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const [signOutError, setSignOutError] = useState("");
-  const [walletBalance, setWalletBalance] = useState<string | null>(null);
+  const [walletBalanceFor, setWalletBalanceFor] = useState<{ userId: string; balance: string } | null>(null);
   const user = !signedOut ? (session.data?.user ?? initialUser) : null;
+  const userId = user?.id;
+  const walletBalance = walletBalanceFor && walletBalanceFor.userId === userId ? walletBalanceFor.balance : null;
   const destination = encodeURIComponent(returnPath(activePath));
   const signInHref = `/sign-in?returnTo=${destination}`;
   const signUpHref = `/sign-in?mode=sign-up&returnTo=${destination}`;
 
   useEffect(() => {
-    if (!user) { setWalletBalance(null); return; }
+    if (!userId) return;
     let cancelled = false;
     fetch("/api/money", { credentials: "same-origin", cache: "no-store" })
       .then(async response => { if (!response.ok) return null; const body = await response.json(); return body.data?.balances as Array<{ currency: string; balance_minor: string }> | undefined; })
-      .then(balances => { if (cancelled || !balances) return; const minor = balances.find(item => item.currency === "INR")?.balance_minor ?? "0"; setWalletBalance(new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 2 }).format(Number(minor) / 100)); })
-      .catch(() => { if (!cancelled) setWalletBalance(null); });
+      .then(balances => { if (cancelled || !balances) return; const minor = balances.find(item => item.currency === "INR")?.balance_minor ?? "0"; setWalletBalanceFor({ userId, balance: new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 2 }).format(Number(minor) / 100) }); })
+      .catch(() => { if (!cancelled) setWalletBalanceFor(null); });
     return () => { cancelled = true; };
-  }, [user?.id]);
+  }, [userId]);
 
   if (session.isPending && !user) {
     return <div className={`account-navigation account-navigation-${variant}`} aria-label="Checking account status" />;

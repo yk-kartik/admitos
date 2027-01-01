@@ -95,11 +95,6 @@ export function OpenAlexUniversityProfile({ slug, institutionId }: { slug: strin
 
   useEffect(() => {
     const controller = new AbortController();
-    setLoading(true);
-    setError("");
-    setInstitution(null);
-    setEvidence(null);
-    setGlobalCourses([]);
     async function load() {
       try {
         const query = slug.replace(/-/g, " ");
@@ -115,8 +110,6 @@ export function OpenAlexUniversityProfile({ slug, institutionId }: { slug: strin
           (!expectedId || normalizeInstitutionId(item.id) === expectedId)
         );
         if (!match) throw new Error("The requested university name and directory record do not match. Please return to the directory and open the correct profile.");
-        setEvidence(null);
-        setGlobalCourses([]);
         setInstitution(match);
         void fetch("/api/universities/global-courses?id=" + encodeURIComponent(match.id), { cache: "no-store", signal: controller.signal })
           .then(async (courseResponse) => courseResponse.ok ? await courseResponse.json() as { data?: GlobalCourse[] } : null)

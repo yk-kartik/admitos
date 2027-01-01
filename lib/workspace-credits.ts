@@ -67,6 +67,7 @@ export async function chargeWorkspaceMessageReads(userId: string, messageIds: st
         SELECT 1 FROM workspace_token_ledger l
         WHERE l.source = 'WORKSPACE_USAGE'
           AND l.source_ref = 'mail-read:' || r.message_id
+          AND l.user_id = ${userId}
       )
     ),
     balance AS MATERIALIZED (

@@ -2,12 +2,13 @@ import { sql } from "drizzle-orm";
 import { headers } from "next/headers";
 import { getDatabase } from "@/db/client";
 import { getAdminGate } from "@/lib/admin-2fa";
+import { enforceRateLimit, rateLimitResponse } from "@/lib/rate-limit";
 
 async function access() {
   const gate = await getAdminGate(await headers());
   if (gate.status !== "authenticated") return { response: Response.json({ error: { message: "Admin sign-in required." } }, { status: gate.status === "unavailable" ? 503 : gate.status === "unauthenticated" ? 401 : 403 }) };
   if (gate.role !== "admin" || !gate.verified) return { response: Response.json({ error: { message: "Verified administrator access required." } }, { status: 403 }) };
-  return { ok: true };
+  return { ok: true, userId: gate.user.id };
 }
 export async function GET() {
   const gate = await access();
@@ -25,6 +26,8 @@ export async function GET() {
 export async function PATCH(request: Request) {
   const gate = await access();
   if ("response" in gate) return gate.response;
+  const limit = await enforceRateLimit({ policy: "mutation", request, userId: gate.userId });
+  if (!limit.allowed) return rateLimitResponse(limit);
   const db = getDatabase();
   if (!db) return Response.json({ error: { message: "Database unavailable." } }, { status: 503 });
   const body = await request.json().catch(() => null) as Record<string, unknown> | null;

@@ -4,7 +4,6 @@ import { getDatabase } from "@/db/client";
 import { institutionCatalogue, institutionCatalogueSync } from "@/db/schema";
 
 export const dynamic = "force-dynamic";
-export const revalidate = 300;
 
 const OPENALEX_ENDPOINT = "https://api.openalex.org/institutions";
 const FIELDS = "id,display_name,ror,homepage_url,image_url,image_thumbnail_url,country_code,geo,type,updated_date,works_count";
@@ -27,28 +26,6 @@ function safeImageUrl(value: string | null | undefined): string | null {
     const url = new URL(value);
     return url.protocol === "https:" ? url.toString() : null;
   } catch { return null; }
-}
-
-async function loadInstitutionImages(ids: string[], apiKey?: string): Promise<Map<string, { imageUrl: string | null; imageThumbnailUrl: string | null }>> {
-  const images = new Map<string, { imageUrl: string | null; imageThumbnailUrl: string | null }>();
-  const uniqueIds = [...new Set(ids)].filter((id) => /^I\d+$/.test(id)).slice(0, 50);
-  if (!uniqueIds.length) return images;
-  const url = new URL(OPENALEX_ENDPOINT);
-  url.searchParams.set("filter", "ids.openalex:" + uniqueIds.join("|"));
-  url.searchParams.set("per_page", String(uniqueIds.length));
-  url.searchParams.set("select", "id,image_url,image_thumbnail_url");
-  url.searchParams.set("mailto", "support@admitos.in");
-  if (apiKey) url.searchParams.set("api_key", apiKey);
-  try {
-    const response = await fetch(url, { headers: { Accept: "application/json" }, next: { revalidate: 86400 }, signal: AbortSignal.timeout(8000) });
-    if (!response.ok) return images;
-    const payload = await response.json() as { results?: Array<{ id?: string; image_url?: string | null; image_thumbnail_url?: string | null }> };
-    for (const item of payload.results ?? []) {
-      const id = item.id?.split("/").pop();
-      if (id) images.set(id, { imageUrl: safeImageUrl(item.image_url), imageThumbnailUrl: safeImageUrl(item.image_thumbnail_url) });
-    }
-  } catch { /* Image enrichment is optional; the directory remains available. */ }
-  return images;
 }
 
 function json(data: unknown, status = 200, headers: HeadersInit = {}) {
@@ -170,14 +147,13 @@ export async function GET(request: NextRequest): Promise<Response> {
           .orderBy(asc(institutionCatalogue.displayName))
           .limit(perPage)
           .offset(offset);
-        const imageMap = await loadInstitutionImages(rows.map((item) => item.openalexId), apiKey);
         const data = rows.map((item) => ({
           id: "https://openalex.org/" + item.openalexId,
           name: item.displayName,
           ror: item.ror,
           website: item.homepageUrl,
-          imageUrl: imageMap.get(item.openalexId)?.imageUrl ?? null,
-          imageThumbnailUrl: imageMap.get(item.openalexId)?.imageThumbnailUrl ?? null,
+          imageUrl: item.imageUrl,
+          imageThumbnailUrl: item.imageThumbnailUrl,
           countryCode: item.countryCode,
           city: item.city,
           region: null,

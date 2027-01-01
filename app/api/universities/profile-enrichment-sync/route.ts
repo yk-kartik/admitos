@@ -3,6 +3,9 @@ import { eq, sql } from "drizzle-orm";
 import { getDatabase } from "@/db/client";
 import { evidenceRecords, officialSources, universities } from "@/db/schema";
 import { getUniversityProfile, universityProfileSlugs } from "@/data/universities/index";
+import { getConfiguredAcademicYear, verifyCronBearer } from "@/lib/cron-auth";
+import { isGenericCourseCandidateTitle } from "@/lib/course-candidate-title";
+import { fetchUniversityUrl } from "@/lib/public-university-url";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -99,15 +102,12 @@ function discoverOfficialTopicLinks(html: string, baseUrl: string): Array<{ url:
 async function fetchOfficialPage(url: string, rootHost: string, deadlineAt: number): Promise<{ url: string; html: string; title: string; snippet: string } | null> {
   const timeoutMs = Math.min(4500, deadlineAt - Date.now());
   if (timeoutMs <= 0) return null;
-  const response = await fetch(url, {
+  const { response, finalUrl } = await fetchUniversityUrl(url, rootHost, {
     headers: { Accept: "text/html,application/xhtml+xml", "User-Agent": "AdmitOS University Research Bot/1.0 (+https://www.admitos.in)" },
     cache: "no-store",
-    redirect: "follow",
     signal: AbortSignal.timeout(timeoutMs),
   });
   if (!response.ok || !/text\/html|application\/xhtml\+xml/i.test(response.headers.get("content-type") || "")) return null;
-  const finalUrl = new URL(response.url);
-  if (!officialHostMatches(finalUrl.hostname, rootHost)) return null;
   const html = (await response.text()).slice(0, 900_000);
   const page = textContent(html);
   if (page.snippet.length < 60) return null;
@@ -125,7 +125,7 @@ function extractCourseCandidates(html: string, baseUrl: string, rootHost: string
       if (url.protocol !== "https:" || !officialHostMatches(url.hostname, rootHost)) continue;
       if (/\.(pdf|png|jpe?g|gif|svg|zip|docx?|xlsx?)$/i.test(url.pathname)) continue;
       const title = match[2].replace(/<[^>]+>/g, " ").replace(/&amp;/g, "&").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim();
-      if (title.length < 4 || title.length > 180 || /^(apply|apply now|admissions?|fees?|funding|scholarships?|contact|about|read more|learn more|view course|course finder|search)$/i.test(title) || /^(?:all\\s+)?(?:undergraduate|postgraduate|graduate|degree|course|program|programme|study)?\\s*(?:courses?|degrees?|programmes?|programs?|catalog(?:ue)?|finder|list|search)$/i.test(title)) continue;
+      if (title.length < 4 || title.length > 180 || /^(apply|apply now|admissions?|fees?|funding|scholarships?|contact|about|read more|learn more|view course|course finder|search)$/i.test(title) || isGenericCourseCandidateTitle(title)) continue;
       const combined = title + " " + url.pathname;
       if (!/(course|programme|program|degree|bachelor|master|undergraduate|postgraduate|graduate|major|study|curriculum)/i.test(combined)) continue;
       if (/(admissions?|apply|fees?|funding|scholarships?|student-life|research|staff|contact|about|news|events?)/i.test(url.pathname)) continue;
@@ -156,11 +156,12 @@ function textContent(html: string) {
 }
 
 export async function POST(request: Request) {
-  const secret = process.env.CRON_SECRET;
-  if (!secret) return reply({ error: "CRON_SECRET is not configured." }, 503);
-  if (request.headers.get("authorization") !== `Bearer ${secret}`) return reply({ error: "Unauthorized." }, 401);
+  const authorized = verifyCronBearer(request);
+  if (authorized === null) return reply({ error: "CRON_SECRET is not configured." }, 503);
+  if (!authorized) return reply({ error: "Unauthorized." }, 401);
   const db = getDatabase();
   if (!db) return reply({ error: "Database unavailable." }, 503);
+  const academicYear = getConfiguredAcademicYear();
 
   const startedAt = Date.now();
   const deadlineAt = startedAt + 45_000;
@@ -201,44 +202,40 @@ export async function POST(request: Request) {
       if (!sources.length) return null;
       const slot = Math.floor(Date.now() / (2 * 60 * 60 * 1000));
       const selected = sources[slot % sources.length];
-      const response = await fetch(selected.url, {
+      const { response, finalUrl } = await fetchUniversityUrl(selected.url, baseHost, {
         headers: { Accept: "text/html", "User-Agent": "AdmitOS University Research Bot/1.0 (+https://www.admitos.in)" },
         cache: "no-store",
-        redirect: "follow",
         signal: AbortSignal.timeout(Math.max(1, Math.min(9000, deadlineAt - Date.now()))),
       });
       if (runtimeLimitReached()) return null;
       if (!response.ok || !/text\/html|application\/xhtml\+xml/i.test(response.headers.get("content-type") || "")) {
         throw new Error("Official page unavailable or not HTML.");
       }
-      const finalUrl = new URL(response.url);
-      if (finalUrl.hostname !== baseHost && !finalUrl.hostname.endsWith("." + baseHost)) {
-        throw new Error("Redirect left official university domain.");
-      }
       const page = textContent((await response.text()).slice(0, 1_200_000));
       if (page.snippet.length < 80) throw new Error("Insufficient page text.");
       if (runtimeLimitReached()) return null;
       const [university] = await db.select({ id: universities.id }).from(universities).where(eq(universities.slug, slug)).limit(1);
       if (!university) throw new Error("University missing from persistent university store.");
-      const sourceId = "profile-src-" + hash(selected.url).slice(0, 40);
-      const evidenceId = "profile-ev-" + hash(slug + "|" + selected.url).slice(0, 40);
+      const officialUrl = finalUrl.toString();
+      const sourceId = "profile-src-" + hash(officialUrl).slice(0, 40);
+      const evidenceId = "profile-ev-" + hash(slug + "|" + officialUrl).slice(0, 40);
       await db.insert(officialSources).values({
-        sourceId, sourceUrl: selected.url, sourceTitle: page.title.slice(0, 500),
+        sourceId, sourceUrl: officialUrl, sourceTitle: page.title.slice(0, 500),
         sourceType: selected.topic === "scholarships" ? "official-scholarship" : "institutional-page",
-        academicYear: "2027/28", lastVerified: null, evidenceReference: selected.url,
+        academicYear, lastVerified: null, evidenceReference: officialUrl,
         verificationStatus: "unverified", notes: "Automated official-source capture; human verification required.",
       }).onConflictDoUpdate({ target: officialSources.sourceId, set: {
-        sourceTitle: page.title.slice(0, 500), evidenceReference: selected.url,
+        sourceTitle: page.title.slice(0, 500), evidenceReference: officialUrl,
         verificationStatus: "unverified", lastVerified: null, updatedAt: new Date(),
       }});
       await db.insert(evidenceRecords).values({
         id: evidenceId, sourceId, universityId: university.id, topic: selected.topic,
-        academicYear: "2027/28", evidenceSnippet: page.snippet, evidenceReference: selected.url,
+        academicYear, evidenceSnippet: page.snippet, evidenceReference: officialUrl,
         isRequired: null, verificationStatus: "unverified", notes: "profile-enrichment-crawler-v1",
       }).onConflictDoUpdate({ target: evidenceRecords.id, set: {
         evidenceSnippet: page.snippet, verificationStatus: "unverified", updatedAt: new Date(),
       }});
-      return { slug, status: "captured-unverified", url: selected.url };
+      return { slug, status: "captured-unverified", url: officialUrl };
     } catch (error) {
       console.warn("[profile-enrichment]", slug, error);
       return { slug, status: "retry" };

@@ -15,6 +15,15 @@ async function adminAccess(request: Request) {
   return { user: gate.user, database, role: gate.role } as const;
 }
 
+function decryptCommunityTitle(value: string): string {
+  if (!value.startsWith("enc:v1:")) return value;
+  try {
+    return decryptMailSecret(value.slice(7));
+  } catch {
+    return "[Unable to decrypt title]";
+  }
+}
+
 export async function GET(request: Request) {
   const access = await adminAccess(request);
   if ("response" in access) return access.response;
@@ -44,6 +53,7 @@ export async function GET(request: Request) {
     const commentData = (comments as unknown as Array<{ id: string; postId: string; body: string; authorName: string | null; createdAt: string; postTitle: string }>).map((row) => ({
       ...row,
       body: row.body.startsWith("enc:v1:") ? decryptMailSecret(row.body.slice(7)) : row.body,
+      postTitle: decryptCommunityTitle(row.postTitle),
     }));
     return Response.json({ posts: postData, comments: commentData });
   } catch (error) {

@@ -1,5 +1,7 @@
 import { sql } from "drizzle-orm";
 import { getDatabase } from "@/db/client";
+import { verifyCronBearer } from "@/lib/cron-auth";
+import { fetchWithTimeout } from "@/lib/fetch-with-timeout";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -12,8 +14,9 @@ function json(data: unknown, status = 200) {
 }
 
 export async function GET(request: Request) {
-  const secret = process.env.CRON_SECRET;
-  if (!secret || request.headers.get("authorization") !== `Bearer ${secret}`) return json({ error: "Unauthorized." }, 401);
+  const authorized = verifyCronBearer(request);
+  if (authorized === null) return json({ error: "CRON_SECRET is not configured." }, 503);
+  if (!authorized) return json({ error: "Unauthorized." }, 401);
   const database = getDatabase();
   if (!database) return json({ error: "Database unavailable." }, 503);
   const apiKey = process.env.RESEND_API_KEY?.trim();
@@ -53,12 +56,12 @@ export async function GET(request: Request) {
           ON CONFLICT (user_id, notice_type, last_activity_at) DO NOTHING RETURNING id
         `);
         if (!(claim as unknown[]).length) continue;
-        const finalEmail = await fetch("https://api.resend.com/emails", {
+        const finalEmail = await fetchWithTimeout("https://api.resend.com/emails", {
           method: "POST",
           headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
           body: JSON.stringify({ from, to: [user.email], subject: "Final reminder: keep your AdmitOS account", text: "Hello " + (user.name || "there") + ",\n\nYour AdmitOS account has been inactive for at least " + deleteDays + " days. Your account and its saved data are scheduled for deletion in 3 days. Sign in at " + origin + "/sign-in to keep your account.\n\nThis is your final automated reminder." }),
-          cache: "no-store", signal: AbortSignal.timeout(10000),
-        });
+          cache: "no-store",
+        }, 10_000);
         if (!finalEmail.ok) {
           await database.execute(sql`DELETE FROM account_retention_notices WHERE user_id = ${user.id} AND notice_type = '3_day' AND last_activity_at = ${user.lastActivity}`);
           console.error("Final account-retention warning failed", { userId: user.id, status: finalEmail.status });
@@ -68,8 +71,30 @@ export async function GET(request: Request) {
         continue;
       }
       if (Date.now() - new Date(finalNotice.sentAt).getTime() < 3 * 86400000) continue;
-      await database.execute(sql`DELETE FROM auth_user WHERE id = ${user.id}`);
-      accountsDeleted += 1;
+      const deleted = await database.transaction(async (transaction) => {
+        await transaction.execute(sql`SELECT id FROM auth_user WHERE id = ${user.id} FOR UPDATE`);
+        const financialRows = await transaction.execute(sql`
+          SELECT EXISTS(SELECT 1 FROM admitos_money_ledger WHERE user_id = ${user.id}) AS has_ledger,
+            EXISTS(SELECT 1 FROM admitos_money_admin_audit WHERE admin_user_id = ${user.id}) AS has_audit
+        `) as unknown as Array<{ has_ledger: boolean; has_audit: boolean }>;
+        if (financialRows[0]?.has_ledger || financialRows[0]?.has_audit) {
+          await transaction.execute(sql`DELETE FROM auth_session WHERE user_id = ${user.id}`);
+          await transaction.execute(sql`DELETE FROM auth_account WHERE user_id = ${user.id}`);
+          await transaction.execute(sql`DELETE FROM auth_verification WHERE identifier = ${user.email}`);
+          await transaction.execute(sql`DELETE FROM admin_totp WHERE user_id = ${user.id}`);
+          await transaction.execute(sql`
+            UPDATE auth_user SET name = 'Deleted AdmitOS account',
+              email = 'deleted+' || md5(id) || '@privacy.invalid',
+              email_verified = false, image = NULL, nationality = NULL,
+              preferred_currency = NULL, updated_at = now()
+            WHERE id = ${user.id}
+          `);
+          return true;
+        }
+        await transaction.execute(sql`DELETE FROM auth_user WHERE id = ${user.id}`);
+        return true;
+      });
+      if (deleted) accountsDeleted += 1;
     }
     const warningRows = await database.execute(sql`
       SELECT u.id, u.email, u.name, GREATEST(u.created_at, u.updated_at,
@@ -96,7 +121,7 @@ export async function GET(request: Request) {
       if (!(claim as unknown[]).length) continue;
       const subject = warning.type === "3_day" ? "Your AdmitOS account is scheduled for deletion soon" : "Keep your AdmitOS account active";
       const message = "Hello " + (user.name || "there") + ",\n\nYour AdmitOS account has not been used for " + inactiveDays + " days. Accounts inactive for " + deleteDays + " days are scheduled for deletion.\n\nSign in at " + origin + "/sign-in before the deadline to keep your account and saved data. If you no longer need AdmitOS, no action is required.\n\nThis is an automated account-retention notice.";
-      const sent = await fetch("https://api.resend.com/emails", { method: "POST", headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" }, body: JSON.stringify({ from, to: [user.email], subject, text: message }), cache: "no-store", signal: AbortSignal.timeout(10000) });
+      const sent = await fetchWithTimeout("https://api.resend.com/emails", { method: "POST", headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" }, body: JSON.stringify({ from, to: [user.email], subject, text: message }), cache: "no-store" }, 10_000);
       if (!sent.ok) {
         await database.execute(sql`DELETE FROM account_retention_notices WHERE user_id = ${user.id} AND notice_type = ${warning.type} AND last_activity_at = ${user.lastActivity}`);
         console.error("Account-retention warning delivery failed", { userId: user.id, status: sent.status });

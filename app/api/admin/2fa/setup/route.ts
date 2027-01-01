@@ -2,21 +2,16 @@ import { randomUUID } from "node:crypto";
 import { sql } from "drizzle-orm";
 import { getDatabase } from "@/db/client";
 import { getAdminGate, createTotpSecret, encryptTotpSecret, makeTotpUri } from "@/lib/admin-2fa";
+import { isTrustedAuthOrigin } from "@/lib/auth-origin";
 
 export const dynamic = "force-dynamic";
-function sameOrigin(request: Request) {
-  const origin = request.headers.get("origin");
-  const host = request.headers.get("host");
-  if (!origin || !host) return false;
-  try { return new URL(origin).host === host; } catch { return false; }
-}
 export async function GET(request: Request) {
   const gate = await getAdminGate(request.headers);
   if (gate.status !== "authenticated") return Response.json({ error: "Admin sign-in required." }, { status: gate.status === "unavailable" ? 503 : 403 });
   return Response.json({ configured: gate.configured, verified: gate.verified }, { headers: { "Cache-Control": "no-store" } });
 }
 export async function POST(request: Request) {
-  if (!sameOrigin(request)) return Response.json({ error: "Invalid request origin." }, { status: 403 });
+  if (!isTrustedAuthOrigin(request)) return Response.json({ error: "Invalid request origin." }, { status: 403 });
   const gate = await getAdminGate(request.headers);
   if (gate.status !== "authenticated") return Response.json({ error: "Admin sign-in required." }, { status: gate.status === "unavailable" ? 503 : 403 });
   if (gate.configured) return Response.json({ error: "An authenticator is already enabled. Enter its current code." }, { status: 409 });

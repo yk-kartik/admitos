@@ -15,7 +15,7 @@ export function ReferralPanel() {
     const response=await fetch("/api/referrals",{cache:"no-store"});
     if(response.ok){const body=await response.json() as {data:ReferralData};setData(body.data);}
   }
-  useEffect(()=>{void refresh().catch(()=>setMessage("Referral details are temporarily unavailable."));},[]);
+  useEffect(()=>{const timer=window.setTimeout(()=>{void refresh().catch(()=>setMessage("Referral details are temporarily unavailable."));},0);return()=>window.clearTimeout(timer);},[]);
 
   async function invite(event:React.FormEvent<HTMLFormElement>) {
     event.preventDefault();setBusy(true);setMessage("");

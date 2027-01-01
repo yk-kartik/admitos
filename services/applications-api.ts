@@ -37,9 +37,9 @@ type Dependencies = {
 
 export function createApplicationApiHandlers({ authenticate, getRepositories }: Dependencies) {
   return {
-    async GET(request: Request): Promise<Response> {
+    async GET(request: Request, resolvedIdentity?: Awaited<ReturnType<typeof authenticate>>): Promise<Response> {
       try {
-        const identity = await authenticate(request.headers);
+        const identity = resolvedIdentity ?? await authenticate(request.headers);
         if (identity.status === "unavailable") return apiError("AUTH_UNAVAILABLE", "Persistent authentication is not configured.", 503);
         if (identity.status === "unauthenticated") return apiError("UNAUTHENTICATED", "Sign in to access applications.", 401);
 
@@ -61,16 +61,16 @@ export function createApplicationApiHandlers({ authenticate, getRepositories }: 
       }
     },
 
-    async POST(request: Request): Promise<Response> {
+    async POST(request: Request, resolvedIdentity?: Awaited<ReturnType<typeof authenticate>>): Promise<Response> {
       try {
+        const identity = resolvedIdentity ?? await authenticate(request.headers);
+        if (identity.status === "unavailable") return apiError("AUTH_UNAVAILABLE", "Persistent authentication is not configured.", 503);
+        if (identity.status === "unauthenticated") return apiError("UNAUTHENTICATED", "Sign in to create an application.", 401);
+
         const repositories = await getRepositories();
         if (repositories.dataSource === "MOCK") {
           return apiError("APPLICATION_CREATION_UNAVAILABLE", "Application creation requires a configured database.", 501);
         }
-
-        const identity = await authenticate(request.headers);
-        if (identity.status === "unavailable") return apiError("AUTH_UNAVAILABLE", "Persistent authentication is not configured.", 503);
-        if (identity.status === "unauthenticated") return apiError("UNAUTHENTICATED", "Sign in to create an application.", 401);
 
         const body = await readJsonBody(request);
         if (body.status === "too-large") return apiError("PAYLOAD_TOO_LARGE", "The application payload is too large.", 413);
@@ -88,16 +88,17 @@ export function createApplicationApiHandlers({ authenticate, getRepositories }: 
       }
     },
 
-    async PATCH(request: Request, applicationId: string): Promise<Response> {
+    async PATCH(request: Request, applicationId: string, resolvedIdentity?: Awaited<ReturnType<typeof authenticate>>): Promise<Response> {
       try {
+        const identity = resolvedIdentity ?? await authenticate(request.headers);
+        if (identity.status === "unavailable") return apiError("AUTH_UNAVAILABLE", "Persistent authentication is not configured.", 503);
+        if (identity.status === "unauthenticated") return apiError("UNAUTHENTICATED", "Sign in to update applications.", 401);
+
         const repositories = await getRepositories();
         if (repositories.dataSource === "MOCK") {
           return apiError("APPLICATION_UPDATE_UNAVAILABLE", "Application updates require a configured database.", 501);
         }
 
-        const identity = await authenticate(request.headers);
-        if (identity.status === "unavailable") return apiError("AUTH_UNAVAILABLE", "Persistent authentication is not configured.", 503);
-        if (identity.status === "unauthenticated") return apiError("UNAUTHENTICATED", "Sign in to update applications.", 401);
         if (!/^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,127}$/.test(applicationId)) return apiError("INVALID_APPLICATION_ID", "A valid application id is required.", 400);
 
         const body = await readJsonBody(request);

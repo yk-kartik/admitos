@@ -65,7 +65,7 @@ export default function MoneyPage(){
  const[university,setUniversity]=useState(""),[amount,setAmount]=useState(""),[currency,setCurrency]=useState("INR"),[portal,setPortal]=useState(""),[reference,setReference]=useState(""),[applicationId,setApplicationId]=useState("");
  const[topUpAmount,setTopUpAmount]=useState("100"),[phone,setPhone]=useState(""),[supportAmount,setSupportAmount]=useState("50"),[supportPhone,setSupportPhone]=useState(""),[packagePhone,setPackagePhone]=useState(""),[packageCountryCode,setPackageCountryCode]=useState("+91");
  const load=useCallback(async(options?:{silent?:boolean})=>{if(!options?.silent)setLoading(true);setError("");try{const r=await fetch("/api/money",{credentials:"same-origin",cache:"no-store"});const b=await r.json();if(!r.ok||!b.data)throw new Error(b.error?.message||"Could not load money history.");setData(b.data)}catch(e){setError(e instanceof Error?e.message:"Could not load money history.")}finally{if(!options?.silent)setLoading(false)}},[]);
- useEffect(()=>{void load();fetch("/api/workspace/credits",{credentials:"same-origin",cache:"no-store"}).then(r=>r.json()).then(b=>{if(b.data)setCredits(b.data)}).catch(()=>{});fetch("/api/pricing",{credentials:"same-origin",cache:"no-store"}).then(r=>r.json()).then(b=>{if(b.data)setPricing(b.data)}).catch(()=>{})},[load]);
+ useEffect(()=>{const timer=window.setTimeout(()=>{void load();fetch("/api/workspace/credits",{credentials:"same-origin",cache:"no-store"}).then(r=>r.json()).then(b=>{if(b.data)setCredits(b.data)}).catch(()=>{});fetch("/api/pricing",{credentials:"same-origin",cache:"no-store"}).then(r=>r.json()).then(b=>{if(b.data)setPricing(b.data)}).catch(()=>{})},0);return()=>window.clearTimeout(timer)},[load]);
  // Prepare each pending payment session before the user presses Continue.
  // The click handler can then invoke Cashfree synchronously, without waiting
  // for an API request or SDK script load and losing browser user activation.
@@ -89,7 +89,7 @@ export default function MoneyPage(){
   }
   return()=>{cancelled=true;};
  },[data?.transactions,load]);
- useEffect(()=>{const orderId=new URLSearchParams(window.location.search).get("cashfree_order_id");if(!orderId)return;setNotice("Checking your payment with Cashfree…");fetch("/api/payments/cashfree/verify?order_id="+encodeURIComponent(orderId),{credentials:"same-origin",cache:"no-store"}).then(async r=>{const b=await r.json();if(!r.ok)throw new Error(b.error?.message||"Payment verification is temporarily unavailable.");setNotice(b.data?.message||"Payment status checked.")}).catch(e=>setError(e instanceof Error?e.message:"Payment verification failed.")).finally(()=>{window.history.replaceState({},"","/money");void load()})},[load]);
+ useEffect(()=>{const timer=window.setTimeout(()=>{const orderId=new URLSearchParams(window.location.search).get("cashfree_order_id");if(!orderId)return;setNotice("Checking your payment with Cashfree…");fetch("/api/payments/cashfree/verify?order_id="+encodeURIComponent(orderId),{credentials:"same-origin",cache:"no-store"}).then(async r=>{const b=await r.json();if(!r.ok)throw new Error(b.error?.message||"Payment verification is temporarily unavailable.");setNotice(b.data?.message||"Payment status checked.")}).catch(e=>setError(e instanceof Error?e.message:"Payment verification failed.")).finally(()=>{window.history.replaceState({},"","/money");void load()})},0);return()=>window.clearTimeout(timer)},[load]);
  async function retryCashfreeSdk(){
   setCashfreeSdkError("");
   try{

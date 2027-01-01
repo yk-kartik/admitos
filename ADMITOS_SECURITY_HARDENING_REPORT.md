@@ -47,24 +47,25 @@ This is not an in-memory-only production solution. In local development, a proce
 
 Production has no silent unlimited sensitive-path behavior. Authentication, OTP, OAuth, mail sync/send, and AI fail closed if Redis credentials are missing or Upstash rejects a request. Mutations degrade only for non-critical API flooding protection. Local development uses bounded process-local buckets and cannot be treated as distributed protection.
 
-## Verification Status (follow-up source audit)
+## Phase 3 Operational Hardening
 
-Verified in the available review environment:
-- Reviewed every API route file and the rate-limit, proxy, and Better Auth integration.
-- 10/10 focused rate-limit unit tests passed using temporary local stubs for the Upstash SDK imports; these tests exercise local/failure-mode logic, not live Redis behavior.
-- 102/104 tests in the full service suite passed. Two suites could not load because the uploaded archive excludes `node_modules` and dependency installation timed out in this environment (`@google/genai` and `drizzle-orm` were unavailable).
-- ZIP contents and source changes were inspected; no live credentials were supplied or used.
+- Protected API handlers apply trusted-IP rate limits before session lookup and pass the resolved identity to service handlers to avoid repeat authentication lookups. Deployments behind a non-Vercel proxy can explicitly configure `TRUSTED_PROXY_IP_HEADER`; untrusted forwarding headers are not implicitly accepted.
+- Cron handlers share constant-time bearer verification and use configurable academic-year settings. Catalogue enrichment validates HTTPS redirects, official hostnames, and public DNS addresses before following bounded redirect chains; failed catalogue URLs are retried and eventually quarantined.
+- OpenAlex institution imagery is persisted in the catalogue rather than fetched during user searches. Wikimedia errors are returned as uncached service errors. Migration `0020` adds the missing application/catalogue fields, referral reward constraint, and trigram search index.
+- Account-retention processing anonymizes financially linked accounts when restrictive ledger rows prevent hard deletion. OAuth fetches have timeouts. Purpose-separated cryptographic keys are derived for auth, mail state, and admin 2FA, with a legacy decryption path for existing TOTP ciphertext.
+- Production CSP uses a per-request nonce forwarded to Next.js rendering and returned to the browser; development retains the framework-required inline/eval allowances. Cashfree and Turnstile origins are explicitly listed.
+- The full repository lint command is a blocking GitHub Actions step. `.npmrc` was removed after `npm ci --legacy-peer-deps=false --no-audit --no-fund` completed successfully; npm emitted peer-override warnings because the configured ESLint 10 release is newer than the peer range declared by several ESLint 9 plugins.
+- Environment examples use placeholders only. `NODE_ENV` is documented as Next.js-managed, and `package-lock.json` is intentionally excluded from the Phase 3 changes.
 
-Not verified in this environment:
-- TypeScript, ESLint, or production build (dependencies could not be installed).
-- Live Upstash atomic-script behavior or real distributed limits.
-- Live Gmail OAuth, mail send/sync, Gemini, or production database behavior.
-- Production Vercel proxy behavior and environment configuration.
+## Verification Status
 
-The earlier audit report's claims of successful build/lint/type checks are not re-asserted by this follow-up review; rerun those checks in the fully provisioned Codespace before merging or deploying.
+Phase 3 local verification:
+- `npm run lint` passed.
+- `npx tsc --noEmit` passed.
+- `npm test` passed all 141 tests.
+- `npm run build` passed; Next.js generated all 70 static pages/routes successfully.
+- `npx drizzle-kit check` passed.
+- `npm ci --legacy-peer-deps=false --no-audit --no-fund` completed successfully.
+- No `CREATE TABLE` statements remain under `app/`; statically referenced `process.env.*` variables are documented in `.env.example` (including Next.js-managed `NODE_ENV`).
 
-## Remaining Security Work
-
-- Configure the two Upstash environment variables in a dedicated Preview/Production environment.
-- Review live Upstash metrics and adjust limits from real usage.
-- Exercise live password reset, OTP, OAuth, mail send, and AI flows only in a safe test environment.
+Production verification is intentionally not performed here. Migration `0020` has not been applied to Neon, and no Vercel deployment was triggered. Live Upstash behavior, live provider integrations, and production proxy configuration still require verification in their respective controlled environments.

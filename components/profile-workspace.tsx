@@ -287,7 +287,11 @@ function ProfileDocuments({ disabled }: { disabled: boolean }) {
     }
   }
 
-  useEffect(() => { if (!disabled) void refresh(); }, [disabled]);
+  useEffect(() => {
+    if (disabled) return;
+    const timer = window.setTimeout(() => { void refresh(); }, 0);
+    return () => window.clearTimeout(timer);
+  }, [disabled]);
 
   async function upload(file: File | undefined) {
     if (!file || disabled) return;

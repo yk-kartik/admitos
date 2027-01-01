@@ -39,7 +39,7 @@ export default function TermsAndConditionsPage() {
       <p>Do not share your card number, CVV, UPI PIN, password or one-time password with AdmitOS support. Payment credentials should only be entered in the secure payment provider interface.</p>
 
       <h2>6. Cancellation and refunds</h2>
-      <p>Refund and cancellation requests are handled under our <a href="/refunds-and-cancellations" style={{ textDecoration: "underline" }}>Refunds &amp; Cancellations Policy</a>. Nothing in these terms limits rights that cannot legally be excluded under applicable consumer-protection law.</p>
+      <p>Refund and cancellation requests are handled under our <Link href="/refunds-and-cancellations" style={{ textDecoration: "underline" }}>Refunds &amp; Cancellations Policy</Link>. Nothing in these terms limits rights that cannot legally be excluded under applicable consumer-protection law.</p>
 
       <h2>7. Intellectual property and user content</h2>
       <p>AdmitOS and its software, branding, design and original content are owned by or licensed to AdmitOS and are protected by applicable intellectual-property laws. You retain rights in content you submit, while allowing us to process it only as reasonably needed to provide, secure and improve the services and to respond to your requests, subject to our applicable privacy disclosures.</p>
@@ -52,8 +52,9 @@ export default function TermsAndConditionsPage() {
 
       <h2>10. Governing law and contact</h2>
       <p>These terms are governed by the laws of India, without limiting mandatory consumer rights available to you. Disputes will be subject to the jurisdiction of competent courts in India, as permitted by applicable law.</p>
-      <p>For questions, complaints or support, email <a href="mailto:support@admitos.in" style={{ textDecoration: "underline" }}>support@admitos.in</a> or visit our <a href="/contact-us" style={{ textDecoration: "underline" }}>Contact Us</a> page.</p>
+      <p>For questions, complaints or support, email <a href="mailto:support@admitos.in" style={{ textDecoration: "underline" }}>support@admitos.in</a> or visit our <Link href="/contact-us" style={{ textDecoration: "underline" }}>Contact Us</Link> page.</p>
       <p style={{ fontSize: 12, opacity: .65, marginTop: 32 }}>These terms are published for AdmitOS service transparency. They do not replace legal advice or any mandatory rights under applicable law.</p>
     </div>
   );
 }
+import Link from "next/link";

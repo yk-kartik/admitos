@@ -29,7 +29,10 @@ export function CommunityModeration() {
     }
   }
 
-  useEffect(() => { void refresh(); }, []);
+  useEffect(() => {
+    const timer = window.setTimeout(() => { void refresh(); }, 0);
+    return () => window.clearTimeout(timer);
+  }, []);
 
   async function moderate(id: string, type: "post" | "comment", status: "approved" | "hidden") {
     setBusyId(id);

@@ -326,7 +326,10 @@ export function createPostgresRepositories(database: AppDatabase): {
       return row ? mapApplication(row) : null;
     },
     async getCopilotDraft(profileId: string, applicationId: string) {
-      const [application] = await database.select({ readinessState: applications.readinessState })
+      const [application] = await database.select({
+        readinessState: applications.readinessState,
+        humanReviewed: applications.humanReviewed,
+      })
         .from(applications)
         .where(and(eq(applications.id, applicationId), eq(applications.studentProfileId, profileId)))
         .limit(1);
@@ -345,7 +348,7 @@ export function createPostgresRepositories(database: AppDatabase): {
         requirements: requirementRows.map(mapApplicationRequirementMappingRow),
         writtenAnswers: writtenAnswerRows.map(mapApplicationWrittenAnswerRow),
         readinessState: application.readinessState,
-        humanReviewed: false,
+        humanReviewed: application.humanReviewed,
       } satisfies ApplicationCopilotDraftState;
     },
     async saveCopilotDraft(profileId: string, applicationId: string, state: ApplicationCopilotDraftState) {
@@ -374,7 +377,7 @@ export function createPostgresRepositories(database: AppDatabase): {
           ));
         }
         await transaction.update(applications)
-          .set({ readinessState: state.readinessState, updatedAt: new Date() })
+          .set({ readinessState: state.readinessState, humanReviewed: state.humanReviewed, updatedAt: new Date() })
           .where(and(eq(applications.id, applicationId), eq(applications.studentProfileId, profileId)));
         return true;
       });

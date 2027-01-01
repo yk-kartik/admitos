@@ -4,12 +4,16 @@ import { sql } from "drizzle-orm";
 import { auth } from "@/lib/auth";
 import { getDatabase } from "@/db/client";
 import { getAdmitOSRole } from "@/lib/admin";
+import { derivePurposeKey } from "@/lib/secret-keys";
 
 const COOKIE = "admitos_admin_2fa";
 const COOKIE_TTL_SECONDS = 8 * 60 * 60;
 const BASE32 = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
 
 function encryptionKey(): Buffer {
+  return derivePurposeKey("admin-totp-encryption-v2");
+}
+function legacyEncryptionKey(): Buffer {
   const secret = process.env.BETTER_AUTH_SECRET;
   if (!secret) throw new Error("BETTER_AUTH_SECRET is not configured.");
   return createHash("sha256").update(secret).update(":admitos-admin-totp-v1").digest();
@@ -40,12 +44,23 @@ function encryptSecret(secret: string): string {
   const encrypted = Buffer.concat([cipher.update(secret, "utf8"), cipher.final()]);
   return [iv, cipher.getAuthTag(), encrypted].map((part) => part.toString("base64url")).join(".");
 }
-function decryptSecret(value: string): string {
+function decryptSecretWithKey(value: string, key: Buffer): string {
   const [iv, tag, data] = value.split(".");
   if (!iv || !tag || !data) throw new Error("Invalid encrypted authenticator secret.");
-  const decipher = createDecipheriv("aes-256-gcm", encryptionKey(), Buffer.from(iv, "base64url"));
+  const decipher = createDecipheriv("aes-256-gcm", key, Buffer.from(iv, "base64url"));
   decipher.setAuthTag(Buffer.from(tag, "base64url"));
   return Buffer.concat([decipher.update(Buffer.from(data, "base64url")), decipher.final()]).toString("utf8");
+}
+function decryptSecret(value: string): string {
+  try {
+    return decryptSecretWithKey(value, encryptionKey());
+  } catch (currentKeyError) {
+    try {
+      return decryptSecretWithKey(value, legacyEncryptionKey());
+    } catch {
+      throw currentKeyError;
+    }
+  }
 }
 export function createTotpSecret(): string { return encodeBase32(randomBytes(20)); }
 export function encryptTotpSecret(secret: string): string { return encryptSecret(secret); }
@@ -68,9 +83,7 @@ export function verifyTotp(secret: string, code: string, now = Date.now()): bool
   return false;
 }
 function cookieSignature(payload: string): string {
-  const secret = process.env.BETTER_AUTH_SECRET;
-  if (!secret) throw new Error("BETTER_AUTH_SECRET is not configured.");
-  return createHmac("sha256", secret).update("admitos-admin-2fa:").update(payload).digest("base64url");
+  return createHmac("sha256", derivePurposeKey("admin-2fa-cookie-v1")).update(payload).digest("base64url");
 }
 function cookieValue(headers: Headers): string | null {
   const raw = headers.get("cookie") ?? "";

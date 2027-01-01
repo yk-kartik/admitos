@@ -1,7 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { eq, sql } from "drizzle-orm";
 import { getDatabase } from "@/db/client";
-import { institutionCatalogue, institutionCatalogueSync } from "@/db/schema";
+import { institutionCatalogueSync } from "@/db/schema";
+import { verifyCronBearer } from "@/lib/cron-auth";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -13,6 +14,8 @@ type OpenAlexInstitution = {
   display_name?: string;
   ror?: string | null;
   homepage_url?: string | null;
+  image_url?: string | null;
+  image_thumbnail_url?: string | null;
   country_code?: string | null;
   geo?: { city?: string | null; country?: string | null } | null;
   type?: string | null;
@@ -38,6 +41,16 @@ function safeHomepage(value: string | null | undefined): string | null {
   }
 }
 
+function safeImage(value: string | null | undefined): string | null {
+  if (!value) return null;
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" ? url.toString() : null;
+  } catch {
+    return null;
+  }
+}
+
 function mapInstitution(item: OpenAlexInstitution) {
   if (!item.id || !item.display_name) return null;
   const id = item.id.split("/").pop();
@@ -47,6 +60,8 @@ function mapInstitution(item: OpenAlexInstitution) {
     display_name: item.display_name.trim().slice(0, 500),
     ror: item.ror ?? null,
     homepage_url: safeHomepage(item.homepage_url),
+    image_url: safeImage(item.image_url),
+    image_thumbnail_url: safeImage(item.image_thumbnail_url),
     country_code: item.country_code?.toUpperCase() ?? null,
     country: item.geo?.country ?? null,
     city: item.geo?.city ?? null,
@@ -58,9 +73,9 @@ function mapInstitution(item: OpenAlexInstitution) {
 }
 
 export async function POST(request: Request): Promise<Response> {
-  const secret = process.env.CRON_SECRET;
-  if (!secret) return response({ error: "Catalogue sync is not configured. Set CRON_SECRET in the production environment." }, 503);
-  if (request.headers.get("authorization") !== `Bearer ${secret}`) return response({ error: "Unauthorized catalogue sync request." }, 401);
+  const authorized = verifyCronBearer(request);
+  if (authorized === null) return response({ error: "Catalogue sync is not configured. Set CRON_SECRET in the production environment." }, 503);
+  if (!authorized) return response({ error: "Unauthorized catalogue sync request." }, 401);
 
   const database = getDatabase();
   if (!database) return response({ error: "The persistent database is not configured." }, 503);
@@ -87,7 +102,7 @@ export async function POST(request: Request): Promise<Response> {
     let importedCount = savedState?.importedCount ?? 0;
     let totalCount = savedState?.totalCount ?? 0;
     let completed = savedState?.completed ?? false;
-    let initialized = savedState?.initialized ?? false;
+    const initialized = savedState?.initialized ?? false;
 
     // Begin another refresh pass once the previous full pass has completed.
     if (completed) {
@@ -104,7 +119,7 @@ export async function POST(request: Request): Promise<Response> {
       url.searchParams.set("filter", "type:education");
       url.searchParams.set("per_page", "100");
       url.searchParams.set("cursor", cursor);
-      url.searchParams.set("select", "id,display_name,ror,homepage_url,country_code,geo,type,updated_date,works_count");
+      url.searchParams.set("select", "id,display_name,ror,homepage_url,image_url,image_thumbnail_url,country_code,geo,type,updated_date,works_count");
       url.searchParams.set("api_key", apiKey);
 
       const upstream = await fetch(url, {
@@ -130,13 +145,14 @@ export async function POST(request: Request): Promise<Response> {
       if (rows.length) {
         await database.execute(sql`
           INSERT INTO institution_catalogue (
-            openalex_id, display_name, ror, homepage_url, country_code, country, city,
+            openalex_id, display_name, ror, homepage_url, image_url, image_thumbnail_url, country_code, country, city,
             institution_type, works_count, openalex_updated_at, last_synced_at, created_at, updated_at
           )
-          SELECT x.openalex_id, x.display_name, x.ror, x.homepage_url, x.country_code, x.country, x.city,
+          SELECT x.openalex_id, x.display_name, x.ror, x.homepage_url, x.image_url, x.image_thumbnail_url, x.country_code, x.country, x.city,
             x.institution_type, x.works_count, x.openalex_updated_at, x.last_synced_at, now(), now()
           FROM jsonb_to_recordset(${JSON.stringify(rows)}::jsonb) AS x(
-            openalex_id text, display_name text, ror text, homepage_url text, country_code text,
+            openalex_id text, display_name text, ror text, homepage_url text, image_url text,
+            image_thumbnail_url text, country_code text,
             country text, city text, institution_type text, works_count integer,
             openalex_updated_at text, last_synced_at timestamptz
           )
@@ -144,6 +160,8 @@ export async function POST(request: Request): Promise<Response> {
             display_name = EXCLUDED.display_name,
             ror = EXCLUDED.ror,
             homepage_url = EXCLUDED.homepage_url,
+            image_url = EXCLUDED.image_url,
+            image_thumbnail_url = EXCLUDED.image_thumbnail_url,
             country_code = EXCLUDED.country_code,
             country = EXCLUDED.country,
             city = EXCLUDED.city,
@@ -186,29 +204,6 @@ export async function POST(request: Request): Promise<Response> {
       });
       if (completed) break;
     }
-
-    const nextState = {
-      id: "openalex-education",
-      cursor: completed ? null : cursor,
-      totalCount,
-      importedCount,
-      completed,
-      initialized: initialized || completed,
-      lastSyncedAt: new Date(),
-      updatedAt: new Date(),
-    };
-    await database.insert(institutionCatalogueSync).values(nextState).onConflictDoUpdate({
-      target: institutionCatalogueSync.id,
-      set: {
-        cursor: nextState.cursor,
-        totalCount: nextState.totalCount,
-        importedCount: nextState.importedCount,
-        completed: nextState.completed,
-        initialized: nextState.initialized,
-        lastSyncedAt: nextState.lastSyncedAt,
-        updatedAt: nextState.updatedAt,
-      },
-    });
 
     return response({
       data: {

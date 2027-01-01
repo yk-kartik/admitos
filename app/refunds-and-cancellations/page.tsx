@@ -52,8 +52,9 @@ export default function RefundsAndCancellationsPage() {
       <p>AdmitOS does not refund university tuition, application fees, deposits, visa fees or any other amount paid directly to a university, government body or third-party provider. Contact that organisation for its own cancellation and refund rules.</p>
 
       <h2>8. Contact</h2>
-      <p>For refund or cancellation support, email <a href="mailto:support@admitos.in" style={{ textDecoration: "underline" }}>support@admitos.in</a> or use our <a href="/contact-us" style={{ textDecoration: "underline" }}>Contact Us</a> page to raise a ticket.</p>
+      <p>For refund or cancellation support, email <a href="mailto:support@admitos.in" style={{ textDecoration: "underline" }}>support@admitos.in</a> or use our <Link href="/contact-us" style={{ textDecoration: "underline" }}>Contact Us</Link> page to raise a ticket.</p>
       <p style={{ fontSize: 12, opacity: .65, marginTop: 32 }}>This policy is subject to mandatory consumer-protection and payment-system requirements under applicable law.</p>
     </div>
   );
 }
+import Link from "next/link";

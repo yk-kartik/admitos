@@ -3,10 +3,12 @@ import UniversityProfile from "@/components/university/UniversityProfile";
 import type { University } from "@/components/university/types";
 import { eq } from "drizzle-orm";
 import { notFound } from "next/navigation";
+import { headers } from "next/headers";
 import { getDatabase } from "@/db/client";
 import { institutionCatalogue } from "@/db/schema";
 import { getUniversityProfile, universityProfileSlugs } from "@/data/universities/index";
-import { publicPageMetadata } from "@/lib/site-metadata";
+import { publicPageMetadata, SITE_URL } from "@/lib/site-metadata";
+import { serializeJsonLd } from "@/lib/structured-data";
 
 export const dynamicParams = true;
 
@@ -48,6 +50,28 @@ export default async function UniversityProfilePage({ params, searchParams }: {
     if (!institution || verifiedSlug !== slug) notFound();
     return <OpenAlexUniversityProfile key={slug + ":" + institutionId} slug={slug} institutionId={institutionId} />;
   }
-  if (profile) return <UniversityProfile key={slug} data={profile as University} />;
+  if (profile) {
+    const university = profile as University;
+    const nonce = (await headers()).get("x-nonce") ?? undefined;
+    const isVerified = university.name.verificationStatus === "verified" &&
+      university.website.verificationStatus === "verified" &&
+      Boolean(university.name.value && university.website.value);
+    return (
+      <>
+        {isVerified && <script
+          nonce={nonce}
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: serializeJsonLd({
+            "@context": "https://schema.org",
+            "@type": "CollegeOrUniversity",
+            name: university.name.value,
+            url: university.website.value,
+            mainEntityOfPage: `${SITE_URL}/universities/${slug}`,
+          }) }}
+        />}
+        <UniversityProfile key={slug} data={university} />
+      </>
+    );
+  }
   notFound();
 }

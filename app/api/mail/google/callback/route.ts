@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { sql } from "drizzle-orm";
 import { getAuthenticatedIdentity } from "@/lib/auth";
+import { fetchWithTimeout } from "@/lib/fetch-with-timeout";
 import { getDatabase } from "@/db/client";
 import { mailAccounts } from "@/db/schema";
 import { exchangeGoogleCode } from "@/lib/google-mail";
@@ -29,7 +30,7 @@ export async function GET(request: Request) {
   let chargeAttempt: string | null = null;
   try {
     const tokens = await exchangeGoogleCode(code);
-    const profileResponse = await fetch("https://gmail.googleapis.com/gmail/v1/users/me/profile", { headers: { Authorization: `Bearer ${(await import("@/lib/mail-crypto")).decryptMailSecret(tokens.accessToken)}` }, cache: "no-store" });
+    const profileResponse = await fetchWithTimeout("https://gmail.googleapis.com/gmail/v1/users/me/profile", { headers: { Authorization: `Bearer ${(await import("@/lib/mail-crypto")).decryptMailSecret(tokens.accessToken)}` }, cache: "no-store" }, 10_000);
     if (!profileResponse.ok) throw new Error("Unable to read the connected Google mailbox.");
     const profile = await profileResponse.json() as { emailAddress?: string };
     if (!profile.emailAddress) throw new Error("Google did not return a mailbox address.");

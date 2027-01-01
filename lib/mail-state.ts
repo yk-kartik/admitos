@@ -1,14 +1,10 @@
 import "server-only";
 import { createHmac, timingSafeEqual } from "node:crypto";
+import { derivePurposeKey } from "@/lib/secret-keys";
 
 const COOKIE = "admitos_mail_oauth_state";
-function secret() {
-  const value = process.env.BETTER_AUTH_SECRET;
-  if (!value) throw new Error("BETTER_AUTH_SECRET is not configured.");
-  return value;
-}
 function sign(value: string) {
-  return createHmac("sha256", secret()).update(value).digest("base64url");
+  return createHmac("sha256", derivePurposeKey("mail-oauth-state-v1")).update(value).digest("base64url");
 }
 export function createMailState(userId: string) {
   const payload = Buffer.from(JSON.stringify({ userId, nonce: crypto.randomUUID(), issuedAt: Date.now() })).toString("base64url");

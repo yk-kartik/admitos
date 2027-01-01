@@ -28,8 +28,8 @@ function successResponse(data: unknown, dataSource: "DATABASE", resourceStatus?:
 
 export function createProfileApiHandlers(dependencies: Dependencies) {
   return {
-    async GET(request: Request): Promise<Response> {
-      const identity = await dependencies.authenticate(request.headers);
+    async GET(request: Request, resolvedIdentity?: Awaited<ReturnType<typeof dependencies.authenticate>>): Promise<Response> {
+      const identity = resolvedIdentity ?? await dependencies.authenticate(request.headers);
       if (identity.status === "unavailable") return errorResponse("AUTH_UNAVAILABLE", "Persistent authentication is not configured.", 503);
       if (identity.status === "unauthenticated") return errorResponse("UNAUTHENTICATED", "Sign in to access your profile.", 401);
 
@@ -43,8 +43,8 @@ export function createProfileApiHandlers(dependencies: Dependencies) {
       }
     },
 
-    async PUT(request: Request): Promise<Response> {
-      const identity = await dependencies.authenticate(request.headers);
+    async PUT(request: Request, resolvedIdentity?: Awaited<ReturnType<typeof dependencies.authenticate>>): Promise<Response> {
+      const identity = resolvedIdentity ?? await dependencies.authenticate(request.headers);
       if (identity.status === "unavailable") return errorResponse("AUTH_UNAVAILABLE", "Persistent authentication is not configured.", 503);
       if (identity.status === "unauthenticated") return errorResponse("UNAUTHENTICATED", "Sign in to update your profile.", 401);
 

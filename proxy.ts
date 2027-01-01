@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { enforceRateLimit, rateLimitResponse } from "@/lib/rate-limit";
 
@@ -78,19 +79,44 @@ export async function proxy(request: NextRequest) {
   }
 
   const policy = proxyPolicy(pathname, request.method);
-  if (!policy) return NextResponse.next();
+  let result: Awaited<ReturnType<typeof enforceRateLimit>> | null = null;
+  if (policy) {
+    // Route-specific handlers enforce stricter policies before authentication.
+    // All other API paths receive a broad IP bucket here.
+    result = await enforceRateLimit({ policy, request });
+    if (!result.allowed) return rateLimitResponse(result);
+  }
 
-  // Route-specific handlers enforce their own policy after authentication.
-  // All other API paths receive a broad IP bucket here.
-  const result = await enforceRateLimit({ policy, request });
-  if (!result.allowed) return rateLimitResponse(result);
+  const nonce = randomBytes(18).toString("base64");
+  const development = process.env.NODE_ENV !== "production";
+  const contentSecurityPolicy = [
+    "default-src 'self'",
+    "base-uri 'self'",
+    "connect-src 'self' https://generativelanguage.googleapis.com https://challenges.cloudflare.com https://api.cashfree.com https://sandbox.cashfree.com https://payments.cashfree.com https://payments-test.cashfree.com",
+    "font-src 'self' https://fonts.gstatic.com",
+    "frame-ancestors 'none'",
+    "frame-src https://challenges.cloudflare.com https://sdk.cashfree.com https://api.cashfree.com https://sandbox.cashfree.com https://payments.cashfree.com https://payments-test.cashfree.com",
+    "img-src 'self' data: blob: https://upload.wikimedia.org",
+    "object-src 'none'",
+    `script-src 'self' 'nonce-${nonce}' https://challenges.cloudflare.com https://sdk.cashfree.com${development ? " 'unsafe-inline' 'unsafe-eval'" : ""}`,
+    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+    "form-action 'self' https://api.cashfree.com https://sandbox.cashfree.com https://payments.cashfree.com https://payments-test.cashfree.com",
+  ].join("; ");
+  const forwardedHeaders = new Headers(request.headers);
+  forwardedHeaders.set("x-nonce", nonce);
+  forwardedHeaders.set("Content-Security-Policy", contentSecurityPolicy);
 
-  const response = NextResponse.next();
-  response.headers.set("X-RateLimit-Limit", String(result.limit));
-  response.headers.set("X-RateLimit-Remaining", String(result.remaining));
-  response.headers.set("X-RateLimit-Reset", String(Math.ceil(result.reset / 1000)));
-  if (result.degraded) response.headers.set("X-RateLimit-Degraded", "true");
+  const response = NextResponse.next({ request: { headers: forwardedHeaders } });
+  response.headers.set("Content-Security-Policy", contentSecurityPolicy);
+  if (result) {
+    response.headers.set("X-RateLimit-Limit", String(result.limit));
+    response.headers.set("X-RateLimit-Remaining", String(result.remaining));
+    response.headers.set("X-RateLimit-Reset", String(Math.ceil(result.reset / 1000)));
+    if (result.degraded) response.headers.set("X-RateLimit-Degraded", "true");
+  }
   return response;
 }
 
-export const config = { matcher: ["/api/:path*"] };
+export const config = {
+  matcher: ["/((?!api|_next/static|_next/image|favicon.ico|robots.txt|sitemap.xml).*)", "/api/:path*"],
+};

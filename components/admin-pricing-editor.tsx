@@ -24,7 +24,6 @@ const empty: PricingConfig = {
 };
 const inputStyle: React.CSSProperties = {width:"100%",minWidth:76,padding:"8px 9px",border:"1px solid var(--border, #d8e1da)",borderRadius:8,background:"var(--surface, transparent)",color:"inherit"};
 const panelStyle: React.CSSProperties = {border:"1px solid var(--border, #dce5de)",borderRadius:13,padding:15,background:"var(--card, transparent)"};
-function positive(value:string, fallback:number) { const n=Number(value); return Number.isSafeInteger(n)&&n>0?n:fallback; }
 
 export function AdminPricingEditor() {
   const [config,setConfig] = useState<PricingConfig>(empty);
@@ -50,30 +49,23 @@ export function AdminPricingEditor() {
       .then((data: {rates?:Record<string,number>}) => {
         if(!data.rates) return;
         setFxRates(data.rates);
-        setConfig(current => ({...current,countries:current.countries.map(country => {
-          const rate=data.rates?.[country.currency];
-          if(!rate || !Number.isFinite(rate) || rate<=0) return country;
-          const localPrices={...(country.localPrices||{})};
-          for(const id of packageIds) if(typeof localPrices[id] !== "number" || localPrices[id] <= 0) localPrices[id]=Math.max(0.01,Math.round(current.baseReferencePricesINR[id]*country.multiplier*rate*100)/100);
-          return {...country,localPrices};
-        })}));
       }).catch(()=>{});
   },[]);
 
-  useEffect(() => {
-    if (Object.keys(fxRates).length <= 1 || !config.countries.length) return;
-    setConfig(current => ({...current,countries:current.countries.map(country => {
+  const displayConfig = useMemo(() => ({
+    ...config,
+    countries: config.countries.map(country => {
       const rate=fxRates[country.currency];
       if(!rate || !Number.isFinite(rate) || rate<=0) return country;
       const localPrices={...(country.localPrices||{})};
-      for(const id of packageIds) if(typeof localPrices[id] !== "number" || localPrices[id] <= 0) localPrices[id]=Math.max(0.01,Math.round(current.baseReferencePricesINR[id]*country.multiplier*rate*100)/100);
+      for(const id of packageIds) if(typeof localPrices[id] !== "number" || localPrices[id] <= 0) localPrices[id]=Math.max(0.01,Math.round(config.baseReferencePricesINR[id]*country.multiplier*rate*100)/100);
       return {...country,localPrices};
-    })}));
-  },[fxRates,config.countries.length]);
+    }),
+  }), [config, fxRates]);
 
-  const filtered = useMemo(()=>config.countries.filter(c=>
+  const filtered = useMemo(()=>displayConfig.countries.filter(c=>
     (c.name+" "+c.code+" "+c.currency).toLowerCase().includes(query.trim().toLowerCase())
-  ),[config.countries,query]);
+  ),[displayConfig.countries,query]);
   const pageSize=20;
   const pageCount=Math.max(1,Math.ceil(filtered.length/pageSize));
   const visible=filtered.slice(page*pageSize,(page+1)*pageSize);
@@ -116,7 +108,7 @@ export function AdminPricingEditor() {
   async function save() {
     setSaving(true);setError("");setNotice("");
     try {
-      const response=await fetch("/api/admin/pricing",{method:"PUT",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({config})});
+      const response=await fetch("/api/admin/pricing",{method:"PUT",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({config:displayConfig})});
       const body=await response.json();
       if(!response.ok||!body.saved)throw new Error(body.error?.message||"Could not save pricing.");
       setPersisted(true);setNotice("Pricing saved. Public pricing now uses these settings.");
@@ -127,7 +119,7 @@ export function AdminPricingEditor() {
   return <section style={{...panelStyle,display:"grid",gap:16}} aria-label="Pricing settings">
     <div style={{display:"flex",justifyContent:"space-between",gap:12,flexWrap:"wrap",alignItems:"center"}}>
       <div><h2 style={{fontSize:19,fontWeight:800,margin:0}}>Pricing management</h2><p style={{fontSize:13,opacity:.7,margin:"5px 0 0"}}>Edit package allowances, admin-only income multipliers and each country’s individual local-currency prices.</p></div>
-      <button type="button" onClick={save} disabled={loading||saving||!config.countries.length} style={{border:0,borderRadius:9,padding:"10px 15px",background:"#276b4a",color:"#fff",fontWeight:750,opacity:saving ? 0.65 : 1}}>{saving?"Saving…":"Save all pricing"}</button>
+      <button type="button" onClick={save} disabled={loading||saving||!displayConfig.countries.length} style={{border:0,borderRadius:9,padding:"10px 15px",background:"#276b4a",color:"#fff",fontWeight:750,opacity:saving ? 0.65 : 1}}>{saving?"Saving…":"Save all pricing"}</button>
     </div>
     {loading?<p style={{fontSize:13,opacity:.7}}>Loading pricing…</p>:null}
     {persisted?<p style={{fontSize:12,color:"#16834b",margin:0}}>Database-backed pricing is active.</p>:<p style={{fontSize:12,color:"#a16207",margin:0}}>Showing current defaults. Save will require database migration 0016 to be applied.</p>}
@@ -135,7 +127,7 @@ export function AdminPricingEditor() {
     {notice?<p role="status" style={{fontSize:13,color:"#16834b",margin:0}}>{notice}</p>:null}
     <div><h3 style={{fontSize:14,fontWeight:750,margin:"0 0 9px"}}>Package pricing and allowances</h3>
       <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(190px,1fr))",gap:10}}>
-        {config.packages.map(p=><div key={p.id} style={{border:"1px solid var(--border, #ddd)",borderRadius:10,padding:12,display:"grid",gap:8}}>
+        {displayConfig.packages.map(p=><div key={p.id} style={{border:"1px solid var(--border, #ddd)",borderRadius:10,padding:12,display:"grid",gap:8}}>
           <strong>{p.name}</strong>
           <label style={{fontSize:12}}>Base price (INR)<input type="number" min="1" step="1" value={p.basePriceINR} onChange={e=>updateBasePrice(p.id,e.target.value)} style={inputStyle}/></label>
           <label style={{fontSize:12}}>Applications<input type="number" min="1" step="1" value={p.applications} onChange={e=>updatePackage(p.id,"applications",e.target.value)} style={inputStyle}/></label>
@@ -145,7 +137,7 @@ export function AdminPricingEditor() {
     </div>
     <div><h3 style={{fontSize:14,fontWeight:750,margin:"0 0 9px"}}>Global income multipliers</h3>
       <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(140px,1fr))",gap:10}}>
-        {tiers.map(t=><label key={t.id} style={{fontSize:12}}>{t.label}<div style={{display:"flex",alignItems:"center",gap:6}}><input type="number" min=".1" max="10" step=".1" value={config.pricingMultipliers[t.id]} onChange={e=>updateMultiplier(t.id,e.target.value)} style={inputStyle}/><span>×</span></div></label>)}
+        {tiers.map(t=><label key={t.id} style={{fontSize:12}}>{t.label}<div style={{display:"flex",alignItems:"center",gap:6}}><input type="number" min=".1" max="10" step=".1" value={displayConfig.pricingMultipliers[t.id]} onChange={e=>updateMultiplier(t.id,e.target.value)} style={inputStyle}/><span>×</span></div></label>)}
       </div>
       <small style={{opacity:.65}}>Changing a multiplier recalculates the countries assigned to that tier. India is fixed to Low income at 1×.</small>
     </div>

@@ -59,8 +59,8 @@ function validRequest(value: unknown): AdmissionsQuestionRequest | null {
 
 export function createAdvisorApiHandlers({ authenticate, getRepositories, generativeModel }: Dependencies) {
   return {
-    async POST(request: Request): Promise<Response> {
-      const identity = await authenticate(request.headers);
+    async POST(request: Request, resolvedIdentity?: Identity): Promise<Response> {
+      const identity = resolvedIdentity ?? await authenticate(request.headers);
       if (identity.status === "unavailable") return errorResponse("AUTH_UNAVAILABLE", "Persistent authentication is not configured.", 503);
       if (identity.status === "unauthenticated") return errorResponse("UNAUTHENTICATED", "Sign in to use the AI advisor.", 401);
 

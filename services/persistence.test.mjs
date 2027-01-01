@@ -18,7 +18,6 @@ import {
 } from "../db/mappers.ts";
 import { mockSource } from "../data/provenance.ts";
 import { emptyStudentProfile } from "../data/profile.ts";
-import { universities } from "../data/universities.ts";
 
 const now = new Date("2026-09-29T12:00:00.000Z");
 

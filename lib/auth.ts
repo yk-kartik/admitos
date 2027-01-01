@@ -16,6 +16,7 @@ import {
   authVerifications,
 } from "@/db/schema";
 import { getBetterAuthSecondaryStorage, getTrustedClientIp } from "@/lib/rate-limit";
+import { derivePurposeKey } from "@/lib/secret-keys";
 
 const database = getDatabase();
 const secret = process.env.BETTER_AUTH_SECRET;
@@ -28,10 +29,10 @@ const googleSignInEnabled = Boolean(googleClientId && googleClientSecret);
 let requestPasswordResetEmail: (email: string) => Promise<void> = async () => {};
 
 function hashLoginEmail(email: string): string {
-  return createHmac("sha256", secret || "admitos-auth-fallback").update(email.trim().toLowerCase()).digest("hex");
+  return createHmac("sha256", derivePurposeKey("failed-login-email-v1")).update(email.trim().toLowerCase()).digest("hex");
 }
 function hashLoginIp(ip: string): string {
-  return createHmac("sha256", secret || "admitos-auth-fallback").update(ip).digest("hex");
+  return createHmac("sha256", derivePurposeKey("failed-login-ip-v1")).update(ip).digest("hex");
 }
 function requestIp(request: Request | undefined): string {
   return request ? getTrustedClientIp(request) : "unknown";

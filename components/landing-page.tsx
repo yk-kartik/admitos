@@ -91,6 +91,7 @@ export function LandingPage() {
 
   const [requestPending, setRequestPending] = useState(false);
   const [requestMessage, setRequestMessage] = useState("");
+  const [requestFailed, setRequestFailed] = useState(false);
 
   async function submitRequest(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -98,6 +99,7 @@ export function LandingPage() {
     const values = new FormData(form);
     setRequestPending(true);
     setRequestMessage("");
+    setRequestFailed(false);
     try {
       const response = await fetch("/api/community-submissions", {
         method: "POST",
@@ -114,6 +116,7 @@ export function LandingPage() {
       form.reset();
       setRequestMessage("Request received! Our team can now review it.");
     } catch (error) {
+      setRequestFailed(true);
       setRequestMessage(error instanceof Error ? error.message : "Could not submit your request. Please try again.");
     } finally {
       setRequestPending(false);
@@ -216,7 +219,7 @@ export function LandingPage() {
               <label htmlFor="landing-email">Your email (so we can tell you when it&apos;s live)</label>
               <input id="landing-email" name="submitterEmail" type="email" required maxLength={320} placeholder="you@email.com" />
               <button className="landing-btn landing-btn-main" type="submit" disabled={requestPending}>{requestPending ? "Sending..." : "Request this uni"}</button>
-              {requestMessage && <p className="landing-ok" role="status">{requestMessage}</p>}
+              {requestMessage && <p className={requestFailed ? "landing-error" : "landing-ok"} role={requestFailed ? "alert" : "status"}>{requestMessage}</p>}
             </form>
           </div>
         </section>

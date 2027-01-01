@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import Image from "next/image";
+import Link from "next/link";
 import { ArrowUpRight, Building2, Globe2, Search, Sparkles } from "lucide-react";
 import { PageHeading } from "@/components/ui/page-heading";
 
@@ -73,8 +74,10 @@ function InstitutionMark({ institution, priority = false }: { institution: Insti
     ? "https://www.google.com/s2/favicons?domain_url=" + encodeURIComponent(institution.website) + "&sz=128"
     : null;
   const preferred = institution.imageThumbnailUrl || institution.imageUrl || faviconUrl;
-  const [src, setSrc] = useState<string | null>(preferred);
-  useEffect(() => setSrc(preferred), [preferred]);
+  const [failedImage, setFailedImage] = useState<{ preferred: string | null; fallbackFailed: boolean } | null>(null);
+  const src = failedImage?.preferred === preferred
+    ? failedImage.fallbackFailed ? null : faviconUrl
+    : preferred;
   return (
     <div className="university-card-mark" aria-label={institution.name + " logo"}>
       {src ? (
@@ -86,16 +89,16 @@ function InstitutionMark({ institution, priority = false }: { institution: Insti
           unoptimized
           loading={priority ? "eager" : "lazy"}
           fetchPriority={priority ? "high" : "auto"}
-          onError={() => setSrc((current) => current && current !== faviconUrl ? faviconUrl : null)}
+          onError={() => setFailedImage({ preferred, fallbackFailed: src === faviconUrl })}
         />
       ) : <Building2 size={24} aria-hidden="true" />}
     </div>
   );
 }
 
-export function LiveUniversityDirectory() {
-  const [query, setQuery] = useState("");
-  const [submittedQuery, setSubmittedQuery] = useState("");
+export function LiveUniversityDirectory({ initialQuery = "" }: { initialQuery?: string }) {
+  const [query, setQuery] = useState(initialQuery);
+  const [submittedQuery, setSubmittedQuery] = useState(initialQuery);
   const [country, setCountry] = useState("");
   const [field, setField] = useState("");
   const [institutions, setInstitutions] = useState<Institution[]>([]);
@@ -108,8 +111,6 @@ export function LiveUniversityDirectory() {
   const [expandedInstitutionId, setExpandedInstitutionId] = useState<string | null>(null);
 
   const load = useCallback(async (cursor: string, page: number, signal?: AbortSignal) => {
-    setLoading(true);
-    setError("");
     try {
       const params = new URLSearchParams({ limit: String(PAGE_SIZE), cursor });
       if (submittedQuery) params.set("q", submittedQuery);
@@ -134,14 +135,6 @@ export function LiveUniversityDirectory() {
     }
   }, [submittedQuery, country, field]);
 
-  useEffect(() => {
-    const initialQuery = new URLSearchParams(window.location.search).get("q")?.trim() ?? "";
-    if (initialQuery) {
-      setQuery(initialQuery);
-      setSubmittedQuery(initialQuery);
-    }
-  }, []);
-
   // Debounce text entry so a fast typist doesn't generate one directory request
   // per keystroke. Enter and the Search button still submit immediately.
   useEffect(() => {
@@ -151,10 +144,11 @@ export function LiveUniversityDirectory() {
 
   useEffect(() => {
     const controller = new AbortController();
-    setPageCursors(["*"]);
-    setCurrentPage(1);
-    void load("*", 1, controller.signal);
-    return () => controller.abort();
+    const initialLoad = window.setTimeout(() => void load("*", 1, controller.signal), 0);
+    return () => {
+      window.clearTimeout(initialLoad);
+      controller.abort();
+    };
   }, [load]);
 
   const countries = useMemo(() => [
@@ -175,7 +169,21 @@ export function LiveUniversityDirectory() {
 
   function submitSearch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setSubmittedQuery(query.trim());
+    const nextQuery = query.trim();
+    setPageCursors(["*"]);
+    setCurrentPage(1);
+    setError("");
+    setLoading(true);
+    if (nextQuery === submittedQuery) void load("*", 1);
+    else setSubmittedQuery(nextQuery);
+  }
+
+  function changeFilters(update: () => void) {
+    update();
+    setPageCursors(["*"]);
+    setCurrentPage(1);
+    setError("");
+    setLoading(true);
   }
 
   return (
@@ -189,17 +197,17 @@ export function LiveUniversityDirectory() {
       <form className="directory-toolbar" onSubmit={submitSearch}>
         <label className="directory-search">
           <Search size={16} aria-hidden="true" />
-          <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search universities and colleges worldwide" aria-label="Search universities" />
+          <input type="search" value={query} onChange={(event) => { const nextQuery = event.target.value; setQuery(nextQuery); setPageCursors(["*"]); setCurrentPage(1); setError(""); setLoading(nextQuery.trim() !== submittedQuery); }} placeholder="Search universities and colleges worldwide" aria-label="Search universities" />
         </label>
         <label className="select-control">
           <span>Field of study</span>
-          <select value={field} onChange={(event) => setField(event.target.value)}>
+          <select value={field} onChange={(event) => changeFilters(() => setField(event.target.value))}>
             {FIELD_OPTIONS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
           </select>
         </label>
         <label className="select-control">
           <span>Country</span>
-          <select value={country} onChange={(event) => setCountry(event.target.value)}>
+          <select value={country} onChange={(event) => changeFilters(() => setCountry(event.target.value))}>
             {countries.map(([code, label]) => <option key={code} value={code}>{label}</option>)}
           </select>
         </label>
@@ -232,7 +240,7 @@ export function LiveUniversityDirectory() {
               <InstitutionMark institution={institution} priority={index < 8} />
               <div className="university-card-main">
                 <div className="university-card-heading">
-                  <div><span className="university-kind">{safeLabel(institution.type, "Education institution") === "education" ? "Education institution" : safeLabel(institution.type, "Education institution")}</span><h2><a className="live-university-title-link" href={"/universities/" + institution.name.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + "?id=" + encodeURIComponent(institution.id)} aria-label={`View ${institution.name} profile in AdmitOS`}>{institution.name}</a></h2></div>
+                  <div><span className="university-kind">{safeLabel(institution.type, "Education institution") === "education" ? "Education institution" : safeLabel(institution.type, "Education institution")}</span><h2><Link className="live-university-title-link" href={"/universities/" + institution.name.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + "?id=" + encodeURIComponent(institution.id)} aria-label={`View ${institution.name} profile in AdmitOS`}>{institution.name}</Link></h2></div>
                   <span className="record-status">INSTITUTION LISTED</span>
                 </div>
                 <div className="university-card-meta">
@@ -289,13 +297,13 @@ export function LiveUniversityDirectory() {
 
       {total !== null && total > PAGE_SIZE && !error && (
         <nav className="directory-pagination" aria-label="University results pages">
-          <button type="button" className="secondary-button" disabled={currentPage === 1 || loading} onClick={() => { const cursor = pageCursors[currentPage - 2]; if (cursor) void load(cursor, currentPage - 1); }}>Previous</button>
+          <button type="button" className="secondary-button" disabled={currentPage === 1 || loading} onClick={() => { const cursor = pageCursors[currentPage - 2]; if (cursor) { setLoading(true); void load(cursor, currentPage - 1); } }}>Previous</button>
           {Array.from({ length: Math.min(5, Math.ceil(total / PAGE_SIZE)) }, (_, index) => {
             const page = Math.max(1, Math.min(Math.ceil(total / PAGE_SIZE) - 4, currentPage - 2)) + index;
             const cursor = page === 1 ? "*" : pageCursors[page - 1];
-            return <button key={page} type="button" className={page === currentPage ? "page-number page-number-active" : "page-number"} aria-current={page === currentPage ? "page" : undefined} disabled={!cursor || loading} onClick={() => void load(cursor, page)}>{page}</button>;
+            return <button key={page} type="button" className={page === currentPage ? "page-number page-number-active" : "page-number"} aria-current={page === currentPage ? "page" : undefined} disabled={!cursor || loading} onClick={() => { setLoading(true); void load(cursor, page); }}>{page}</button>;
           })}
-          <button type="button" className="secondary-button" disabled={!nextCursor || loading} onClick={() => nextCursor && void load(nextCursor, currentPage + 1)}>Next</button>
+          <button type="button" className="secondary-button" disabled={!nextCursor || loading} onClick={() => { if (nextCursor) { setLoading(true); void load(nextCursor, currentPage + 1); } }}>Next</button>
         </nav>
       )}
     </div>

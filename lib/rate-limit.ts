@@ -69,11 +69,16 @@ function normalizeIp(value: string | null): string {
   return "unknown";
 }
 
-export function getTrustedClientIp(request: Request): string {
-  if (process.env.NODE_ENV !== "production") {
+export function getTrustedClientIp(request: Request, env = process.env): string {
+  if (env.NODE_ENV !== "production") {
     const header = request.headers.get("x-vercel-forwarded-for");
     if (header !== null) return normalizeIp(header);
     return "local";
+  }
+  const configuredHeader = env.TRUSTED_PROXY_IP_HEADER?.trim().toLowerCase();
+  if (configuredHeader) {
+    if (!/^[a-z0-9][a-z0-9-]*$/.test(configuredHeader)) return "unknown";
+    return normalizeIp(request.headers.get(configuredHeader));
   }
   return normalizeIp(request.headers.get("x-vercel-forwarded-for"));
 }
@@ -128,16 +133,18 @@ export type EnforceRateLimitOptions = {
   policy: RateLimitPolicy;
   request: Request;
   userId?: string | null;
+  includeIp?: boolean;
   env?: NodeJS.ProcessEnv;
 };
 
 export async function enforceRateLimit(options: EnforceRateLimitOptions): Promise<RateLimitResult & { degraded?: boolean }> {
-  const { policy, request, userId, env = process.env } = options;
+  const { policy, request, userId, includeIp = true, env = process.env } = options;
   const config = getRateLimitPolicyConfig(policy, env);
-  const ip = getTrustedClientIp(request);
+  const ip = getTrustedClientIp(request, env);
   const safeUserId = userId && /^[a-zA-Z0-9_-]{1,128}$/.test(userId) ? userId : null;
-  const identifiers = [`${policy}:ip:${ip}`];
+  const identifiers = includeIp ? [`${policy}:ip:${ip}`] : [];
   if (safeUserId) identifiers.push(`${policy}:user:${safeUserId}`);
+  if (!identifiers.length) throw new Error("At least one rate-limit identifier is required.");
 
   if (env.NODE_ENV === "production") {
     const redisLimiter = await getRedisLimiter(policy, config, env);

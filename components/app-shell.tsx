@@ -49,13 +49,16 @@ export function AppShell({ children, initialUser }: AppShellProps) {
   // state initializer can disagree with the server render and overwrite the
   // user's saved theme during hydration.
   useEffect(() => {
-    try {
-      setTheme(window.localStorage.getItem("admitos-theme") === "dark" ? "dark" : "light");
-    } catch {
-      setTheme("light");
-    } finally {
-      setThemeReady(true);
-    }
+    const timer = window.setTimeout(() => {
+      try {
+        setTheme(window.localStorage.getItem("admitos-theme") === "dark" ? "dark" : "light");
+      } catch {
+        setTheme("light");
+      } finally {
+        setThemeReady(true);
+      }
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, []);
 
   useEffect(() => {
@@ -72,12 +75,21 @@ export function AppShell({ children, initialUser }: AppShellProps) {
     return children;
   }
 
-  const currentPage =
-    navigationItems.find((item) =>
+  const standalonePage = [
+    { href: "/admin", label: "Admin" },
+    { href: "/pricing", label: "Pricing" },
+    { href: "/terms-and-conditions", label: "Terms & Conditions" },
+    { href: "/refunds-and-cancellations", label: "Refunds & Cancellations" },
+    { href: "/sign-in", label: "Sign in" },
+    { href: "/reset-password", label: "Reset password" },
+  ].find((item) => pathname === item.href || pathname.startsWith(`${item.href}/`));
+  const currentPage = standalonePage?.label ?? [...navigationItems]
+    .sort((left, right) => right.href.length - left.href.length)
+    .find((item) =>
       item.href === "/"
         ? pathname === "/"
         : pathname === item.href || pathname.startsWith(`${item.href}/`),
-    )?.label ?? "Dashboard";
+    )?.label ?? "Workspace";
 
   return (
     <div className={`app-frame${sidebarCollapsed ? " sidebar-collapsed" : ""}`}>

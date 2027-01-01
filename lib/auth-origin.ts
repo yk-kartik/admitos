@@ -78,3 +78,14 @@ export function resolveAuthOrigin(environment: AuthOriginEnvironment): AuthOrigi
 
   return { baseURL, trustedOrigins: [...new Set(trustedOrigins)] };
 }
+
+export function isTrustedAuthOrigin(request: Request): boolean {
+  const rawOrigin = request.headers.get("origin");
+  if (!rawOrigin) return false;
+  try {
+    const origin = new URL(rawOrigin);
+    return origin.origin === rawOrigin && resolveAuthOrigin(process.env).trustedOrigins.includes(origin.origin);
+  } catch {
+    return false;
+  }
+}

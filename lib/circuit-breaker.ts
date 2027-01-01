@@ -34,7 +34,7 @@ export async function withCircuitBreaker<T>(
     const result = await operation();
     try {
       await Promise.all([redis.del(failureKey), redis.del(openKey)]);
-    } catch (error) {
+    } catch {
       logger.warn("circuit_breaker.reset_failed", { service: safeService });
     }
     return result;

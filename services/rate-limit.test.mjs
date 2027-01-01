@@ -32,6 +32,15 @@ test("trusted Vercel client IP parsing rejects malformed forwarding values", () 
   assert.equal(getTrustedClientIp(request("2001:db8::1")), "2001:db8::1");
 });
 
+test("trusted proxy IP header can be configured outside Vercel", () => {
+  const headers = new Headers({ "cf-connecting-ip": "203.0.113.11" });
+  const request = new Request("https://admitos.example.test/api/test", { headers });
+  assert.equal(getTrustedClientIp(request, {
+    NODE_ENV: "production",
+    TRUSTED_PROXY_IP_HEADER: "CF-Connecting-IP",
+  }), "203.0.113.11");
+});
+
 test("local limiter allows below limit and rejects above limit", async () => {
   const env = { NODE_ENV: "test", UPSTASH_REDIS_REST_URL: "", UPSTASH_REDIS_REST_TOKEN: "" };
   for (let index = 0; index < 3; index++) {

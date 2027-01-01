@@ -28,7 +28,10 @@ export function TurnstileWidget({
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const callbackRef = useRef(onVerify);
-  callbackRef.current = onVerify;
+
+  useEffect(() => {
+    callbackRef.current = onVerify;
+  }, [onVerify]);
 
   useEffect(() => {
     if (!siteKey || !containerRef.current) return;

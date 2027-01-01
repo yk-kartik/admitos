@@ -1,9 +1,11 @@
 import { sql } from "drizzle-orm";
 import { getDatabase } from "@/db/client";
+import { verifyCronBearer } from "@/lib/cron-auth";
 
 export async function GET(request: Request) {
-  const secret = process.env.CRON_SECRET;
-  if (!secret || request.headers.get("authorization") !== `Bearer ${secret}`) {
+  const authorized = verifyCronBearer(request);
+  if (authorized === null) return Response.json({ error: "CRON_SECRET is not configured." }, { status: 503 });
+  if (!authorized) {
     return Response.json({ error: "Unauthorized." }, { status: 401 });
   }
   const database = getDatabase();

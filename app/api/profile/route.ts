@@ -1,7 +1,7 @@
 import { getAuthenticatedIdentity } from "@/lib/auth";
 import { getApiRepositories } from "@/services/api-repositories";
 import { createProfileApiHandlers } from "@/services/profile-api";
-import { enforceRateLimit, rateLimitResponse } from "@/lib/rate-limit";
+import { resolveRateLimitedIdentity } from "@/lib/rate-limited-identity";
 import { awardReferralCompletion } from "@/lib/referrals";
 
 const handlers = createProfileApiHandlers({
@@ -11,14 +11,11 @@ const handlers = createProfileApiHandlers({
 });
 
 export function GET(request: Request): Promise<Response> {
-  return handlers.GET(request);
+  return getAuthenticatedIdentity(request.headers).then((identity) => handlers.GET(request, identity));
 }
 
 export async function PUT(request: Request): Promise<Response> {
-  const identity = await getAuthenticatedIdentity(request.headers);
-  if (identity.status === "authenticated") {
-    const result = await enforceRateLimit({ policy: "mutation", request, userId: identity.user.id });
-    if (!result.allowed) return rateLimitResponse(result);
-  }
-  return handlers.PUT(request);
+  const access = await resolveRateLimitedIdentity(request, "mutation");
+  if (access.response) return access.response;
+  return handlers.PUT(request, access.identity);
 }

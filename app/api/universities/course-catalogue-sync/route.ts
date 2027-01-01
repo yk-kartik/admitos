@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { sql } from "drizzle-orm";
 import { getDatabase } from "@/db/client";
+import { getConfiguredAcademicYear, verifyCronBearer } from "@/lib/cron-auth";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -242,11 +243,11 @@ async function fetchHtml(url: string): Promise<string | null> {
   }
 }
 
-async function saveCourses(db: NonNullable<ReturnType<typeof getDatabase>>, entry: Entry, courses: Candidate[]) {
+async function saveCourses(db: NonNullable<ReturnType<typeof getDatabase>>, entry: Entry, courses: Candidate[], academicYear: string) {
   if (!courses.length) return;
   const values = courses.map((course) => sql`(
     ${entry.slug}, ${entry.level}, ${course.url.toLowerCase()}, ${course.title}, ${course.url},
-    ${course.description}, ${course.qualification}, ${course.duration}, '2027/28',
+    ${course.description}, ${course.qualification}, ${course.duration}, ${academicYear},
     ${PARSER_VERSION}, ${JSON.stringify({ source: "official-course-catalogue", parserVersion: PARSER_VERSION, courseCode: course.courseCode, entryRequirements: course.entryRequirements, tuition: course.tuition, startDate: course.startDate })}::jsonb, now()
   )`);
   await db.execute(sql`
@@ -265,11 +266,12 @@ async function saveCourses(db: NonNullable<ReturnType<typeof getDatabase>>, entr
 }
 
 export async function POST(request: Request) {
-  const secret = process.env.CRON_SECRET;
-  if (!secret) return reply({ error: "CRON_SECRET is not configured." }, 503);
-  if (request.headers.get("authorization") !== `Bearer ${secret}`) return reply({ error: "Unauthorized." }, 401);
+  const authorized = verifyCronBearer(request);
+  if (authorized === null) return reply({ error: "CRON_SECRET is not configured." }, 503);
+  if (!authorized) return reply({ error: "Unauthorized." }, 401);
   const db = getDatabase();
   if (!db) return reply({ error: "Persistent database is not configured." }, 503);
+  const academicYear = getConfiguredAcademicYear();
 
   const lockToken = randomUUID();
   let lockAcquired = false;
@@ -308,11 +310,13 @@ export async function POST(request: Request) {
           pending_urls = CASE
             WHEN university_course_catalogue_sync.complete = true
               AND university_course_catalogue_sync.last_synced_at < now() - interval '20 hours'
+              AND COALESCE((university_course_catalogue_sync.failed_url_counts ->> ${entry.url})::int, 0) < 4
               THEN ${JSON.stringify([entry.url, ...(entry.seedUrls || [])])}::jsonb
             WHEN jsonb_array_length(university_course_catalogue_sync.pending_urls) = 0
               AND university_course_catalogue_sync.complete = false
               AND (university_course_catalogue_sync.last_synced_at IS NULL
                 OR university_course_catalogue_sync.last_synced_at < now() - interval '15 minutes')
+              AND COALESCE((university_course_catalogue_sync.failed_url_counts ->> ${entry.url})::int, 0) < 4
               THEN ${JSON.stringify([entry.url, ...(entry.seedUrls || [])])}::jsonb
             ELSE university_course_catalogue_sync.pending_urls
           END,
@@ -331,6 +335,7 @@ export async function POST(request: Request) {
           complete = CASE
             WHEN university_course_catalogue_sync.complete = true
               AND university_course_catalogue_sync.last_synced_at < now() - interval '20 hours'
+              AND COALESCE((university_course_catalogue_sync.failed_url_counts ->> ${entry.url})::int, 0) < 4
               THEN false
             ELSE university_course_catalogue_sync.complete
           END
@@ -352,6 +357,7 @@ export async function POST(request: Request) {
           UPDATE university_course_catalogue_sync
           SET pending_urls = ${JSON.stringify([entry.url, ...(entry.seedUrls || [])])}::jsonb,
               visited_urls = '[]'::jsonb, complete = false,
+              failed_url_counts = '{}'::jsonb,
               last_synced_at = NULL, updated_at = now()
           WHERE university_slug = ${entry.slug} AND study_level = ${entry.level}
         `);
@@ -359,21 +365,24 @@ export async function POST(request: Request) {
     }
 
     const selected = await db.execute(sql`
-      SELECT university_slug, university_name, study_level, pending_urls, visited_urls
+      SELECT university_slug, university_name, study_level, pending_urls, visited_urls, failed_url_counts
       FROM university_course_catalogue_sync
       WHERE jsonb_array_length(pending_urls) > 0
       ORDER BY last_synced_at ASC NULLS FIRST, university_name, study_level
       LIMIT 8
     `) as unknown as Array<{
       university_slug: string; university_name: string; study_level: Level;
-      pending_urls: string[]; visited_urls: string[];
+      pending_urls: string[]; visited_urls: string[]; failed_url_counts: Record<string, number>;
     }>;
 
     const run: Array<{ university: string; level: Level; pages: number; imported: number; queued: number }> = [];
     await Promise.all(selected.map(async (state) => {
       const entry = entries.find((item) => item.slug === state.university_slug && item.level === state.study_level);
       if (!entry) return;
-      const pending = [...(state.pending_urls || [])];
+      const failedUrlCounts = state.failed_url_counts && typeof state.failed_url_counts === "object"
+        ? { ...state.failed_url_counts }
+        : {};
+      const pending = [...(state.pending_urls || [])].filter((url) => (failedUrlCounts[url] ?? 0) < 4);
       const visited = new Set(state.visited_urls || []);
       let pages = 0;
       let imported = 0;
@@ -384,24 +393,26 @@ export async function POST(request: Request) {
         const html = await fetchHtml(url);
         pages += 1;
         if (!html) {
-          // Keep temporarily unavailable official pages in the crawl queue.
-          // Marking them visited before a successful fetch silently lost data.
-          pending.push(url);
+          const consecutiveFailures = (failedUrlCounts[url] ?? 0) + 1;
+          failedUrlCounts[url] = consecutiveFailures;
+          if (consecutiveFailures < 4) pending.push(url);
+          else console.warn("[university-catalogue-sync] quarantined repeatedly failing URL", { slug: entry.slug, level: entry.level });
           break;
         }
+        delete failedUrlCounts[url];
         visited.add(url);
 
         const childUrls = extractChildUrls(html, entry.url, entry);
         for (const childUrl of childUrls) {
-          if (!visited.has(childUrl) && !pending.includes(childUrl) && pending.length < 1800) pending.push(childUrl);
+          if ((failedUrlCounts[childUrl] ?? 0) < 4 && !visited.has(childUrl) && !pending.includes(childUrl) && pending.length < 1800) pending.push(childUrl);
         }
         const listingCourses = extractAnchors(html, entry.url, entry);
-        await saveCourses(db, entry, listingCourses);
+        await saveCourses(db, entry, listingCourses, academicYear);
         imported += listingCourses.length;
 
         const detail = extractPageMeta(html, url, entry);
         if (detail) {
-          await saveCourses(db, entry, [detail]);
+          await saveCourses(db, entry, [detail], academicYear);
           imported += 1;
         }
 
@@ -409,7 +420,7 @@ export async function POST(request: Request) {
         let match: RegExpExecArray | null;
         while ((match = pagination.exec(html))) {
           const next = safeUrl(match[1], entry.url);
-          if (next && !visited.has(next) && !pending.includes(next) && pending.length < 1800) pending.push(next);
+            if (next && (failedUrlCounts[next] ?? 0) < 4 && !visited.has(next) && !pending.includes(next) && pending.length < 1800) pending.push(next);
         }
       }
 
@@ -435,6 +446,7 @@ export async function POST(request: Request) {
         UPDATE university_course_catalogue_sync
         SET pending_urls = ${JSON.stringify(pending)}::jsonb,
             visited_urls = ${JSON.stringify([...visited].slice(-6000))}::jsonb,
+            failed_url_counts = ${JSON.stringify(failedUrlCounts)}::jsonb,
             complete = ${crawlComplete},
             pages_processed = pages_processed + ${pages},
             imported_count = ${currentTotal[0]?.count ?? 0},

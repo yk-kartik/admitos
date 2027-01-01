@@ -14,6 +14,7 @@ const starterPrompts = [
 export function AdvisorWorkspace() {
   const router = useRouter();
   const [question, setQuestion] = useState("");
+  const [mode, setMode] = useState<"advisor" | "workforce">("advisor");
   const [answer, setAnswer] = useState<{ question: string; text: string } | null>(null);
   const [requestState, setRequestState] = useState<"idle" | "loading" | "error">("idle");
   const [error, setError] = useState("");
@@ -22,9 +23,7 @@ export function AdvisorWorkspace() {
     event.preventDefault();
     const trimmedQuestion = question.trim();
     if (!trimmedQuestion) return;
-    const taskWords = ["find ", "search ", "research ", "locate ", "verify ", "draft ", "write ", "send ", "email ", "contact ", "apply ", "submit ", "create ", "prepare ", "collect ", "compile ", "build ", "schedule ", "book ", "automate "];
-    const isTask = taskWords.some((word) => trimmedQuestion.toLowerCase().includes(word));
-    if (isTask) {
+    if (mode === "workforce") {
       router.push("/mail/agent?task=" + encodeURIComponent(trimmedQuestion));
       return;
     }
@@ -78,6 +77,11 @@ export function AdvisorWorkspace() {
           {error && <div className="advisor-preview-state" role="alert"><strong>Advisor unavailable</strong><p>{error}</p></div>}
 
           <form className="advisor-composer" onSubmit={handleSubmit}>
+            <label htmlFor="advisor-mode">Assistant mode</label>
+            <select id="advisor-mode" value={mode} onChange={(event) => setMode(event.target.value as "advisor" | "workforce")}>
+              <option value="advisor">Admissions guidance</option>
+              <option value="workforce">Send a task to AdmitOS Workforce</option>
+            </select>
             <label htmlFor="advisor-question">Your question</label>
             <textarea
               id="advisor-question"
@@ -89,7 +93,7 @@ export function AdvisorWorkspace() {
             <div className="composer-footer">
               <span><CircleHelp size={13} aria-hidden="true" /> General guidance uses AI; university-specific answers need verified evidence</span>
               <button className="primary-button" type="submit" disabled={!question.trim() || requestState === "loading"}>
-                {requestState === "loading" ? "Checking evidence…" : "Ask advisor"} <Send size={14} aria-hidden="true" />
+                {requestState === "loading" ? "Checking evidence…" : mode === "workforce" ? "Continue to Workforce" : "Ask advisor"} <Send size={14} aria-hidden="true" />
               </button>
             </div>
           </form>

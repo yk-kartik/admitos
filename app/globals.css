@@ -216,6 +216,7 @@ input:focus-visible {
 .landing-card input { width: 100%; margin-bottom: 14px; padding: 11px 14px; border: 2px solid var(--landing-line); border-radius: 12px; background: var(--landing-paper); color: var(--landing-ink); font: inherit; }
 .landing-card input:focus { border-color: var(--landing-ink); outline: none; }
 .landing-ok { margin: 12px 0 0; padding: 10px 14px; border-radius: 12px; background: var(--landing-butter); font-weight: 600; }
+.landing-error { margin: 12px 0 0; padding: 10px 14px; border-radius: 12px; background: #fee2e2; color: #7f1d1d; font-weight: 600; }
 .landing-chips { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 8px; }
 .landing-chips div { padding: 14px 22px; border: 2px dashed var(--landing-ink); border-radius: 16px; background: var(--landing-white); font: 700 18px "Bricolage Grotesque", "Trebuchet MS", sans-serif; transition: transform .2s, box-shadow .2s, background .2s; }
 .landing-chips div:hover { background: #fff; box-shadow: 0 10px 24px rgb(78 83 136 / 10%); transform: translateY(-4px) rotate(0); }

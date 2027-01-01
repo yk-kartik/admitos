@@ -119,7 +119,10 @@ function AdmitosAgentContent() {
     }).catch(() => {});
   }, []);
 
-  useEffect(() => { void refreshUsage(); }, [refreshUsage]);
+  useEffect(() => {
+    const timer = window.setTimeout(() => { void refreshUsage(); }, 0);
+    return () => window.clearTimeout(timer);
+  }, [refreshUsage]);
 
   useEffect(() => {
     fetch("/api/mail/agent/preferences", { credentials: "same-origin", cache: "no-store" })

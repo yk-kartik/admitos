@@ -20,9 +20,8 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: npm test
       - run: npx tsc --noEmit
-      - name: Full-repository lint (existing baseline issues are non-blocking)
+      - name: Full-repository lint
         run: npm run lint
-        continue-on-error: true
       - name: Lint Phase 0 files
         run: >-
           npx eslint lib/auth.ts db/schema.ts app/api/admin/2fa/verify/route.ts

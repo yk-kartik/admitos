@@ -1,11 +1,11 @@
 import { randomBytes } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
-import { enforceRateLimit, rateLimitResponse } from "@/lib/rate-limit";
+import { enforceRateLimit, rateLimitResponse, type RateLimitPolicy } from "@/lib/rate-limit";
 
 // Sensitive route handlers enforce their own policy after authentication so
 // they can apply both trusted-IP and verified-user buckets. Better Auth also
 // owns per-endpoint counters; the proxy adds an external fail-closed IP guard.
-function proxyPolicy(pathname: string, method: string): "auth" | "otp" | "general" | "page" | null {
+function proxyPolicy(pathname: string, method: string): RateLimitPolicy | null {
   // Public document navigations are low-cost and common on shared campus/mobile IPs.
   // Keep them in a separate, more generous bucket so they cannot consume API capacity.
   if (!pathname.startsWith("/api/")) return "page";

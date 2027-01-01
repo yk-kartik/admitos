@@ -6,7 +6,7 @@ import { logger } from "./logger.ts";
 
 export type RateLimitPolicy =
   | "auth" | "otp" | "oauth" | "mail_sync" | "mail_send"
-  | "ai" | "mutation" | "general";
+  | "ai" | "mutation" | "general" | "page";
 
 type PolicyConfig = {
   max: number;
@@ -33,6 +33,8 @@ const defaults: Record<RateLimitPolicy, PolicyConfig> = {
   ai: { max: 20, windowSeconds: 3600, failureMode: "fail_closed" },
   mutation: { max: 120, windowSeconds: 3600, failureMode: "degrade" },
   general: { max: 300, windowSeconds: 3600, failureMode: "degrade" },
+  // Page navigations are separated from API calls to avoid shared-IP starvation.
+  page: { max: 1200, windowSeconds: 3600, failureMode: "degrade" },
 };
 
 const envNames: Record<RateLimitPolicy, [string, string]> = {
@@ -44,6 +46,7 @@ const envNames: Record<RateLimitPolicy, [string, string]> = {
   ai: ["ADMITOS_RATE_LIMIT_AI_MAX", "ADMITOS_RATE_LIMIT_AI_WINDOW_SECONDS"],
   mutation: ["ADMITOS_RATE_LIMIT_MUTATION_MAX", "ADMITOS_RATE_LIMIT_MUTATION_WINDOW_SECONDS"],
   general: ["ADMITOS_RATE_LIMIT_GENERAL_MAX", "ADMITOS_RATE_LIMIT_GENERAL_WINDOW_SECONDS"],
+  page: ["ADMITOS_RATE_LIMIT_PAGE_MAX", "ADMITOS_RATE_LIMIT_PAGE_WINDOW_SECONDS"],
 };
 
 function positiveInteger(value: string | undefined, fallback: number): number {
@@ -142,7 +145,10 @@ export async function enforceRateLimit(options: EnforceRateLimitOptions): Promis
   const config = getRateLimitPolicyConfig(policy, env);
   const ip = getTrustedClientIp(request, env);
   const safeUserId = userId && /^[a-zA-Z0-9_-]{1,128}$/.test(userId) ? userId : null;
-  const identifiers = includeIp ? [`${policy}:ip:${ip}`] : [];
+  // Rotate only the broad general bucket namespace once to release stale shared-IP
+  // counters created before page and API traffic were separated. Limits stay unchanged.
+  const bucketVersion = policy === "general" ? "v2:" : "";
+  const identifiers = includeIp ? [`${policy}:${bucketVersion}ip:${ip}`] : [];
   if (safeUserId) identifiers.push(`${policy}:user:${safeUserId}`);
   if (!identifiers.length) throw new Error("At least one rate-limit identifier is required.");
 

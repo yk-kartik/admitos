@@ -1,0 +1,118 @@
+name: Maintenance cron endpoints
+
+on:
+  schedule:
+    - cron: "0 5 * * *" # agent-retention, daily
+    - cron: "15 5 * * *" # community-cleanup, daily
+    - cron: "0 6 * * *" # account-retention, daily
+    - cron: "0 */2 * * *" # profile-enrichment-sync, every two hours
+  workflow_dispatch:
+    inputs:
+      job:
+        description: Endpoint to run
+        type: choice
+        required: true
+        default: all
+        options:
+          - all
+          - agent-retention
+          - community-cleanup
+          - account-retention
+          - profile-enrichment-sync
+
+permissions:
+  contents: read
+
+concurrency:
+  group: maintenance-crons
+  cancel-in-progress: false
+
+jobs:
+  maintenance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Invoke selected maintenance endpoint(s)
+        shell: bash
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          SITE_URL: ${{ vars.PRODUCTION_SITE_URL || 'https://www.admitos.in' }}
+          EVENT_NAME: ${{ github.event_name }}
+          SCHEDULE: ${{ github.event.schedule }}
+          REQUESTED_JOB: ${{ inputs.job || 'all' }}
+        run: |
+          if [[ -z "${CRON_SECRET:-}" ]]; then
+            echo "::error::Missing required Actions secret CRON_SECRET."
+            exit 1
+          fi
+
+          base_url="${SITE_URL%/}"
+          if [[ ! "$base_url" =~ ^https://[A-Za-z0-9.-]+(:[0-9]+)?$ ]]; then
+            echo "::error::PRODUCTION_SITE_URL must be an HTTPS origin."
+            exit 1
+          fi
+
+          if [[ "$EVENT_NAME" == "schedule" ]]; then
+            case "$SCHEDULE" in
+              "0 5 * * *") selected_job="agent-retention" ;;
+              "15 5 * * *") selected_job="community-cleanup" ;;
+              "0 6 * * *") selected_job="account-retention" ;;
+              "0 */2 * * *") selected_job="profile-enrichment-sync" ;;
+              *)
+                echo "::error::Unrecognized maintenance schedule."
+                exit 1
+                ;;
+            esac
+          else
+            selected_job="$REQUESTED_JOB"
+          fi
+
+          case "$selected_job" in
+            all)
+              jobs=(agent-retention community-cleanup account-retention profile-enrichment-sync)
+              ;;
+            agent-retention|community-cleanup|account-retention|profile-enrichment-sync)
+              jobs=("$selected_job")
+              ;;
+            *)
+              echo "::error::Unrecognized maintenance job selection."
+              exit 1
+              ;;
+          esac
+
+          for job in "${jobs[@]}"; do
+            case "$job" in
+              agent-retention)
+                path="/api/cron/agent-retention"
+                method="GET"
+                ;;
+              community-cleanup)
+                path="/api/cron/community-cleanup"
+                method="GET"
+                ;;
+              account-retention)
+                path="/api/cron/account-retention"
+                method="GET"
+                ;;
+              profile-enrichment-sync)
+                path="/api/universities/profile-enrichment-sync"
+                method="POST"
+                ;;
+            esac
+
+            set +e
+            status="$(curl --silent --show-error --fail --max-time 60 \
+              --request "$method" \
+              --header "Authorization: Bearer ${CRON_SECRET}" \
+              --output /dev/null \
+              --write-out '%{http_code}' \
+              "${base_url}${path}")"
+            curl_status=$?
+            set -e
+
+            status="${status:-000}"
+            printf '%s %s\n' "$path" "$status"
+            if [[ "$curl_status" -ne 0 || ! "$status" =~ ^2[0-9][0-9]$ ]]; then
+              exit 1
+            fi
+          done

@@ -127,6 +127,13 @@
       "when": 1798395400000,
       "tag": "0017_application_entitlements",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1798800000000,
+      "tag": "0018_auth_failed_login_ip_scope",
+      "breakpoints": true
     }
   ]
 }

@@ -10,8 +10,14 @@ const handlers = createCopilotApiHandlers({
   assess: assessApplication,
 });
 
-export function GET(request: Request, context: { params: Promise<{ id: string }> }): Promise<Response> {
-  return context.params.then(({ id }) => handlers.GET(request, id));
+export async function GET(request: Request, context: { params: Promise<{ id: string }> }): Promise<Response> {
+  const identity = await getAuthenticatedIdentity(request.headers);
+  if (identity.status === "authenticated") {
+    const result = await enforceRateLimit({ policy: "mutation", request, userId: identity.user.id });
+    if (!result.allowed) return rateLimitResponse(result);
+  }
+  const { id } = await context.params;
+  return handlers.GET(request, id);
 }
 
 export async function PUT(request: Request, context: { params: Promise<{ id: string }> }): Promise<Response> {

@@ -1,5 +1,6 @@
 import type { ApplicationCopilotAssessment, ApplicationCopilotDraftState, ApplicationCopilotInput } from "../types/ai.ts";
 import { hydrateApplicationCopilotAssessment } from "./application-copilot.ts";
+import { validateApplicationCopilotDraftState } from "./copilot-draft-validation.ts";
 import type {
   PersistentApplicationRepository,
   EvidenceRepository,
@@ -15,23 +16,7 @@ type Dependencies = {
   assess: (input: ApplicationCopilotInput, evidenceRepository?: EvidenceRepository) => Promise<ApplicationCopilotAssessment>;
 };
 
-function readDraftState(input: unknown): ApplicationCopilotDraftState | null {
-  if (!input || typeof input !== "object" || Array.isArray(input)) return null;
-  const values = input as Record<string, unknown>;
-  const keys = ["fields", "documents", "requirements", "writtenAnswers", "readinessState", "humanReviewed"];
-  if (Object.keys(values).some((key) => !keys.includes(key)) || keys.some((key) => !(key in values))) return null;
-  if (!Array.isArray(values.fields) || !Array.isArray(values.documents) || !Array.isArray(values.requirements) || !Array.isArray(values.writtenAnswers)) return null;
-  if (values.readinessState !== "DRAFT" && values.readinessState !== "INCOMPLETE" && values.readinessState !== "NEEDS_REVIEW" && values.readinessState !== "READY_FOR_SUBMISSION") return null;
-  if (typeof values.humanReviewed !== "boolean") return null;
-  return {
-    fields: values.fields as ApplicationCopilotDraftState["fields"],
-    documents: values.documents as ApplicationCopilotDraftState["documents"],
-    requirements: values.requirements as ApplicationCopilotDraftState["requirements"],
-    writtenAnswers: values.writtenAnswers as ApplicationCopilotDraftState["writtenAnswers"],
-    readinessState: values.readinessState,
-    humanReviewed: values.humanReviewed,
-  };
-}
+const readDraftState = validateApplicationCopilotDraftState;
 
 export function createAuthenticatedCopilotService(dependencies: Dependencies) {
   return {

@@ -10,12 +10,12 @@ import { resolveAuthOrigin } from "@/lib/auth-origin";
 import { createOTPEmailSender } from "@/lib/auth-email";
 import {
   authAccounts,
-  authFailedLoginAttempts,
+  authFailedLoginIpAttempts,
   authSessions,
   authUsers,
   authVerifications,
 } from "@/db/schema";
-import { getBetterAuthSecondaryStorage } from "@/lib/rate-limit";
+import { getBetterAuthSecondaryStorage, getTrustedClientIp } from "@/lib/rate-limit";
 
 const database = getDatabase();
 const secret = process.env.BETTER_AUTH_SECRET;
@@ -30,42 +30,51 @@ let requestPasswordResetEmail: (email: string) => Promise<void> = async () => {}
 function hashLoginEmail(email: string): string {
   return createHmac("sha256", secret || "admitos-auth-fallback").update(email.trim().toLowerCase()).digest("hex");
 }
-
-async function clearFailedLoginAttempts(email: string): Promise<void> {
-  if (!database || !email.trim()) return;
-  await database.delete(authFailedLoginAttempts).where(eq(authFailedLoginAttempts.emailHash, hashLoginEmail(email)));
+function hashLoginIp(ip: string): string {
+  return createHmac("sha256", secret || "admitos-auth-fallback").update(ip).digest("hex");
 }
-
-async function recordFailedLoginAttempt(email: string): Promise<void> {
+function requestIp(request: Request | undefined): string {
+  return request ? getTrustedClientIp(request) : "unknown";
+}
+async function clearFailedLoginAttempts(email: string, ip: string): Promise<void> {
+  if (!database || !email.trim()) return;
+  await database.delete(authFailedLoginIpAttempts).where(and(
+    eq(authFailedLoginIpAttempts.emailHash, hashLoginEmail(email)),
+    eq(authFailedLoginIpAttempts.ipHash, hashLoginIp(ip)),
+  ));
+}
+async function recordFailedLoginAttempt(email: string, ip: string): Promise<void> {
   if (!database || !secret || !email.trim() || email.length > 320) return;
   const normalizedEmail = email.trim().toLowerCase();
   const emailHash = hashLoginEmail(normalizedEmail);
+  const ipHash = hashLoginIp(ip);
   const now = new Date();
   const nowIso = now.toISOString();
   const windowExpiry = new Date(now.getTime() + 15 * 60 * 1000);
   const windowExpiryIso = windowExpiry.toISOString();
-  const [record] = await database.insert(authFailedLoginAttempts).values({
-    emailHash, attempts: 1, windowExpiresAt: windowExpiry, resetEmailSentAt: null,
+  const [record] = await database.insert(authFailedLoginIpAttempts).values({
+    emailHash, ipHash, attempts: 1, windowExpiresAt: windowExpiry, resetEmailSentAt: null,
   }).onConflictDoUpdate({
-    target: authFailedLoginAttempts.emailHash,
+    target: [authFailedLoginIpAttempts.emailHash, authFailedLoginIpAttempts.ipHash],
     set: {
-      attempts: sql`CASE WHEN ${authFailedLoginAttempts.windowExpiresAt} <= ${nowIso} THEN 1 ELSE ${authFailedLoginAttempts.attempts} + 1 END`,
-      windowExpiresAt: sql`CASE WHEN ${authFailedLoginAttempts.windowExpiresAt} <= ${nowIso} THEN ${windowExpiryIso} ELSE ${authFailedLoginAttempts.windowExpiresAt} END`,
-      resetEmailSentAt: sql`CASE WHEN ${authFailedLoginAttempts.windowExpiresAt} <= ${nowIso} THEN NULL ELSE ${authFailedLoginAttempts.resetEmailSentAt} END`,
+      attempts: sql`CASE WHEN ${authFailedLoginIpAttempts.windowExpiresAt} <= ${nowIso} THEN 1 ELSE ${authFailedLoginIpAttempts.attempts} + 1 END`,
+      windowExpiresAt: sql`CASE WHEN ${authFailedLoginIpAttempts.windowExpiresAt} <= ${nowIso} THEN ${windowExpiryIso} ELSE ${authFailedLoginIpAttempts.windowExpiresAt} END`,
+      resetEmailSentAt: sql`CASE WHEN ${authFailedLoginIpAttempts.windowExpiresAt} <= ${nowIso} THEN NULL ELSE ${authFailedLoginIpAttempts.resetEmailSentAt} END`,
       updatedAt: now,
     },
-  }).returning({ attempts: authFailedLoginAttempts.attempts });
+  }).returning({ attempts: authFailedLoginIpAttempts.attempts });
   if (!record || record.attempts < 5) return;
 
   // Claim the one reset-email send for this 15-minute failure window atomically.
-  const [claimed] = await database.update(authFailedLoginAttempts).set({
+  const [claimed] = await database.update(authFailedLoginIpAttempts).set({
     resetEmailSentAt: now, updatedAt: now,
   }).where(and(
-    eq(authFailedLoginAttempts.emailHash, emailHash),
-    gte(authFailedLoginAttempts.attempts, 5),
-    isNull(authFailedLoginAttempts.resetEmailSentAt),
-    sql`${authFailedLoginAttempts.windowExpiresAt} > ${nowIso}`,
-  )).returning({ emailHash: authFailedLoginAttempts.emailHash });
+    eq(authFailedLoginIpAttempts.emailHash, emailHash),
+    eq(authFailedLoginIpAttempts.ipHash, ipHash),
+    gte(authFailedLoginIpAttempts.attempts, 5),
+    isNull(authFailedLoginIpAttempts.resetEmailSentAt),
+    sql`${authFailedLoginIpAttempts.windowExpiresAt} > ${nowIso}`,
+  )).returning({ emailHash: authFailedLoginIpAttempts.emailHash });
   if (!claimed) return;
 
   const [user] = await database.select({ email: authUsers.email }).from(authUsers)
@@ -128,8 +137,8 @@ export const auth = database && secret && origin.baseURL
         storage: "secondary-storage",
         customRules: {
           "/sign-up/email": { window: 600, max: 5 },
-          "/sign-in/email": { window: 60, max: 1000000 },
-          "/sign-in/email-password": { window: 60, max: 1000000 },
+          "/sign-in/email": { window: 600, max: 30 },
+          "/sign-in/email-password": { window: 600, max: 30 },
           "/request-password-reset": { window: 600, max: 5 },
           "/forget-password": { window: 600, max: 5 },
           "/email-otp/send-verification-otp": { window: 60, max: 3 },
@@ -147,10 +156,10 @@ export const auth = database && secret && origin.baseURL
           const email = typeof ctx.body?.email === "string" ? ctx.body.email.trim().toLowerCase() : "";
           if (!email || !database || !secret) return;
           const [attempts] = await database.select({
-            attempts: authFailedLoginAttempts.attempts,
-            windowExpiresAt: authFailedLoginAttempts.windowExpiresAt,
+            attempts: authFailedLoginIpAttempts.attempts,
+            windowExpiresAt: authFailedLoginIpAttempts.windowExpiresAt,
           }).from(authFailedLoginAttempts)
-            .where(eq(authFailedLoginAttempts.emailHash, hashLoginEmail(email)))
+            .where(and(eq(authFailedLoginIpAttempts.emailHash, hashLoginEmail(email)), eq(authFailedLoginIpAttempts.ipHash, hashLoginIp(requestIp((ctx as unknown as { request?: Request }).request)))))
             .limit(1);
           if (attempts && attempts.attempts >= 5 && attempts.windowExpiresAt > new Date()) {
             return ctx.json({
@@ -162,7 +171,7 @@ export const auth = database && secret && origin.baseURL
           if (ctx.path !== "/sign-in/email") return;
           const newSession = ctx.context.newSession;
           if (newSession?.user?.email) {
-            try { await clearFailedLoginAttempts(newSession.user.email); }
+            try { await clearFailedLoginAttempts(newSession.user.email, requestIp((ctx as unknown as { request?: Request }).request)); }
             catch (error) { console.error("Could not clear failed login counters", error); }
             return;
           }
@@ -172,7 +181,7 @@ export const auth = database && secret && origin.baseURL
             returned.code === "INVALID_EMAIL_OR_PASSWORD" || returned.body?.code === "INVALID_EMAIL_OR_PASSWORD"
           ));
           if (failedPassword && typeof ctx.body?.email === "string") {
-            try { await recordFailedLoginAttempt(ctx.body.email); }
+            try { await recordFailedLoginAttempt(ctx.body.email, requestIp((ctx as unknown as { request?: Request }).request)); }
             catch (error) { console.error("Could not record failed password attempt", error); }
           }
         }),

@@ -525,6 +525,18 @@ export const authFailedLoginAttempts = pgTable("auth_failed_login_attempts", {
   index("auth_failed_login_attempts_expiry_idx").on(table.windowExpiresAt),
 ]);
 
+export const authFailedLoginIpAttempts = pgTable("auth_failed_login_ip_attempts", {
+  emailHash: text("email_hash").notNull(),
+  ipHash: text("ip_hash").notNull(),
+  attempts: integer("attempts").notNull().default(0),
+  windowExpiresAt: timestamp("window_expires_at", { withTimezone: true }).notNull(),
+  resetEmailSentAt: timestamp("reset_email_sent_at", { withTimezone: true }),
+  updatedAt: updatedAt(),
+}, (table) => [
+  primaryKey({ columns: [table.emailHash, table.ipHash] }),
+  index("auth_failed_login_ip_attempts_expiry_idx").on(table.windowExpiresAt),
+]);
+
 
 export const authSecondaryStorage = pgTable("auth_secondary_storage", {
   key: text("key").primaryKey(),

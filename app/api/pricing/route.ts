@@ -1,4 +1,5 @@
 import { getPricingConfig } from "@/lib/pricing";
+import { resolvePricingCountryCode } from "@/lib/pricing-country";
 
 export const dynamic = "force-dynamic";
 
@@ -13,10 +14,9 @@ function roundLocal(amount: number, currency: string) {
 
 export async function GET(request: Request) {
   const { config } = await getPricingConfig();
-  const headers = new Headers(request.headers);
-  const countryCode = (headers.get("x-vercel-ip-country") || headers.get("cf-ipcountry") || "IN").toUpperCase();
-  const country = config.countries.find((item) => item.code === countryCode) ??
-    config.countries.find((item) => item.code === "IN");
+  const countryCode = resolvePricingCountryCode(request.headers);
+  if (!countryCode) return Response.json({ error: { message: "Country pricing is unavailable for this request." } }, { status: 503, headers: { "Cache-Control": "no-store" } });
+  const country = config.countries.find((item) => item.code === countryCode);
   if (!country) return Response.json({ error: { message: "Country pricing is unavailable." } }, { status: 503 });
 
   let rates: Record<string, number> = { INR: 1 };

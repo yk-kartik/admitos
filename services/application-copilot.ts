@@ -644,39 +644,28 @@ export function hydrateApplicationCopilotAssessment(
   draft: ApplicationCopilotDraftState | null,
 ): ApplicationCopilotAssessment {
   if (!draft) return assessment;
-
   const mergeById = <T extends { id: string }>(fresh: T[], saved: T[]) => saved.length
     ? saved.map((item) => ({ ...fresh.find((candidate) => candidate.id === item.id), ...item })) as T[]
     : fresh;
-  const fields = mergeById(assessment.fields, draft.fields).map((field) => {
+  const fields = validateApplicationFieldDrafts(mergeById(assessment.fields, draft.fields)).map((field) => {
     const original = assessment.fields.find((candidate) => candidate.id === field.id);
-    return {
-      ...field,
-      required: original?.required ?? field.required,
+    return { ...field, required: original?.required ?? field.required,
       mappedFrom: field.mappedFrom ?? original?.mappedFrom ?? null,
-      reviewReason: field.reviewReason ?? original?.reviewReason,
-    };
+      reviewReason: field.reviewReason ?? original?.reviewReason };
   });
   const documents = mergeById(assessment.documents, draft.documents);
   const requirements = mergeById(assessment.requirements, draft.requirements);
   const writtenAnswers = mergeById(assessment.writtenAnswers, draft.writtenAnswers);
-  const readinessStatus: ApplicationCopilotAssessment["readiness"]["status"] = draft.readinessState === "READY_FOR_SUBMISSION"
-    ? "READY_FOR_SUBMISSION"
-    : draft.readinessState === "INCOMPLETE"
-      ? "NOT_READY"
-      : "REVIEW_REQUIRED";
-
-  return {
-    ...assessment,
-    fields,
-    documents,
-    requirements,
-    writtenAnswers,
-    readiness: {
-      ...assessment.readiness,
-      status: readinessStatus,
-      state: draft.readinessState,
-      humanReviewRequired: !draft.humanReviewed,
-    },
-  };
+  const validationErrors = validateApplicationFields(fields);
+  const humanReviewed = fields.every((field) =>
+    field.reviewState === "REVIEWED" || field.status === "AUTO_MAPPED" || !field.value?.trim(),
+  ) && writtenAnswers.every((answer) => answer.reviewState === "REVIEWED");
+  const readiness = evaluateApplicationReadiness({
+    fields, documents, requirements, writtenAnswers,
+    decision: assessment.decision.result.decision,
+    evidence: assessment.decision.evidence,
+    evidencePack: assessment.evidencePack,
+    validationErrors, humanReviewed,
+  });
+  return { ...assessment, fields, documents, requirements, writtenAnswers, validationErrors, readiness };
 }

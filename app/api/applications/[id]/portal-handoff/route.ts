@@ -2,6 +2,7 @@ import { getAuthenticatedIdentity } from "@/lib/auth";
 import { getApiRepositories } from "@/services/api-repositories";
 import { assessApplication } from "@/services/admissions-ai";
 import { createAuthenticatedCopilotService } from "@/services/authenticated-copilot";
+import { enforceRateLimit, rateLimitResponse } from "@/lib/rate-limit";
 
 export const dynamic = "force-dynamic";
 
@@ -22,6 +23,8 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
   const identity = await getAuthenticatedIdentity(request.headers);
   if (identity.status === "unavailable") return json({ error: "Authentication is unavailable." }, 503);
   if (identity.status !== "authenticated") return json({ error: "Sign in to prepare a university portal handoff." }, 401);
+  const limit = await enforceRateLimit({ policy: "ai", request, userId: identity.user.id });
+  if (!limit.allowed) return rateLimitResponse(limit);
 
   const { id } = await context.params;
   if (!/^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,127}$/.test(id)) return json({ error: "A valid application id is required." }, 400);

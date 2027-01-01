@@ -8,10 +8,11 @@ import { gmailApi } from "@/lib/google-mail";
 import { decryptMailSecret, encryptMailSecret } from "@/lib/mail-crypto";
 import { enforceRateLimit, rateLimitResponse } from "@/lib/rate-limit";
 import { chargeWorkspaceTokens, refundWorkspaceTokens } from "@/lib/workspace-credits";
+import { encodeMimeSubject, sanitizeEmailAddress, sanitizeMessageId, sanitizeReferences } from "@/lib/mail-headers";
 
 function emailAddress(value: string) {
   const match = value.match(/<([^>]+)>/);
-  return (match?.[1] ?? value).trim();
+  return sanitizeEmailAddress((match?.[1] ?? value).trim());
 }
 function encodeRaw(value: string) {
   return Buffer.from(value, "utf8").toString("base64url");
@@ -33,7 +34,7 @@ export async function POST(request: Request, context: { params: Promise<{ draftI
   const messages = await db.select().from(mailMessages).where(eq(mailMessages.threadId, row.thread.id)).orderBy(mailMessages.receivedAt);
   const latestInbound = [...messages].reverse().find((message) => message.direction === "inbound");
   const recipient = latestInbound ? emailAddress(latestInbound.fromAddress) : "";
-  if (!recipient || !recipient.includes("@")) return Response.json({ error: "Could not safely determine the university recipient from this conversation." }, { status: 400 });
+  if (!recipient) return Response.json({ error: "Could not safely determine the university recipient from this conversation." }, { status: 400 });
 
   const chargeAttempt = randomUUID();
   const charge = await chargeWorkspaceTokens(
@@ -49,12 +50,12 @@ export async function POST(request: Request, context: { params: Promise<{ draftI
     const providerThread = await gmailApi<{ messages?: { id: string; payload?: { headers?: { name: string; value: string }[] } }[] }>(token, `threads/${encodeURIComponent(row.thread.providerThreadId)}?format=metadata&metadataHeaders=Message-ID&metadataHeaders=References`);
     const latestProviderMessage = providerThread.messages?.[providerThread.messages.length - 1];
     const providerHeader = (name: string) => latestProviderMessage?.payload?.headers?.find((item) => item.name.toLowerCase() === name.toLowerCase())?.value;
-    const messageIdHeader = providerHeader("Message-ID");
-    const referencesHeader = providerHeader("References");
+    const messageIdHeader = sanitizeMessageId(providerHeader("Message-ID"));
+    const referencesHeader = sanitizeReferences(providerHeader("References"));
     const draftBody = decryptMailSecret(row.draft.bodyText);
     const raw = [
       `To: ${recipient}`,
-      `Subject: ${row.draft.subject.replace(/[\\r\\n]/g, " ")}`,
+      `Subject: ${encodeMimeSubject(row.draft.subject)}`,
       ...(messageIdHeader ? [`In-Reply-To: ${messageIdHeader}`] : []),
       ...(messageIdHeader ? [`References: ${[referencesHeader, messageIdHeader].filter(Boolean).join(" ")}`] : []),
       "MIME-Version: 1.0",

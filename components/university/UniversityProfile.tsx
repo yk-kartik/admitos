@@ -64,7 +64,7 @@ function CurrencyConverter() {
 
 function Background({ photo }: { photo: PhotoField }) {
   if (!photoReady(photo)) return <div className="uni-background uni-background-empty" aria-hidden="true" />;
-  return <Image className="uni-background" src={safe(photo.value) ?? ""} alt={photo.alt ?? ""} width={1920} height={1080} sizes="100vw" loading="eager" decoding="async" />;
+  return <Image className="uni-background" src={safe(photo.value) ?? ""} alt={photo.alt ?? ""} width={1920} height={1080} sizes="100vw" loading="eager" fetchPriority="high" decoding="async" />;
 }
 
 type DiscoveredPhoto = PhotoField & { width: number; height: number; caption: string };
@@ -205,7 +205,7 @@ export default function UniversityProfile({ data, onSave, onCompare }: Props) {
 
   const slide = (index: number, photo: PhotoField | null, children: ReactNode) => (
     <section key={tabs[index]} ref={(element) => { slides.current[index] = element; }} className={"uni-slide " + (index === current ? "uni-slide-active " : "") + (index === 7 ? "uni-gallery-slide" : "")} aria-hidden={index !== current} inert={index !== current}>
-      {photo && <Background photo={photo} />}<div className="uni-content">{children}</div>
+      {photo && index === current && <Background photo={photo} />}<div className="uni-content">{children}</div>
     </section>
   );
   const section = (index: number, item: University["overview"]) => slide(index, item.photo, <><p className="uni-eyebrow">{item.title}</p><h2>{item.title}</h2><Facts items={item.facts} />{index === 4 && <CurrencyConverter />}</>);

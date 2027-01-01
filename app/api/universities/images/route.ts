@@ -114,7 +114,7 @@ export async function GET(request: NextRequest): Promise<Response> {
       const credit = plain(metadata.Artist?.value || metadata.Credit?.value);
       const title = plain(page.title?.replace(/^File:/, ""));
       const categories = plain(metadata.Categories?.value);
-      const campusImage = /\\b(campus|university|college|library|building|hall|auditorium|gate|courtyard|quadrangle|quad|architecture|residence|dormitory|classroom|lecture|museum|student.?centre|student.?center)\\b/i.test(title + " " + categories);
+      const campusImage = /\b(campus|university|college|library|building|hall|auditorium|gate|courtyard|quadrangle|quad|architecture|residence|dormitory|classroom|lecture|museum|student.?centre|student.?center)\b/i.test(title + " " + categories);
       const unrelatedSubject = /\b(drone|rocket|prototype|mantis|jellyfish|insect|cat|dog|bird|bottle|actuator|robot|experiment|equipment|specimen|microscope|animal|food|plant|model\s+rocket|lecture\s+series|conference|event|pictured|portrait|visit|ceremony|workshop|speaker)\b/i.test(title);
       const exactUniversityMatch = matchesUniversity(name, title, categories, locationTerms);
       const locationTokens = normalizeWords(locationTerms).split(" ").filter((token) => token.length > 2);

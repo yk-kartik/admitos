@@ -653,12 +653,49 @@ export function hydrateApplicationCopilotAssessment(
       mappedFrom: field.mappedFrom ?? original?.mappedFrom ?? null,
       reviewReason: field.reviewReason ?? original?.reviewReason };
   });
-  const documents = mergeById(assessment.documents, draft.documents);
-  const requirements = mergeById(assessment.requirements, draft.requirements);
-  const writtenAnswers = mergeById(assessment.writtenAnswers, draft.writtenAnswers);
+  const documents = mergeById(assessment.documents, draft.documents).map((document) => {
+    const original = assessment.documents.find((candidate) => candidate.id === document.id);
+    if (!original) return document;
+    const requirementStatus = original.requirementStatus ?? "NOT_ESTABLISHED";
+    return {
+      ...document,
+      required: original.required,
+      requirementStatus,
+      provenance: original.provenance,
+      status: requirementStatus === "REQUIRED"
+        ? (document.prepared ? "CONFIRMED" : "MISSING")
+        : requirementStatus === "OPTIONAL" ? "OPTIONAL"
+          : requirementStatus === "NEEDS_REVIEW" ? "NEEDS_REVIEW" : "NOT_ESTABLISHED",
+    };
+  });
+  const requirements = mergeById(assessment.requirements, draft.requirements).map((requirement) => {
+    const original = assessment.requirements.find((candidate) => candidate.id === requirement.id);
+    return original ? {
+      ...requirement,
+      topic: original.topic,
+      label: original.label,
+      description: original.description,
+      fieldId: original.fieldId,
+      category: original.category,
+      required: original.required,
+      evidenceStatus: original.evidenceStatus,
+      provenance: original.provenance,
+    } : requirement;
+  });
+  const writtenAnswers = mergeById(assessment.writtenAnswers, draft.writtenAnswers).map((answer) => {
+    const original = assessment.writtenAnswers.find((candidate) => candidate.id === answer.id);
+    return original ? {
+      ...answer,
+      label: original.label,
+      prompt: original.prompt,
+      category: original.category,
+      reviewLabel: original.reviewLabel,
+      provenance: original.provenance,
+    } : answer;
+  });
   const validationErrors = validateApplicationFields(fields);
   const humanReviewed = fields.every((field) =>
-    field.reviewState === "REVIEWED" || field.status === "AUTO_MAPPED" || !field.value?.trim(),
+    !field.value?.trim() || field.reviewState === "REVIEWED",
   ) && writtenAnswers.every((answer) => answer.reviewState === "REVIEWED");
   const readiness = evaluateApplicationReadiness({
     fields, documents, requirements, writtenAnswers,

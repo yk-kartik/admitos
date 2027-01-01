@@ -19,7 +19,7 @@ export async function GET(request: Request) {
   const country = config.countries.find((item) => item.code === countryCode);
   if (!country) return Response.json({ error: { message: "Country pricing is unavailable." } }, { status: 503 });
 
-  let rates: Record<string, number> = { INR: 1 };
+  const rates: Record<string, number> = { INR: 1 };
   let rateDate: string | null = null;
   try {
     const response = await fetch("https://api.frankfurter.dev/v2/rates?base=INR", {

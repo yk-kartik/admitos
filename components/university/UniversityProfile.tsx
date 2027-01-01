@@ -62,20 +62,15 @@ function CurrencyConverter() {
   </aside>;
 }
 
-function InstitutionLogo({ name, logoUrl, websiteUrl }: { name: string; logoUrl?: string | null; websiteUrl?: string | null }) {
-  const candidates = [
-    safe(logoUrl),
-    websiteUrl ? "https://www.google.com/s2/favicons?domain_url=" + encodeURIComponent(websiteUrl) + "&sz=256" : undefined,
-    websiteUrl ? (() => {
-      try { const url = new URL(websiteUrl); return url.origin + "/favicon.ico"; } catch { return undefined; }
-    })() : undefined,
-  ].filter((value, index, values): value is string => Boolean(value) && values.indexOf(value) === index);
-  const [candidateIndex, setCandidateIndex] = useState(0);
-  const initials = name.split(/\\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]?.toUpperCase()).join("");
-  const candidate = candidates[candidateIndex];
+function InstitutionLogo({ name, websiteUrl }: { name: string; websiteUrl?: string | null }) {
+  const candidate = websiteUrl
+    ? "/api/universities/logo?website=" + encodeURIComponent(websiteUrl)
+    : undefined;
+  const [failed, setFailed] = useState(false);
+  const initials = name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]?.toUpperCase()).join("");
   return (
     <div className="uni-institution-logo" aria-label={name + " logo"}>
-      {candidate ? (
+      {candidate && !failed ? (
         <Image
           key={candidate}
           src={candidate}
@@ -86,7 +81,7 @@ function InstitutionLogo({ name, logoUrl, websiteUrl }: { name: string; logoUrl?
           priority
           loading="eager"
           fetchPriority="high"
-          onError={() => setCandidateIndex((index) => index + 1)}
+          onError={() => setFailed(true)}
         />
       ) : (
         <span className="uni-institution-logo-fallback" aria-hidden="true">{initials || "U"}</span>
@@ -268,7 +263,7 @@ export default function UniversityProfile({ data, onSave, onCompare }: Props) {
     </header>
     {slide(0, heroPhoto, <>
       <p className="uni-eyebrow">ADMITOS · UNIVERSITY PROFILE</p>
-      <InstitutionLogo key={data.slug + ":" + (institutionLogo ?? "") + ":" + (data.website.value ?? "")} name={name} logoUrl={institutionLogo} websiteUrl={data.website.value} />
+      <InstitutionLogo key={data.slug + ":" + (data.website.value ?? "")} name={name} websiteUrl={data.website.value} />
       <h1 aria-label={name}>{Array.from(name).map((character, index) => <span key={index} className="uni-letter" style={{ animationDelay: Math.min(index * 18, 700) + "ms" }}>{character === " " ? "\u00a0" : character}</span>)}</h1>
       <p className="uni-tagline">{data.tagline.value ? <Value field={data.tagline} /> : "Explore the university’s sourced courses, admissions guidance, fees and campus information."}</p>
       <div className="uni-actions">

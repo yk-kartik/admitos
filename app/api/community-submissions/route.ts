@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { desc, eq, sql } from "drizzle-orm";
+import { desc, eq } from "drizzle-orm";
 import { headers } from "next/headers";
 import { getDatabase } from "@/db/client";
 import { communitySubmissions } from "@/db/schema";
@@ -7,26 +7,6 @@ import { getAdminGate } from "@/lib/admin-2fa";
 
 type SubmissionType = "university_request" | "feedback";
 type SubmissionStatus = "new" | "reviewing" | "approved" | "rejected";
-
-async function ensureSubmissionTable(database: NonNullable<ReturnType<typeof getDatabase>>) {
-  await database.execute(sql`
-    CREATE TABLE IF NOT EXISTS community_submissions (
-      id text PRIMARY KEY,
-      type text NOT NULL CHECK (type IN ('university_request', 'feedback')),
-      university_name text NOT NULL,
-      country text,
-      submitter_name text,
-      submitter_email text,
-      feedback text,
-      status text NOT NULL DEFAULT 'new'
-        CHECK (status IN ('new', 'reviewing', 'approved', 'rejected')),
-      created_at timestamptz NOT NULL DEFAULT now(),
-      updated_at timestamptz NOT NULL DEFAULT now()
-    )
-  `);
-  await database.execute(sql`CREATE INDEX IF NOT EXISTS community_submissions_type_status_idx ON community_submissions (type, status)`);
-  await database.execute(sql`CREATE INDEX IF NOT EXISTS community_submissions_created_idx ON community_submissions (created_at DESC)`);
-}
 
 async function requireAdmin() {
   const gate = await getAdminGate(await headers());
@@ -68,7 +48,6 @@ export async function POST(request: Request): Promise<Response> {
       return Response.json({ error: { message: "Feedback must be between 10 and 3,000 characters." } }, { status: 400 });
     }
 
-    await ensureSubmissionTable(database);
     const [created] = await database.insert(communitySubmissions).values({
       id: randomUUID(),
       type,
@@ -92,7 +71,6 @@ export async function GET(): Promise<Response> {
   try {
     const database = getDatabase();
     if (!database) return Response.json({ error: { message: "Database is unavailable." } }, { status: 503 });
-    await ensureSubmissionTable(database);
     const submissions = await database.select().from(communitySubmissions).orderBy(desc(communitySubmissions.createdAt)).limit(1000);
     return Response.json({ data: submissions });
   } catch (error) {
@@ -113,7 +91,6 @@ export async function PATCH(request: Request): Promise<Response> {
     if (!id || !["new", "reviewing", "approved", "rejected"].includes(status)) {
       return Response.json({ error: { message: "Choose a valid submission and status." } }, { status: 400 });
     }
-    await ensureSubmissionTable(database);
     const [updated] = await database.update(communitySubmissions)
       .set({ status, updatedAt: new Date() })
       .where(eq(communitySubmissions.id, id))

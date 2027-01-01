@@ -11,13 +11,6 @@ async function getAccess(request: Request) {
   }
   const database = getDatabase();
   if (!database) return { response: Response.json({ error: "Database unavailable." }, { status: 503 }) } as const;
-  await database.execute(sql`
-    CREATE TABLE IF NOT EXISTS mail_agent_preferences (
-      user_id text PRIMARY KEY REFERENCES auth_user(id) ON DELETE CASCADE,
-      retention_days integer NOT NULL DEFAULT 90 CHECK (retention_days IN (7, 30, 90, 180, 365)),
-      updated_at timestamptz NOT NULL DEFAULT now()
-    )
-  `);
   return { user: identity.user, database } as const;
 }
 

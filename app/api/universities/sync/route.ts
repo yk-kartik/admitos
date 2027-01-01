@@ -70,11 +70,6 @@ export async function POST(request: Request): Promise<Response> {
   const lockToken = randomUUID();
   let lockAcquired = false;
   try {
-    await database.execute(sql`CREATE TABLE IF NOT EXISTS institution_catalogue_sync_lock (
-      id integer PRIMARY KEY,
-      token text NOT NULL,
-      lease_until timestamptz NOT NULL
-    )`);
     const lockRows = await database.execute(sql`
       INSERT INTO institution_catalogue_sync_lock (id, token, lease_until)
       VALUES (1, ${lockToken}, now() + interval '120 seconds')

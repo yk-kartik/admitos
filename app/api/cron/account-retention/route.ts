@@ -26,7 +26,6 @@ export async function GET(request: Request) {
   let warningsSent = 0;
   let accountsDeleted = 0;
   try {
-    await database.execute(sql`CREATE TABLE IF NOT EXISTS account_retention_notices (id text PRIMARY KEY DEFAULT gen_random_uuid()::text, user_id text NOT NULL REFERENCES auth_user(id) ON DELETE CASCADE, notice_type text NOT NULL CHECK (notice_type IN ('30_day', '14_day', '3_day')), last_activity_at timestamptz NOT NULL, sent_at timestamptz NOT NULL DEFAULT now(), UNIQUE (user_id, notice_type, last_activity_at))`);
     const rows = await database.execute(sql`
       SELECT u.id, u.email, u.name, GREATEST(u.created_at, u.updated_at,
         COALESCE((SELECT max(s.updated_at) FROM auth_session s WHERE s.user_id = u.id), u.created_at),

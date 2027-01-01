@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { eq, sql } from "drizzle-orm";
 import { getDatabase } from "@/db/client";
 import { evidenceRecords, officialSources, universities } from "@/db/schema";
@@ -49,11 +49,17 @@ type CapturedPage = { topic: Topic; title: string; snippet: string; sourceUrl: s
 type GlobalCourseCandidate = { title: string; url: string; description: string | null; qualification: string | null; duration: string | null; studyLevel: "undergraduate" | "postgraduate" | "other" };
 
 
-async function mapWithConcurrency<T, R>(items: T[], limit: number, work: (item: T) => Promise<R>): Promise<R[]> {
-  const results = new Array<R>(items.length);
+async function mapWithConcurrency<T, R>(
+  items: T[],
+  limit: number,
+  work: (item: T) => Promise<R>,
+  shouldStop: () => boolean,
+): Promise<Array<R | null>> {
+  const results = new Array<R | null>(items.length).fill(null);
   let cursor = 0;
   const workers = Array.from({ length: Math.min(limit, items.length) }, async () => {
     while (true) {
+      if (shouldStop()) return;
       const index = cursor++;
       if (index >= items.length) return;
       results[index] = await work(items[index]);
@@ -90,12 +96,14 @@ function discoverOfficialTopicLinks(html: string, baseUrl: string): Array<{ url:
   return priority.filter((item) => byTopic.has(item)).slice(0, 5).map((item) => ({ topic: item, url: byTopic.get(item)! }));
 }
 
-async function fetchOfficialPage(url: string, rootHost: string): Promise<{ url: string; html: string; title: string; snippet: string } | null> {
+async function fetchOfficialPage(url: string, rootHost: string, deadlineAt: number): Promise<{ url: string; html: string; title: string; snippet: string } | null> {
+  const timeoutMs = Math.min(4500, deadlineAt - Date.now());
+  if (timeoutMs <= 0) return null;
   const response = await fetch(url, {
     headers: { Accept: "text/html,application/xhtml+xml", "User-Agent": "AdmitOS University Research Bot/1.0 (+https://www.admitos.in)" },
     cache: "no-store",
     redirect: "follow",
-    signal: AbortSignal.timeout(4500),
+    signal: AbortSignal.timeout(timeoutMs),
   });
   if (!response.ok || !/text\/html|application\/xhtml\+xml/i.test(response.headers.get("content-type") || "")) return null;
   const finalUrl = new URL(response.url);
@@ -154,12 +162,30 @@ export async function POST(request: Request) {
   const db = getDatabase();
   if (!db) return reply({ error: "Database unavailable." }, 503);
 
-  const storedUniversities = await db.select({ slug: universities.slug }).from(universities).limit(5000);
-  const allSlugs = [...new Set([...universityProfileSlugs, ...storedUniversities.map((row) => row.slug)])];
-  const batchSize = 10;
-  const batchStart = (Math.floor(Date.now() / (2 * 60 * 60 * 1000)) * batchSize) % Math.max(allSlugs.length, 1);
-  const targetSlugs = Array.from({ length: Math.min(batchSize, allSlugs.length) }, (_, index) => allSlugs[(batchStart + index) % allSlugs.length]);
-  const results = await Promise.all(targetSlugs.map(async (slug) => {
+  const startedAt = Date.now();
+  const deadlineAt = startedAt + 45_000;
+  const runtimeLimitReached = () => Date.now() >= deadlineAt;
+  const lockToken = randomUUID();
+  let lockAcquired = false;
+  try {
+    const lockRows = await db.execute(sql`
+      INSERT INTO institution_profile_enrichment_sync_lock (id, token, lease_until)
+      VALUES (1, ${lockToken}, now() + interval '60 seconds')
+      ON CONFLICT (id) DO UPDATE
+      SET token = EXCLUDED.token, lease_until = EXCLUDED.lease_until
+      WHERE institution_profile_enrichment_sync_lock.lease_until < now()
+      RETURNING id
+    `) as unknown as Array<{ id: number }>;
+    if (!lockRows.length) return reply({ skipped: true, reason: "another profile enrichment run is already active" }, 202);
+    lockAcquired = true;
+
+    const storedUniversities = await db.select({ slug: universities.slug }).from(universities).limit(5000);
+    const allSlugs = [...new Set([...universityProfileSlugs, ...storedUniversities.map((row) => row.slug)])];
+    const batchSize = 4;
+    const batchStart = (Math.floor(Date.now() / (2 * 60 * 60 * 1000)) * batchSize) % Math.max(allSlugs.length, 1);
+    const targetSlugs = Array.from({ length: Math.min(batchSize, allSlugs.length) }, (_, index) => allSlugs[(batchStart + index) % allSlugs.length]);
+    const results = await mapWithConcurrency(targetSlugs, 4, async (slug) => {
+    if (runtimeLimitReached()) return null;
     try {
       const profile = await getUniversityProfile(slug);
       if (!profile) return null;
@@ -177,8 +203,11 @@ export async function POST(request: Request) {
       const selected = sources[slot % sources.length];
       const response = await fetch(selected.url, {
         headers: { Accept: "text/html", "User-Agent": "AdmitOS University Research Bot/1.0 (+https://www.admitos.in)" },
-        cache: "no-store", redirect: "follow", signal: AbortSignal.timeout(9000),
+        cache: "no-store",
+        redirect: "follow",
+        signal: AbortSignal.timeout(Math.max(1, Math.min(9000, deadlineAt - Date.now()))),
       });
+      if (runtimeLimitReached()) return null;
       if (!response.ok || !/text\/html|application\/xhtml\+xml/i.test(response.headers.get("content-type") || "")) {
         throw new Error("Official page unavailable or not HTML.");
       }
@@ -188,6 +217,7 @@ export async function POST(request: Request) {
       }
       const page = textContent((await response.text()).slice(0, 1_200_000));
       if (page.snippet.length < 80) throw new Error("Insufficient page text.");
+      if (runtimeLimitReached()) return null;
       const [university] = await db.select({ id: universities.id }).from(universities).where(eq(universities.slug, slug)).limit(1);
       if (!university) throw new Error("University missing from persistent university store.");
       const sourceId = "profile-src-" + hash(selected.url).slice(0, 40);
@@ -213,45 +243,19 @@ export async function POST(request: Request) {
       console.warn("[profile-enrichment]", slug, error);
       return { slug, status: "retry" };
     }
-  }));
+    }, runtimeLimitReached);
 
-  await db.execute(sql`
-    CREATE TABLE IF NOT EXISTS institution_profile_enrichment (
-      institution_key text PRIMARY KEY REFERENCES institution_catalogue(openalex_id) ON DELETE CASCADE,
-      status text NOT NULL DEFAULT 'pending',
-      attempt_count integer NOT NULL DEFAULT 0,
-      next_attempt_at timestamptz,
-      last_attempt_at timestamptz,
-      data jsonb NOT NULL DEFAULT '{}'::jsonb,
-      last_error text,
-      created_at timestamptz NOT NULL DEFAULT now(),
-      updated_at timestamptz NOT NULL DEFAULT now()
-    )
-  `);
-  await db.execute(sql`
-    CREATE INDEX IF NOT EXISTS institution_profile_enrichment_queue_idx
-    ON institution_profile_enrichment (status, next_attempt_at, updated_at)
-  `);
+    const completedProfiles = results.filter((item): item is NonNullable<typeof item> => Boolean(item));
+    if (runtimeLimitReached()) {
+      return reply({ data: {
+        processed: completedProfiles.length,
+        captured: completedProfiles.filter((item) => item.status === "captured-unverified").length,
+        failed: completedProfiles.filter((item) => item.status !== "captured-unverified").length,
+        results: completedProfiles,
+        runtimeLimitReached: true,
+      } });
+    }
 
-  await db.execute(sql`
-    CREATE TABLE IF NOT EXISTS institution_course_catalogue_records (
-      id bigserial PRIMARY KEY,
-      institution_key text NOT NULL REFERENCES institution_catalogue(openalex_id) ON DELETE CASCADE,
-      study_level text NOT NULL DEFAULT 'other',
-      course_key text NOT NULL,
-      title text NOT NULL,
-      source_url text NOT NULL,
-      description text,
-      qualification text,
-      duration text,
-      metadata jsonb NOT NULL DEFAULT '{}'::jsonb,
-      last_seen_at timestamptz NOT NULL DEFAULT now(),
-      created_at timestamptz NOT NULL DEFAULT now(),
-      updated_at timestamptz NOT NULL DEFAULT now(),
-      UNIQUE (institution_key, course_key)
-    )
-  `);
-  await db.execute(sql`CREATE INDEX IF NOT EXISTS institution_course_catalogue_institution_idx ON institution_course_catalogue_records (institution_key, study_level, title)`);
   const pendingInstitutions = await db.execute(sql`
     SELECT i.openalex_id, i.display_name, i.country, i.homepage_url,
       COALESCE(e.attempt_count, 0)::int AS attempt_count
@@ -261,10 +265,11 @@ export async function POST(request: Request) {
       OR (e.status IN ('retry', 'partial', 'missing-source') AND e.next_attempt_at <= now())
       OR (e.status = 'complete' AND e.updated_at < now() - interval '180 days')
     ORDER BY e.updated_at NULLS FIRST, i.display_name ASC
-    LIMIT 40
+    LIMIT 10
   `) as unknown as GlobalInstitution[];
 
-  const homepageResults = await mapWithConcurrency(pendingInstitutions, 16, async (institution) => {
+  const homepageResults = await mapWithConcurrency(pendingInstitutions, 4, async (institution) => {
+    if (runtimeLimitReached()) return null;
     const attemptCount = (institution.attempt_count ?? 0) + 1;
     if (!institution.homepage_url) {
       return { institution, attemptCount, status: "missing-source" as const, homepage: null, links: [], error: "No official homepage is recorded in the institution catalogue." };
@@ -273,24 +278,25 @@ export async function POST(request: Request) {
       const homepage = new URL(institution.homepage_url);
       if (homepage.protocol !== "https:") homepage.protocol = "https:";
       const rootHost = homepage.hostname.replace(/^www\./, "");
-      const page = await fetchOfficialPage(homepage.toString(), rootHost);
+      const page = await fetchOfficialPage(homepage.toString(), rootHost, deadlineAt);
       if (!page) throw new Error("Official homepage could not be captured or did not contain enough readable content.");
       const links = discoverOfficialTopicLinks(page.html, page.url);
       return { institution, attemptCount, status: "captured" as const, homepage: page, links, rootHost, error: null };
     } catch (error) {
       return { institution, attemptCount, status: "retry" as const, homepage: null, links: [], error: error instanceof Error ? error.message.slice(0, 500) : "Official homepage fetch failed." };
     }
-  });
+  }, runtimeLimitReached);
 
-  const pageTasks = homepageResults.flatMap((item) => item.status === "captured"
+  const pageTasks = homepageResults.flatMap((item) => item?.status === "captured"
     ? item.links.map((link) => ({ institution: item.institution, rootHost: item.rootHost, link }))
     : []);
-  const sectionResults = await mapWithConcurrency(pageTasks, 32, async (task) => {
+  const sectionResults = await mapWithConcurrency(pageTasks, 8, async (task) => {
+    if (runtimeLimitReached()) return null;
     try {
-      const page = await fetchOfficialPage(task.link.url, task.rootHost);
+      const page = await fetchOfficialPage(task.link.url, task.rootHost, deadlineAt);
       return page ? { institutionKey: task.institution.openalex_id, topic: task.link.topic, title: page.title, snippet: page.snippet, sourceUrl: page.url, html: task.link.topic === "courses" ? page.html : "", rootHost: task.rootHost } satisfies CapturedPage & { institutionKey: string; html: string; rootHost: string } : null;
     } catch { return null; }
-  });
+  }, runtimeLimitReached);
 
   const coursesByInstitution = new Map<string, GlobalCourseCandidate[]>();
   for (const section of sectionResults) {
@@ -306,10 +312,14 @@ export async function POST(request: Request) {
     sectionsByInstitution.set(section.institutionKey, existing);
   }
 
-  const openAlexResults = await mapWithConcurrency(homepageResults, 12, async (item) => {
+  const openAlexResults = await mapWithConcurrency(
+    homepageResults.filter((item): item is NonNullable<typeof item> => Boolean(item)),
+    4,
+    async (item) => {
     const { institution, attemptCount } = item;
     const now = new Date();
     try {
+    if (runtimeLimitReached()) return { id: institution.openalex_id, status: "skipped" };
     if (item.status === "missing-source") {
       await db.execute(sql`
         INSERT INTO institution_profile_enrichment
@@ -353,6 +363,7 @@ export async function POST(request: Request) {
           last_seen_at = now(), updated_at = now()
       `);
     }
+    if (runtimeLimitReached()) return { id: institution.openalex_id, status: "skipped" };
     const sections = sectionsByInstitution.get(institution.openalex_id) ?? [];
     const payload = {
       title: item.homepage.title,
@@ -378,7 +389,19 @@ export async function POST(request: Request) {
       console.warn("[profile-enrichment] global institution failed", institution.openalex_id, error);
       return { id: institution.openalex_id, status: "retry" };
     }
-  });
+  }, runtimeLimitReached);
+
+  const completedOpenAlexResults = openAlexResults.filter((item): item is NonNullable<typeof item> => Boolean(item));
+  if (runtimeLimitReached()) {
+    return reply({ data: {
+      processed: completedProfiles.length,
+      captured: completedProfiles.filter((item) => item.status === "captured-unverified").length,
+      failed: completedProfiles.filter((item) => item.status !== "captured-unverified").length,
+      results: completedProfiles,
+      openAlexProcessed: completedOpenAlexResults.length,
+      runtimeLimitReached: true,
+    } });
+  }
 
   const progressRows = await db.execute(sql`
     SELECT COUNT(*)::int AS total_institutions,
@@ -404,19 +427,34 @@ export async function POST(request: Request) {
     courseRecords: Number(rawProgress.course_records ?? 0),
   };
   console.info("[profile-enrichment] global batch completed", globalProgress);
-  const completed = results.filter((item): item is NonNullable<typeof item> => Boolean(item));
+  const completed = completedProfiles;
   const captured = completed.filter((item) => item.status === "captured-unverified").length;
   const failed = completed.length - captured;
-  const openAlexCaptured = openAlexResults.filter((item) => item.status === "complete" || item.status === "partial").length;
-  const openAlexFailed = openAlexResults.filter((item) => item.status === "retry" || item.status === "missing-source").length;
-  const globalCourseRecords = openAlexResults.reduce((total, item) => total + ("courses" in item && typeof item.courses === "number" ? item.courses : 0), 0);
+  const openAlexCaptured = completedOpenAlexResults.filter((item) => item.status === "complete" || item.status === "partial").length;
+  const openAlexFailed = completedOpenAlexResults.filter((item) => item.status === "retry" || item.status === "missing-source").length;
+  const globalCourseRecords = completedOpenAlexResults.reduce((total, item) => total + ("courses" in item && typeof item.courses === "number" ? item.courses : 0), 0);
   return reply({ data: {
     processed: completed.length, captured, failed, results: completed,
-    openAlexProcessed: openAlexResults.length, openAlexCaptured, openAlexFailed,
-    globalBatchSize: 40, globalCourseRecords, globalProgress, globalTopics: ["overview", "courses", "admissions", "fees", "scholarships", "rankings", "campus"],
+    openAlexProcessed: completedOpenAlexResults.length, openAlexCaptured, openAlexFailed,
+    globalBatchSize: 10, globalCourseRecords, globalProgress, globalTopics: ["overview", "courses", "admissions", "fees", "scholarships", "rankings", "campus"],
     evidenceStatus: "unverified until human review",
     sourcePolicy: "official university domains only",
   } });
+  } catch (error) {
+    console.error("[profile-enrichment] sync failed", error);
+    return reply({ error: "Profile enrichment sync failed." }, 503);
+  } finally {
+    if (lockAcquired) {
+      try {
+        await db.execute(sql`
+          DELETE FROM institution_profile_enrichment_sync_lock
+          WHERE id = 1 AND token = ${lockToken}
+        `);
+      } catch (error) {
+        console.error("[profile-enrichment] lock release failed", error);
+      }
+    }
+  }
 }
 
 export function GET(request: Request) { return POST(request); }

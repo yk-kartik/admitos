@@ -16,8 +16,11 @@ import type {
 } from "@/types/ai";
 import type { StudentProfile } from "@/types/domain";
 import {
+  bigserial,
+  bigint,
   boolean,
   check,
+  date,
   index,
   integer,
   jsonb,
@@ -26,7 +29,9 @@ import {
   primaryKey,
   text,
   timestamp,
+  unique,
   uniqueIndex,
+  varchar,
 } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
 
@@ -92,7 +97,11 @@ export const authUsers = pgTable("auth_user", {
   preferredCurrency: text("preferred_currency"),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
-}, (table) => [uniqueIndex("auth_user_email_idx").on(table.email)]);
+}, (table) => [
+  uniqueIndex("auth_user_email_idx").on(table.email),
+  check("auth_user_nationality_length_check", sql`${table.nationality} IS NULL OR char_length(${table.nationality}) BETWEEN 2 AND 100`),
+  check("auth_user_preferred_currency_format_check", sql`${table.preferredCurrency} IS NULL OR ${table.preferredCurrency} ~ '^[A-Z]{3}$'`),
+]);
 
 export const authSessions = pgTable("auth_session", {
   id: text("id").primaryKey(),
@@ -370,6 +379,8 @@ export const mailAccounts = pgTable("mail_accounts", {
 }, (table) => [
   uniqueIndex("mail_accounts_user_provider_email_idx").on(table.userId, table.provider, table.email),
   index("mail_accounts_user_idx").on(table.userId),
+  check("mail_accounts_provider_check", sql`${table.provider} IN ('google')`),
+  check("mail_accounts_status_check", sql`${table.status} IN ('connected','reauth_required','disconnected')`),
 ]);
 
 export const mailThreads = pgTable("mail_threads", {
@@ -402,6 +413,7 @@ export const mailMessages = pgTable("mail_messages", {
   createdAt: createdAt(),
 }, (table) => [
   uniqueIndex("mail_messages_thread_provider_id_idx").on(table.threadId, table.providerMessageId),
+  check("mail_messages_direction_check", sql`${table.direction} IN ('inbound','outbound')`),
 ]);
 
 export const mailDrafts = pgTable("mail_drafts", {
@@ -413,7 +425,10 @@ export const mailDrafts = pgTable("mail_drafts", {
   status: text("status").notNull().default("draft"),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
-}, (table) => [index("mail_drafts_user_idx").on(table.userId)]);
+}, (table) => [
+  index("mail_drafts_user_idx").on(table.userId),
+  check("mail_drafts_status_check", sql`${table.status} IN ('draft','sent','discarded')`),
+]);
 
 export const mailAgentConversations = pgTable("mail_agent_conversations", {
   id: text("id").primaryKey(),
@@ -447,7 +462,7 @@ export const mailAgentTokenUsageEvents = pgTable("mail_agent_token_usage_events"
   model: text("model").notNull(),
   createdAt: createdAt(),
 }, (table) => [
-  index("mail_agent_token_usage_events_user_created_idx").on(table.userId, table.createdAt),
+  index("mail_agent_token_usage_events_user_created_idx").on(table.userId, table.createdAt.desc()),
   check("mail_agent_token_usage_events_input_check", sql`${table.inputTokens} >= 0`),
   check("mail_agent_token_usage_events_output_check", sql`${table.outputTokens} >= 0`),
 ]);
@@ -533,7 +548,7 @@ export const authFailedLoginIpAttempts = pgTable("auth_failed_login_ip_attempts"
   resetEmailSentAt: timestamp("reset_email_sent_at", { withTimezone: true }),
   updatedAt: updatedAt(),
 }, (table) => [
-  primaryKey({ columns: [table.emailHash, table.ipHash] }),
+  primaryKey({ name: "auth_failed_login_ip_attempts_pk", columns: [table.emailHash, table.ipHash] }),
   index("auth_failed_login_ip_attempts_expiry_idx").on(table.windowExpiresAt),
 ]);
 
@@ -565,7 +580,9 @@ export const communitySubmissions = pgTable("community_submissions", {
   updatedAt: updatedAt(),
 }, (table) => [
   index("community_submissions_type_status_idx").on(table.type, table.status),
-  index("community_submissions_created_idx").on(table.createdAt),
+  index("community_submissions_created_idx").on(table.createdAt.desc()),
+  check("community_submissions_type_check", sql`${table.type} IN ('university_request', 'feedback')`),
+  check("community_submissions_status_check", sql`${table.status} IN ('new', 'reviewing', 'approved', 'rejected')`),
 ]);
 
 
@@ -623,3 +640,327 @@ export const universityResearchReports = pgTable("university_research_reports", 
   uniqueIndex("university_research_reports_institution_key_idx").on(table.institutionKey),
   index("university_research_reports_generated_idx").on(table.generatedAt),
 ]);
+
+export const adminTotp = pgTable("admin_totp", {
+  id: text("id").primaryKey(),
+  userId: text("user_id").notNull().references(() => authUsers.id, { onDelete: "cascade" }),
+  secretCiphertext: text("secret_ciphertext").notNull(),
+  enabled: boolean("enabled").notNull().default(false),
+  failedVerificationCount: integer("failed_verification_count").notNull().default(0),
+  lockedUntil: timestamp("locked_until", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [unique("admin_totp_user_unique").on(table.userId)]);
+
+export const admitosMoneyTransactions = pgTable("admitos_money_transactions", {
+  id: text("id").primaryKey(),
+  userId: text("user_id").notNull().references(() => authUsers.id, { onDelete: "cascade" }),
+  applicationId: text("application_id").references(() => applications.id, { onDelete: "set null" }),
+  kind: text("kind").notNull(),
+  status: text("status").notNull().default("PENDING"),
+  amountMinor: bigint("amount_minor", { mode: "number" }).notNull(),
+  currency: varchar("currency", { length: 3 }).notNull(),
+  title: text("title").notNull(),
+  reference: text("reference"),
+  destinationUrl: text("destination_url"),
+  metadata: jsonb("metadata").notNull().default({}),
+  cashfreeOrderId: text("cashfree_order_id"),
+  cashfreePaymentId: text("cashfree_payment_id"),
+  cashfreePaymentStatus: text("cashfree_payment_status"),
+  cashfreePaymentTime: timestamp("cashfree_payment_time", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [
+  index("admitos_money_transactions_user_created_idx").on(table.userId, table.createdAt.desc()),
+  index("admitos_money_transactions_application_idx").on(table.applicationId),
+  uniqueIndex("admitos_money_cashfree_order_unique").on(table.cashfreeOrderId).where(sql`${table.cashfreeOrderId} IS NOT NULL`),
+  uniqueIndex("admitos_money_cashfree_payment_unique").on(table.cashfreePaymentId).where(sql`${table.cashfreePaymentId} IS NOT NULL`),
+  index("admitos_money_cashfree_status_idx").on(table.status, table.updatedAt.desc()),
+  check("admitos_money_kind_check", sql`${table.kind} IN ('TOP_UP','TOKEN_PURCHASE','DONATION','UNIVERSITY_FEE','REFUND')`),
+  check("admitos_money_status_check", sql`${table.status} IN ('PENDING','REPORTED','CONFIRMED','FAILED','CANCELLED')`),
+  check("admitos_money_amount_check", sql`${table.amountMinor} > 0`),
+  check("admitos_money_currency_check", sql`${table.currency} ~ '^[A-Z]{3}$'`),
+]);
+
+export const admitosMoneyLedger = pgTable("admitos_money_ledger", {
+  id: text("id").primaryKey(),
+  userId: text("user_id").notNull().references(() => authUsers.id, { onDelete: "cascade" }),
+  transactionId: text("transaction_id").notNull().references(() => admitosMoneyTransactions.id, { onDelete: "restrict" }),
+  entryType: text("entry_type").notNull(),
+  amountMinor: bigint("amount_minor", { mode: "number" }).notNull(),
+  currency: varchar("currency", { length: 3 }).notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [
+  index("admitos_money_ledger_user_currency_idx").on(table.userId, table.currency),
+  unique("admitos_money_ledger_transaction_id_key").on(table.transactionId),
+  check("admitos_money_ledger_type_check", sql`${table.entryType} IN ('CREDIT','DEBIT')`),
+  check("admitos_money_ledger_amount_check", sql`${table.amountMinor} > 0`),
+  check("admitos_money_ledger_currency_check", sql`${table.currency} ~ '^[A-Z]{3}$'`),
+]);
+
+export const admitosMoneyAdminAudit = pgTable("admitos_money_admin_audit", {
+  id: text("id").primaryKey(),
+  transactionId: text("transaction_id").notNull().references(() => admitosMoneyTransactions.id, { onDelete: "restrict" }),
+  adminUserId: text("admin_user_id").notNull().references(() => authUsers.id, { onDelete: "restrict" }),
+  action: text("action").notNull(),
+  reason: text("reason").notNull(),
+  previousStatus: text("previous_status").notNull(),
+  newStatus: text("new_status").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [
+  index("admitos_money_admin_audit_transaction_idx").on(table.transactionId, table.createdAt.desc()),
+  index("admitos_money_admin_audit_admin_idx").on(table.adminUserId, table.createdAt.desc()),
+  check("admitos_money_admin_audit_action_check", sql`${table.action} IN ('approve','reject')`),
+  check("admitos_money_admin_audit_reason_check", sql`length(${table.reason}) BETWEEN 8 AND 500`),
+]);
+
+export const universityCourseCatalogueSync = pgTable("university_course_catalogue_sync", {
+  universitySlug: text("university_slug").notNull(),
+  universityName: text("university_name").notNull(),
+  studyLevel: text("study_level").notNull(),
+  pendingUrls: jsonb("pending_urls").$type<string[]>().notNull().default([]),
+  visitedUrls: jsonb("visited_urls").$type<string[]>().notNull().default([]),
+  complete: boolean("complete").notNull().default(false),
+  pagesProcessed: integer("pages_processed").notNull().default(0),
+  importedCount: integer("imported_count").notNull().default(0),
+  lastSyncedAt: timestamp("last_synced_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [
+  primaryKey({ name: "university_course_catalogue_sync_pkey", columns: [table.universitySlug, table.studyLevel] }),
+  check("university_course_catalogue_sync_study_level_check", sql`${table.studyLevel} IN ('undergraduate','postgraduate')`),
+]);
+
+export const universityCourseCatalogueRecords = pgTable("university_course_catalogue_records", {
+  id: bigserial("id", { mode: "number" }).primaryKey(),
+  universitySlug: text("university_slug").notNull(),
+  studyLevel: text("study_level").notNull(),
+  courseKey: text("course_key").notNull(),
+  title: text("title").notNull(),
+  sourceUrl: text("source_url").notNull(),
+  description: text("description"),
+  qualification: text("qualification"),
+  duration: text("duration"),
+  academicYear: text("academic_year"),
+  metadata: jsonb("metadata").notNull().default({}),
+  parserVersion: integer("parser_version").notNull().default(9),
+  lastSeenAt: timestamp("last_seen_at", { withTimezone: true }).notNull().defaultNow(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [
+  unique("university_course_catalogue_records_university_slug_study_level_course_key_key").on(table.universitySlug, table.studyLevel, table.courseKey),
+  index("university_course_catalogue_records_slug_idx").on(table.universitySlug, table.studyLevel),
+  index("university_course_catalogue_records_title_idx").on(table.title),
+  check("university_course_catalogue_records_study_level_check", sql`${table.studyLevel} IN ('undergraduate','postgraduate')`),
+]);
+
+export const admitosReferralCodes = pgTable("admitos_referral_codes", {
+  userId: text("user_id").primaryKey().references(() => authUsers.id, { onDelete: "cascade" }),
+  code: varchar("code", { length: 16 }).notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [unique("admitos_referral_codes_code_key").on(table.code)]);
+
+export const admitosReferralInvites = pgTable("admitos_referral_invites", {
+  id: text("id").primaryKey(),
+  referrerUserId: text("referrer_user_id").notNull().references(() => authUsers.id, { onDelete: "cascade" }),
+  invitedEmail: text("invited_email").notNull(),
+  inviteeUserId: text("invitee_user_id").references(() => authUsers.id, { onDelete: "set null" }),
+  status: text("status").notNull().default("PENDING"),
+  rewardTokens: integer("reward_tokens").notNull().default(1000),
+  qualifiedAt: timestamp("qualified_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [
+  index("admitos_referral_invites_referrer_idx").on(table.referrerUserId, table.createdAt.desc()),
+  uniqueIndex("admitos_referral_invites_email_unique").on(table.invitedEmail),
+  unique("admitos_referral_invites_invitee_user_id_key").on(table.inviteeUserId),
+  check("admitos_referral_status_check", sql`${table.status} IN ('PENDING','QUALIFIED','REJECTED')`),
+  check("admitos_referral_reward_check", sql`${table.rewardTokens} = 1000`),
+  check("admitos_referral_email_lower_check", sql`${table.invitedEmail} = lower(${table.invitedEmail})`),
+]);
+
+export const workspaceTokenLedger = pgTable("workspace_token_ledger", {
+  id: text("id").primaryKey(),
+  userId: text("user_id").notNull().references(() => authUsers.id, { onDelete: "cascade" }),
+  entryType: text("entry_type").notNull(),
+  amount: integer("amount").notNull(),
+  source: text("source").notNull(),
+  sourceRef: text("source_ref").notNull(),
+  description: text("description").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [
+  uniqueIndex("workspace_token_ledger_source_ref_unique").on(table.source, table.sourceRef),
+  index("workspace_token_ledger_user_created_idx").on(table.userId, table.createdAt.desc()),
+  check("workspace_token_ledger_type_check", sql`${table.entryType} IN ('CREDIT','DEBIT')`),
+  check("workspace_token_ledger_amount_check", sql`${table.amount} > 0`),
+  check("workspace_token_ledger_source_check", sql`${table.source} IN ('REFERRAL','PACKAGE_PURCHASE','WORKSPACE_USAGE','ADMIN_ADJUSTMENT')`),
+]);
+
+export const admitosPricingSettings = pgTable("admitos_pricing_settings", {
+  id: text("id").primaryKey().default("default"),
+  config: jsonb("config").notNull(),
+  updatedBy: text("updated_by").references(() => authUsers.id, { onDelete: "set null" }),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [check("admitos_pricing_settings_singleton_check", sql`${table.id} = 'default'`)]);
+
+export const applicationEntitlementLedger = pgTable("application_entitlement_ledger", {
+  id: text("id").primaryKey(),
+  userId: text("user_id").notNull().references(() => authUsers.id, { onDelete: "cascade" }),
+  entryType: text("entry_type").notNull(),
+  amount: integer("amount").notNull(),
+  source: text("source").notNull(),
+  sourceRef: text("source_ref").notNull(),
+  description: text("description").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [
+  uniqueIndex("application_entitlement_source_ref_unique").on(table.source, table.sourceRef),
+  index("application_entitlement_user_created_idx").on(table.userId, table.createdAt.desc()),
+  check("application_entitlement_type_check", sql`${table.entryType} IN ('CREDIT','DEBIT')`),
+  check("application_entitlement_amount_check", sql`${table.amount} > 0`),
+  check("application_entitlement_source_check", sql`${table.source} IN ('PACKAGE_PURCHASE','APPLICATION_SUBMISSION','ADMIN_ADJUSTMENT')`),
+]);
+
+export const institutionCatalogueSyncLock = pgTable("institution_catalogue_sync_lock", {
+  id: integer("id").primaryKey(),
+  token: text("token").notNull(),
+  leaseUntil: timestamp("lease_until", { withTimezone: true }).notNull(),
+});
+
+export const universityCourseCatalogueLock = pgTable("university_course_catalogue_lock", {
+  id: integer("id").primaryKey(),
+  token: text("token").notNull(),
+  leaseUntil: timestamp("lease_until", { withTimezone: true }).notNull(),
+});
+
+export const universityCourseCatalogueMeta = pgTable("university_course_catalogue_meta", {
+  key: text("key").primaryKey(),
+  value: text("value").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const institutionProfileEnrichmentSyncLock = pgTable("institution_profile_enrichment_sync_lock", {
+  id: integer("id").primaryKey(),
+  token: text("token").notNull(),
+  leaseUntil: timestamp("lease_until", { withTimezone: true }).notNull(),
+});
+
+export const institutionProfileEnrichment = pgTable("institution_profile_enrichment", {
+  institutionKey: text("institution_key").primaryKey().references(() => institutionCatalogue.openalexId, { onDelete: "cascade" }),
+  status: text("status").notNull().default("pending"),
+  attemptCount: integer("attempt_count").notNull().default(0),
+  nextAttemptAt: timestamp("next_attempt_at", { withTimezone: true }),
+  lastAttemptAt: timestamp("last_attempt_at", { withTimezone: true }),
+  data: jsonb("data").notNull().default({}),
+  lastError: text("last_error"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [index("institution_profile_enrichment_queue_idx").on(table.status, table.nextAttemptAt, table.updatedAt)]);
+
+export const institutionCourseCatalogueRecords = pgTable("institution_course_catalogue_records", {
+  id: bigserial("id", { mode: "number" }).primaryKey(),
+  institutionKey: text("institution_key").notNull().references(() => institutionCatalogue.openalexId, { onDelete: "cascade" }),
+  studyLevel: text("study_level").notNull().default("other"),
+  courseKey: text("course_key").notNull(),
+  title: text("title").notNull(),
+  sourceUrl: text("source_url").notNull(),
+  description: text("description"),
+  qualification: text("qualification"),
+  duration: text("duration"),
+  metadata: jsonb("metadata").notNull().default({}),
+  lastSeenAt: timestamp("last_seen_at", { withTimezone: true }).notNull().defaultNow(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [
+  unique("institution_course_catalogue_records_institution_key_course_key_key").on(table.institutionKey, table.courseKey),
+  index("institution_course_catalogue_institution_idx").on(table.institutionKey, table.studyLevel, table.title),
+]);
+
+export const accountRetentionNotices = pgTable("account_retention_notices", {
+  id: text("id").primaryKey().default(sql`gen_random_uuid()::text`),
+  userId: text("user_id").notNull().references(() => authUsers.id, { onDelete: "cascade" }),
+  noticeType: text("notice_type").notNull(),
+  lastActivityAt: timestamp("last_activity_at", { withTimezone: true }).notNull(),
+  sentAt: timestamp("sent_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [
+  unique("account_retention_notices_user_id_notice_type_last_activity_at_key").on(table.userId, table.noticeType, table.lastActivityAt),
+  check("account_retention_notices_type_check", sql`${table.noticeType} IN ('30_day', '14_day', '3_day')`),
+]);
+
+export const mailAgentPreferences = pgTable("mail_agent_preferences", {
+  userId: text("user_id").primaryKey().references(() => authUsers.id, { onDelete: "cascade" }),
+  retentionDays: integer("retention_days").notNull().default(90),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [check("mail_agent_preferences_retention_days_check", sql`${table.retentionDays} IN (7, 30, 90, 180, 365)`)]);
+
+export const studentHubItems = pgTable("student_hub_items", {
+  id: text("id").primaryKey(),
+  userId: text("user_id").notNull(),
+  authorName: text("author_name"),
+  kind: text("kind").notNull(),
+  title: text("title").notNull(),
+  body: text("body"),
+  metadata: jsonb("metadata").notNull().default({}),
+  moderationStatus: text("moderation_status").notNull().default("approved"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [
+  index("student_hub_items_user_kind_idx").on(table.userId, table.kind, table.createdAt.desc()),
+  index("student_hub_items_community_idx").on(table.kind, table.createdAt.desc()),
+  check("student_hub_items_kind_check", sql`${table.kind} IN ('life_task', 'life_goal', 'life_expense', 'community_post')`),
+  check("student_hub_items_moderation_status_check", sql`${table.moderationStatus} IN ('pending', 'approved', 'hidden')`),
+]);
+
+export const studentHubComments = pgTable("student_hub_comments", {
+  id: text("id").primaryKey(),
+  postId: text("post_id").notNull().references(() => studentHubItems.id, { onDelete: "cascade" }),
+  userId: text("user_id").notNull(),
+  authorName: text("author_name"),
+  body: text("body").notNull(),
+  moderationStatus: text("moderation_status").notNull().default("approved"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [
+  index("student_hub_comments_post_idx").on(table.postId, table.createdAt),
+  check("student_hub_comments_moderation_status_check", sql`${table.moderationStatus} IN ('pending', 'approved', 'hidden')`),
+]);
+
+export const studentHubReactions = pgTable("student_hub_reactions", {
+  postId: text("post_id").notNull().references(() => studentHubItems.id, { onDelete: "cascade" }),
+  userId: text("user_id").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [primaryKey({ name: "student_hub_reactions_pkey", columns: [table.postId, table.userId] })]);
+
+export const supportTickets = pgTable("support_tickets", {
+  id: text("id").primaryKey(),
+  userId: text("user_id").notNull().references(() => authUsers.id, { onDelete: "cascade" }),
+  userEmail: text("user_email").notNull(),
+  category: text("category").notNull(),
+  subject: text("subject").notNull(),
+  description: text("description").notNull(),
+  status: text("status").notNull().default("new"),
+  adminResponse: text("admin_response"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [
+  index("support_tickets_user_created_idx").on(table.userId, table.createdAt.desc()),
+  index("support_tickets_status_created_idx").on(table.status, table.createdAt.desc()),
+  check("support_tickets_category_check", sql`${table.category} IN ('account','applications','universities','payments','technical','other')`),
+  check("support_tickets_status_check", sql`${table.status} IN ('new','in_progress','waiting_on_user','resolved')`),
+]);
+
+export const profileDocuments = pgTable("profile_documents", {
+  id: text("id").primaryKey(),
+  userId: text("user_id").notNull().references(() => authUsers.id, { onDelete: "cascade" }),
+  filename: text("filename").notNull(),
+  mimeType: text("mime_type").notNull(),
+  sizeBytes: integer("size_bytes").notNull(),
+  encryptedContent: text("encrypted_content").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [index("profile_documents_user_idx").on(table.userId, table.createdAt.desc())]);
+
+export const mailAgentTokenUsage = pgTable("mail_agent_token_usage", {
+  userId: text("user_id").notNull().references(() => authUsers.id, { onDelete: "cascade" }),
+  monthStart: date("month_start", { mode: "string" }).notNull(),
+  inputTokens: integer("input_tokens").notNull().default(0),
+  outputTokens: integer("output_tokens").notNull().default(0),
+  requestCount: integer("request_count").notNull().default(0),
+  estimatedRequests: integer("estimated_requests").notNull().default(0),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [primaryKey({ name: "mail_agent_token_usage_pkey", columns: [table.userId, table.monthStart] })]);

@@ -14,39 +14,6 @@ async function access(request: Request) {
   }
   const database = getDatabase();
   if (!database) return Response.json({ error: { message: "Community storage is unavailable." } }, { status: 503 });
-  await database.execute(sql`
-    CREATE TABLE IF NOT EXISTS student_hub_items (
-      id text PRIMARY KEY,
-      user_id text NOT NULL,
-      author_name text,
-      kind text NOT NULL,
-      title text NOT NULL,
-      body text,
-      metadata jsonb NOT NULL DEFAULT '{}'::jsonb,
-      created_at timestamptz NOT NULL DEFAULT now(),
-      updated_at timestamptz NOT NULL DEFAULT now()
-    )
-  `);
-  await database.execute(sql`
-    CREATE TABLE IF NOT EXISTS student_hub_comments (
-      id text PRIMARY KEY,
-      post_id text NOT NULL REFERENCES student_hub_items(id) ON DELETE CASCADE,
-      user_id text NOT NULL,
-      author_name text,
-      body text NOT NULL,
-      created_at timestamptz NOT NULL DEFAULT now()
-    )
-  `);
-  await database.execute(sql`ALTER TABLE student_hub_comments ADD COLUMN IF NOT EXISTS moderation_status text NOT NULL DEFAULT 'approved' CHECK (moderation_status IN ('pending', 'approved', 'hidden'))`);
-  await database.execute(sql`CREATE INDEX IF NOT EXISTS student_hub_comments_post_idx ON student_hub_comments (post_id, created_at ASC)`);
-  await database.execute(sql`
-    CREATE TABLE IF NOT EXISTS student_hub_reactions (
-      post_id text NOT NULL REFERENCES student_hub_items(id) ON DELETE CASCADE,
-      user_id text NOT NULL,
-      created_at timestamptz NOT NULL DEFAULT now(),
-      PRIMARY KEY (post_id, user_id)
-    )
-  `);
   return { user: identity.user, database };
 }
 

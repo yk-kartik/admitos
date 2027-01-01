@@ -134,6 +134,13 @@
       "when": 1798800000000,
       "tag": "0018_auth_failed_login_ip_scope",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1798803600000,
+      "tag": "0019_runtime_tables_and_catalogue_versioning",
+      "breakpoints": true
     }
   ]
 }

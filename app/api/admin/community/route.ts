@@ -12,10 +12,6 @@ async function adminAccess(request: Request) {
   if (!gate.verified) return { response: Response.json({ error: "Authenticator verification required." }, { status: 403 }) } as const;
   const database = getDatabase();
   if (!database) return { response: Response.json({ error: "Database unavailable." }, { status: 503 }) } as const;
-  await database.execute(sql`CREATE TABLE IF NOT EXISTS student_hub_items (id text PRIMARY KEY, user_id text NOT NULL, author_name text, kind text NOT NULL, title text NOT NULL, body text, metadata jsonb NOT NULL DEFAULT '{}'::jsonb, created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now())`);
-  await database.execute(sql`ALTER TABLE student_hub_items ADD COLUMN IF NOT EXISTS moderation_status text NOT NULL DEFAULT 'approved' CHECK (moderation_status IN ('pending', 'approved', 'hidden'))`);
-  await database.execute(sql`CREATE TABLE IF NOT EXISTS student_hub_comments (id text PRIMARY KEY, post_id text NOT NULL REFERENCES student_hub_items(id) ON DELETE CASCADE, user_id text NOT NULL, author_name text, body text NOT NULL, created_at timestamptz NOT NULL DEFAULT now())`);
-  await database.execute(sql`ALTER TABLE student_hub_comments ADD COLUMN IF NOT EXISTS moderation_status text NOT NULL DEFAULT 'approved' CHECK (moderation_status IN ('pending', 'approved', 'hidden'))`);
   return { user: gate.user, database, role: gate.role } as const;
 }
 

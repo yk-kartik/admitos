@@ -21,18 +21,6 @@ async function access(request: Request) {
   const database = getDatabase();
   if (!database) return { response: Response.json({ error: "Document storage is unavailable." }, { status: 503 }) } as const;
   if (!process.env.MAIL_TOKEN_ENCRYPTION_KEY) return { response: Response.json({ error: "Encrypted document storage is not configured." }, { status: 503 }) } as const;
-  await database.execute(sql`
-    CREATE TABLE IF NOT EXISTS profile_documents (
-      id text PRIMARY KEY,
-      user_id text NOT NULL REFERENCES auth_user(id) ON DELETE CASCADE,
-      filename text NOT NULL,
-      mime_type text NOT NULL,
-      size_bytes integer NOT NULL,
-      encrypted_content text NOT NULL,
-      created_at timestamptz NOT NULL DEFAULT now()
-    )
-  `);
-  await database.execute(sql`CREATE INDEX IF NOT EXISTS profile_documents_user_idx ON profile_documents (user_id, created_at DESC)`);
   return { user: identity.user, database } as const;
 }
 

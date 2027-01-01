@@ -1,4 +1,4 @@
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import { randomUUID } from "node:crypto";
 import type { AppDatabase } from "@/db/client";
 import type {
@@ -51,6 +51,7 @@ import {
   universityPrograms,
   universities,
 } from "@/db/schema";
+import { loadRowsByIds } from "./batch-load";
 import type { ApplicationCopilotDraftState } from "@/types/ai";
 import type { Application, OfficialSource, StudentProfile, University } from "@/types/domain";
 
@@ -64,6 +65,17 @@ function requireSource(sources: Map<string, OfficialSource>, sourceId: string | 
   return source;
 }
 
+function groupByUniversity<T extends { universityId: string | null }>(rows: T[]): Map<string, T[]> {
+  const grouped = new Map<string, T[]>();
+  for (const row of rows) {
+    if (row.universityId === null) continue;
+    const group = grouped.get(row.universityId) ?? [];
+    group.push(row);
+    grouped.set(row.universityId, group);
+  }
+  return grouped;
+}
+
 export function createPostgresRepositories(database: AppDatabase): {
   universityRepository: UniversityRepository;
   programRepository: ProgramRepository;
@@ -75,30 +87,55 @@ export function createPostgresRepositories(database: AppDatabase): {
   profileRepository: StudentProfileRepository;
   applicationRepository: PersistentApplicationRepository;
 } {
-  async function mapUniversity(row: typeof universities.$inferSelect): Promise<University> {
-    const [sourceRows, programRows, requirementRows, deadlineRows, scholarshipRows, contactRows] = await Promise.all([
-      database.select().from(officialSources),
-      database.select().from(universityPrograms).where(eq(universityPrograms.universityId, row.id)),
-      database.select().from(admissionRequirements).where(eq(admissionRequirements.universityId, row.id)),
-      database.select().from(applicationDeadlines).where(eq(applicationDeadlines.universityId, row.id)),
-      database.select().from(scholarships).where(eq(scholarships.universityId, row.id)),
-      database.select().from(universityContacts).where(eq(universityContacts.universityId, row.id)),
+  async function loadSources(sourceIds: readonly string[]): Promise<Map<string, OfficialSource>> {
+    const sourceRows = await loadRowsByIds(sourceIds, (ids) =>
+      database.select().from(officialSources).where(inArray(officialSources.sourceId, ids)),
+    );
+    return indexSources(sourceRows);
+  }
+
+  async function mapUniversities(rows: (typeof universities.$inferSelect)[]): Promise<University[]> {
+    const universityIds = [...new Set(rows.map((row) => row.id))];
+    const [programRows, requirementRows, deadlineRows, scholarshipRows, contactRows] = await Promise.all([
+      loadRowsByIds(universityIds, (ids) => database.select().from(universityPrograms).where(inArray(universityPrograms.universityId, ids))),
+      loadRowsByIds(universityIds, (ids) => database.select().from(admissionRequirements).where(inArray(admissionRequirements.universityId, ids))),
+      loadRowsByIds(universityIds, (ids) => database.select().from(applicationDeadlines).where(inArray(applicationDeadlines.universityId, ids))),
+      loadRowsByIds(universityIds, (ids) => database.select().from(scholarships).where(inArray(scholarships.universityId, ids))),
+      loadRowsByIds(universityIds, (ids) => database.select().from(universityContacts).where(inArray(universityContacts.universityId, ids))),
     ]);
-    const sources = indexSources(sourceRows);
-    return mapUniversityRow(row, {
-      source: requireSource(sources, row.sourceId),
-      programs: programRows.map((program) => mapUniversityProgramRow(program, requireSource(sources, program.sourceId))),
-      requirements: requirementRows.map((requirement) => mapAdmissionRequirementRow(requirement, requireSource(sources, requirement.sourceId))),
-      deadlines: deadlineRows.map((deadline) => mapApplicationDeadlineRow(deadline, requireSource(sources, deadline.sourceId))),
-      scholarships: scholarshipRows.map((scholarship) => mapScholarshipRow(scholarship, requireSource(sources, scholarship.sourceId))),
-      contacts: contactRows.map((contact) => mapUniversityContactRow(contact, requireSource(sources, contact.sourceId))),
-    });
+    const sourceIds = [
+      ...rows.map((row) => row.sourceId),
+      ...programRows.map((row) => row.sourceId),
+      ...requirementRows.map((row) => row.sourceId),
+      ...deadlineRows.map((row) => row.sourceId),
+      ...scholarshipRows.map((row) => row.sourceId),
+      ...contactRows.map((row) => row.sourceId),
+    ];
+    const sources = await loadSources(sourceIds);
+    const programsByUniversity = groupByUniversity(programRows);
+    const requirementsByUniversity = groupByUniversity(requirementRows);
+    const deadlinesByUniversity = groupByUniversity(deadlineRows);
+    const scholarshipsByUniversity = groupByUniversity(scholarshipRows);
+    const contactsByUniversity = groupByUniversity(contactRows);
+
+    return rows.map((row) => mapUniversityRow(row, {
+        source: requireSource(sources, row.sourceId),
+        programs: (programsByUniversity.get(row.id) ?? []).map((program) => mapUniversityProgramRow(program, requireSource(sources, program.sourceId))),
+        requirements: (requirementsByUniversity.get(row.id) ?? []).map((requirement) => mapAdmissionRequirementRow(requirement, requireSource(sources, requirement.sourceId))),
+        deadlines: (deadlinesByUniversity.get(row.id) ?? []).map((deadline) => mapApplicationDeadlineRow(deadline, requireSource(sources, deadline.sourceId))),
+        scholarships: (scholarshipsByUniversity.get(row.id) ?? []).map((scholarship) => mapScholarshipRow(scholarship, requireSource(sources, scholarship.sourceId))),
+        contacts: (contactsByUniversity.get(row.id) ?? []).map((contact) => mapUniversityContactRow(contact, requireSource(sources, contact.sourceId))),
+      }));
+  }
+
+  async function mapUniversity(row: typeof universities.$inferSelect): Promise<University> {
+    return (await mapUniversities([row]))[0];
   }
 
   const universityRepository: UniversityRepository = {
     async list() {
       const rows = await database.select().from(universities).orderBy(universities.name);
-      return Promise.all(rows.map(mapUniversity));
+      return mapUniversities(rows);
     },
     async getBySlug(slug) {
       const [row] = await database.select().from(universities).where(eq(universities.slug, slug)).limit(1);
@@ -108,40 +145,30 @@ export function createPostgresRepositories(database: AppDatabase): {
 
   const programRepository: ProgramRepository = {
     async listByUniversityId(universityId) {
-      const [rows, sourceRows] = await Promise.all([
-        database.select().from(universityPrograms).where(eq(universityPrograms.universityId, universityId)),
-        database.select().from(officialSources),
-      ]);
-      const sources = indexSources(sourceRows);
+      const rows = await database.select().from(universityPrograms).where(eq(universityPrograms.universityId, universityId));
+      const sources = await loadSources(rows.map((row) => row.sourceId));
       return rows.map((row) => mapUniversityProgramRow(row, requireSource(sources, row.sourceId)));
     },
     async findById(id) {
-      const [[row], sourceRows] = await Promise.all([
-        database.select().from(universityPrograms).where(eq(universityPrograms.id, id)).limit(1),
-        database.select().from(officialSources),
-      ]);
-      return row ? mapUniversityProgramRow(row, requireSource(indexSources(sourceRows), row.sourceId)) : null;
+      const [row] = await database.select().from(universityPrograms).where(eq(universityPrograms.id, id)).limit(1);
+      if (!row) return null;
+      const sources = await loadSources([row.sourceId]);
+      return mapUniversityProgramRow(row, requireSource(sources, row.sourceId));
     },
   };
 
   const requirementRepository: RequirementRepository = {
     async listByUniversityId(universityId) {
-      const [rows, sourceRows] = await Promise.all([
-        database.select().from(admissionRequirements).where(eq(admissionRequirements.universityId, universityId)),
-        database.select().from(officialSources),
-      ]);
-      const sources = indexSources(sourceRows);
+      const rows = await database.select().from(admissionRequirements).where(eq(admissionRequirements.universityId, universityId));
+      const sources = await loadSources(rows.map((row) => row.sourceId));
       return rows.map((row) => mapAdmissionRequirementRow(row, requireSource(sources, row.sourceId)));
     },
   };
 
   const scholarshipRepository: ScholarshipRepository = {
     async list() {
-      const [rows, sourceRows] = await Promise.all([
-        database.select().from(scholarships).orderBy(scholarships.name),
-        database.select().from(officialSources),
-      ]);
-      const sources = indexSources(sourceRows);
+      const rows = await database.select().from(scholarships).orderBy(scholarships.name);
+      const sources = await loadSources(rows.map((row) => row.sourceId));
       return rows.map((row) => mapScholarshipRow(row, requireSource(sources, row.sourceId)));
     },
   };
@@ -155,13 +182,12 @@ export function createPostgresRepositories(database: AppDatabase): {
 
   const evidenceRepository: EvidenceRepository = {
     async listByUniversityId(universityId) {
-      const [rows, sourceRows, programRows] = await Promise.all([
+      const [rows, programRows] = await Promise.all([
         database.select().from(evidenceRecords).where(eq(evidenceRecords.universityId, universityId)),
-        database.select().from(officialSources),
         database.select({ id: universityPrograms.id }).from(universityPrograms)
           .where(eq(universityPrograms.universityId, universityId)),
       ]);
-      const sources = indexSources(sourceRows);
+      const sources = await loadSources(rows.map((row) => row.sourceId));
       const programIds = new Set(programRows.map((program) => program.id));
       return rows
         .filter((row) => row.programId === null || programIds.has(row.programId))
@@ -171,11 +197,8 @@ export function createPostgresRepositories(database: AppDatabase): {
 
   const contactRepository: UniversityContactRepository = {
     async listByUniversityId(universityId) {
-      const [rows, sourceRows] = await Promise.all([
-        database.select().from(universityContacts).where(eq(universityContacts.universityId, universityId)),
-        database.select().from(officialSources),
-      ]);
-      const sources = indexSources(sourceRows);
+      const rows = await database.select().from(universityContacts).where(eq(universityContacts.universityId, universityId));
+      const sources = await loadSources(rows.map((row) => row.sourceId));
       return rows.map((row) => mapUniversityContactRow(row, requireSource(sources, row.sourceId)));
     },
   };
@@ -205,23 +228,37 @@ export function createPostgresRepositories(database: AppDatabase): {
     },
   };
 
-  async function mapApplication(row: typeof applications.$inferSelect): Promise<Application> {
-    const [[university], [source]] = await Promise.all([
-      database.select().from(universities).where(eq(universities.id, row.universityId)).limit(1),
-      database.select().from(officialSources).where(eq(officialSources.sourceId, row.sourceId)).limit(1),
+  async function mapApplications(rows: (typeof applications.$inferSelect)[]): Promise<Application[]> {
+    const universityIds = [...new Set(rows.map((row) => row.universityId))];
+    const [universityRows, sourceRows] = await Promise.all([
+      loadRowsByIds(universityIds, (ids) => database.select().from(universities).where(inArray(universities.id, ids))),
+      loadRowsByIds(rows.map((row) => row.sourceId), (ids) =>
+        database.select().from(officialSources).where(inArray(officialSources.sourceId, ids)),
+      ),
     ]);
-    if (!university || !source) throw new Error("A persisted application has missing university or provenance data.");
-    return mapApplicationRow(row, { university: await mapUniversity(university), source: mapOfficialSourceRow(source) });
+    const universityValues = await mapUniversities(universityRows);
+    const universitiesById = new Map(universityValues.map((university) => [university.id, university]));
+    const sources = indexSources(sourceRows);
+    return rows.map((row) => {
+      const university = universitiesById.get(row.universityId);
+      const source = sources.get(row.sourceId);
+      if (!university || !source) throw new Error("A persisted application has missing university or provenance data.");
+      return mapApplicationRow(row, { university, source });
+    });
+  }
+
+  async function mapApplication(row: typeof applications.$inferSelect): Promise<Application> {
+    return (await mapApplications([row]))[0];
   }
 
   const applicationRepository: PersistentApplicationRepository = {
     async list() {
       const rows = await database.select().from(applications).orderBy(applications.createdAt);
-      return Promise.all(rows.map(mapApplication));
+      return mapApplications(rows);
     },
     async listForProfile(profileId) {
       const rows = await database.select().from(applications).where(eq(applications.studentProfileId, profileId)).orderBy(applications.createdAt);
-      return Promise.all(rows.map(mapApplication));
+      return mapApplications(rows);
     },
     async findById(id) {
       const [row] = await database.select().from(applications).where(eq(applications.id, id)).limit(1);

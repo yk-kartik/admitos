@@ -9,13 +9,6 @@ export async function GET(request: Request) {
   const database = getDatabase();
   if (!database) return Response.json({ error: "Database unavailable." }, { status: 503 });
   try {
-    await database.execute(sql`
-      CREATE TABLE IF NOT EXISTS mail_agent_preferences (
-        user_id text PRIMARY KEY REFERENCES auth_user(id) ON DELETE CASCADE,
-        retention_days integer NOT NULL DEFAULT 90 CHECK (retention_days IN (7, 30, 90, 180, 365)),
-        updated_at timestamptz NOT NULL DEFAULT now()
-      )
-    `);
     const deleted = await database.execute(sql`
       DELETE FROM mail_agent_conversations AS conversation
       WHERE conversation.updated_at < now() - (

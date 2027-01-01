@@ -5,6 +5,8 @@ import { getDatabase } from "@/db/client";
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
+const PARSER_VERSION = 10;
+
 type Level = "undergraduate" | "postgraduate";
 type Entry = { slug: string; name: string; level: Level; url: string; host: string; seedUrls?: string[] };
 type Candidate = { url: string; title: string; description: string | null; qualification: string | null; duration: string | null; courseCode: string | null; entryRequirements: string | null; tuition: string | null; startDate: string | null };
@@ -245,18 +247,19 @@ async function saveCourses(db: NonNullable<ReturnType<typeof getDatabase>>, entr
   const values = courses.map((course) => sql`(
     ${entry.slug}, ${entry.level}, ${course.url.toLowerCase()}, ${course.title}, ${course.url},
     ${course.description}, ${course.qualification}, ${course.duration}, '2027/28',
-    ${JSON.stringify({ source: "official-course-catalogue", parserVersion: 9, courseCode: course.courseCode, entryRequirements: course.entryRequirements, tuition: course.tuition, startDate: course.startDate })}::jsonb, now()
+    ${PARSER_VERSION}, ${JSON.stringify({ source: "official-course-catalogue", parserVersion: PARSER_VERSION, courseCode: course.courseCode, entryRequirements: course.entryRequirements, tuition: course.tuition, startDate: course.startDate })}::jsonb, now()
   )`);
   await db.execute(sql`
     INSERT INTO university_course_catalogue_records
-      (university_slug, study_level, course_key, title, source_url, description, qualification, duration, academic_year, metadata, last_seen_at)
+      (university_slug, study_level, course_key, title, source_url, description, qualification, duration, academic_year, parser_version, metadata, last_seen_at)
     VALUES ${sql.join(values, sql`, `)}
     ON CONFLICT (university_slug, study_level, course_key) DO UPDATE SET
       title = EXCLUDED.title,
       description = COALESCE(EXCLUDED.description, university_course_catalogue_records.description),
       qualification = COALESCE(EXCLUDED.qualification, university_course_catalogue_records.qualification),
       duration = COALESCE(EXCLUDED.duration, university_course_catalogue_records.duration),
-      academic_year = EXCLUDED.academic_year, metadata = university_course_catalogue_records.metadata || jsonb_strip_nulls(EXCLUDED.metadata),
+      academic_year = EXCLUDED.academic_year, parser_version = EXCLUDED.parser_version,
+      metadata = university_course_catalogue_records.metadata || jsonb_strip_nulls(EXCLUDED.metadata),
       last_seen_at = now(), updated_at = now()
   `);
 }
@@ -272,11 +275,6 @@ export async function POST(request: Request) {
   let lockAcquired = false;
 
   try {
-    await db.execute(sql`CREATE TABLE IF NOT EXISTS university_course_catalogue_lock (
-      id integer PRIMARY KEY,
-      token text NOT NULL,
-      lease_until timestamptz NOT NULL
-    )`);
     const lockRows = await db.execute(sql`
       INSERT INTO university_course_catalogue_lock (id, token, lease_until)
       VALUES (1, ${lockToken}, now() + interval '3 minutes')
@@ -288,15 +286,12 @@ export async function POST(request: Request) {
     if (!lockRows.length) return reply({ skipped: true, reason: "another catalogue sync is already running" }, 202);
     lockAcquired = true;
 
-    await db.execute(sql`CREATE TABLE IF NOT EXISTS university_course_catalogue_meta (key text PRIMARY KEY, value text NOT NULL, created_at timestamptz NOT NULL DEFAULT now())`);
     await db.execute(sql`
       WITH bumped AS (
-        INSERT INTO university_course_catalogue_meta(key, value) VALUES ('parser_version', '9')
+        INSERT INTO university_course_catalogue_meta(key, value) VALUES ('parser_version', ${String(PARSER_VERSION)})
         ON CONFLICT(key) DO UPDATE SET value = EXCLUDED.value
         WHERE university_course_catalogue_meta.value <> EXCLUDED.value
         RETURNING key
-      ), deleted AS (
-        DELETE FROM university_course_catalogue_records WHERE EXISTS (SELECT 1 FROM bumped) RETURNING 1
       )
       UPDATE university_course_catalogue_sync
       SET pending_urls = '[]'::jsonb, visited_urls = '[]'::jsonb, complete = false,
@@ -422,17 +417,31 @@ export async function POST(request: Request) {
         SELECT count(*)::int AS count FROM university_course_catalogue_records
         WHERE university_slug = ${entry.slug} AND study_level = ${entry.level}
       `) as unknown as Array<{ count: number }>;
+      const crawlComplete = pending.length === 0 && pages > 0 && (total[0]?.count ?? 0) > 0;
+      if (crawlComplete) {
+        await db.execute(sql`
+          DELETE FROM university_course_catalogue_records
+          WHERE university_slug = ${entry.slug} AND study_level = ${entry.level}
+            AND parser_version <> ${PARSER_VERSION}
+        `);
+      }
+      const currentTotal = crawlComplete
+        ? await db.execute(sql`
+            SELECT count(*)::int AS count FROM university_course_catalogue_records
+            WHERE university_slug = ${entry.slug} AND study_level = ${entry.level}
+          `) as unknown as Array<{ count: number }>
+        : total;
       await db.execute(sql`
         UPDATE university_course_catalogue_sync
         SET pending_urls = ${JSON.stringify(pending)}::jsonb,
             visited_urls = ${JSON.stringify([...visited].slice(-6000))}::jsonb,
-            complete = ${pending.length === 0 && (total[0]?.count ?? 0) > 0},
+            complete = ${crawlComplete},
             pages_processed = pages_processed + ${pages},
-            imported_count = ${total[0]?.count ?? 0},
+            imported_count = ${currentTotal[0]?.count ?? 0},
             last_synced_at = now(), updated_at = now()
         WHERE university_slug = ${entry.slug} AND study_level = ${entry.level}
       `);
-      console.info("[university-catalogue-sync] source", { university: entry.name, level: entry.level, pages, imported, total: total[0]?.count ?? 0, queued: pending.length });
+      console.info("[university-catalogue-sync] source", { university: entry.name, level: entry.level, pages, imported, total: currentTotal[0]?.count ?? 0, queued: pending.length });
       run.push({ university: entry.name, level: entry.level, pages, imported, queued: pending.length });
     }));
 
@@ -442,7 +451,7 @@ export async function POST(request: Request) {
       FROM university_course_catalogue_sync
       ORDER BY university_name, study_level
     `);
-    return reply({ data: { source: "official university course catalogues", parserVersion: 9, run, coverage } });
+    return reply({ data: { source: "official university course catalogues", parserVersion: PARSER_VERSION, run, coverage } });
   } catch (error) {
     console.error("[university-catalogue-sync] failed", error);
     return reply({ error: "Catalogue sync failed. Saved crawl progress is preserved for the next run." }, 503);

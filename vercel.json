@@ -15,31 +15,16 @@
     {
       "path": "/api/cron/account-retention",
       "schedule": "0 6 * * *"
+    },
+    {
+      "path": "/api/universities/course-catalogue-sync",
+      "schedule": "*/15 * * * *"
+    },
+    {
+      "path": "/api/universities/profile-enrichment-sync",
+      "schedule": "0 */2 * * *"
     }
   ],
-  "schedules": {
-    "university-course-catalogue-sync": {
-      "schedule": "*/15 * * * *",
-      "timezone": "Asia/Kolkata",
-      "path": "/api/universities/course-catalogue-sync",
-      "requestMethod": "GET",
-      "jitter": 15
-    },
-    "openalex-institution-catalogue-sync": {
-      "schedule": "*/30 * * * *",
-      "timezone": "Asia/Kolkata",
-      "path": "/api/universities/sync",
-      "requestMethod": "GET",
-      "jitter": 15
-    },
-    "university-profile-enrichment": {
-      "schedule": "0 */2 * * *",
-      "timezone": "Asia/Kolkata",
-      "path": "/api/universities/profile-enrichment-sync",
-      "requestMethod": "GET",
-      "jitter": 15
-    }
-  },
   "git": {
     "deploymentEnabled": {
       "main": false

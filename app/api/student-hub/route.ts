@@ -16,46 +16,6 @@ type HubRow = {
   authorName: string | null;
 };
 
-async function ensureHubTable(database: NonNullable<ReturnType<typeof getDatabase>>) {
-  await database.execute(sql`
-    CREATE TABLE IF NOT EXISTS student_hub_items (
-      id text PRIMARY KEY,
-      user_id text NOT NULL,
-      author_name text,
-      kind text NOT NULL CHECK (kind IN ('life_task', 'life_goal', 'life_expense', 'community_post')),
-      title text NOT NULL,
-      body text,
-      metadata jsonb NOT NULL DEFAULT '{}'::jsonb,
-      created_at timestamptz NOT NULL DEFAULT now(),
-      updated_at timestamptz NOT NULL DEFAULT now()
-    )
-  `);
-  await database.execute(sql`CREATE INDEX IF NOT EXISTS student_hub_items_user_kind_idx ON student_hub_items (user_id, kind, created_at DESC)`);
-  await database.execute(sql`CREATE INDEX IF NOT EXISTS student_hub_items_community_idx ON student_hub_items (kind, created_at DESC)`);
-  await database.execute(sql`ALTER TABLE student_hub_items ADD COLUMN IF NOT EXISTS moderation_status text NOT NULL DEFAULT 'approved' CHECK (moderation_status IN ('pending', 'approved', 'hidden'))`);
-  await database.execute(sql`
-    CREATE TABLE IF NOT EXISTS student_hub_comments (
-      id text PRIMARY KEY,
-      post_id text NOT NULL REFERENCES student_hub_items(id) ON DELETE CASCADE,
-      user_id text NOT NULL,
-      author_name text,
-      body text NOT NULL,
-      created_at timestamptz NOT NULL DEFAULT now()
-    )
-  `);
-  await database.execute(sql`ALTER TABLE student_hub_comments ADD COLUMN IF NOT EXISTS moderation_status text NOT NULL DEFAULT 'approved' CHECK (moderation_status IN ('pending', 'approved', 'hidden'))`);
-  await database.execute(sql`CREATE INDEX IF NOT EXISTS student_hub_comments_post_idx ON student_hub_comments (post_id, created_at ASC)`);
-  await database.execute(sql`
-    CREATE TABLE IF NOT EXISTS student_hub_reactions (
-      post_id text NOT NULL REFERENCES student_hub_items(id) ON DELETE CASCADE,
-      user_id text NOT NULL,
-      created_at timestamptz NOT NULL DEFAULT now(),
-      PRIMARY KEY (post_id, user_id)
-    )
-  `);
-
-}
-
 function jsonObject(value: unknown): Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value)
     ? value as Record<string, unknown>
@@ -76,7 +36,6 @@ export async function GET(request: Request): Promise<Response> {
   try {
     const database = getDatabase();
     if (!database) return Response.json({ error: { message: "Student workspace storage is unavailable." } }, { status: 503 });
-    await ensureHubTable(database);
     const kind = new URL(request.url).searchParams.get("kind");
     const rows = kind === "community"
       ? await database.execute(sql`
@@ -135,7 +94,6 @@ export async function POST(request: Request): Promise<Response> {
         return Response.json({ error: { message: "Enter a valid expense amount." } }, { status: 400 });
       }
     }
-    await ensureHubTable(database);
     const id = randomUUID();
     if (kind === "community_post" && !process.env.MAIL_TOKEN_ENCRYPTION_KEY) {
       return Response.json({ error: { message: "Encrypted community storage is not configured yet." } }, { status: 503 });
@@ -167,7 +125,6 @@ export async function PATCH(request: Request): Promise<Response> {
     const id = typeof body.id === "string" ? body.id : "";
     const metadata = body.metadata === undefined ? null : JSON.stringify(jsonObject(body.metadata));
     if (!id) return Response.json({ error: { message: "A valid item is required." } }, { status: 400 });
-    await ensureHubTable(database);
     const updated = await database.execute(sql`
       UPDATE student_hub_items
       SET metadata = COALESCE(metadata, '{}'::jsonb) || COALESCE(${metadata}::jsonb, '{}'::jsonb),
@@ -196,7 +153,6 @@ export async function DELETE(request: Request): Promise<Response> {
     if (!database) return Response.json({ error: { message: "Student workspace storage is unavailable." } }, { status: 503 });
     const id = new URL(request.url).searchParams.get("id") || "";
     if (!id) return Response.json({ error: { message: "A valid item is required." } }, { status: 400 });
-    await ensureHubTable(database);
     const removed = await database.execute(sql`
       DELETE FROM student_hub_items WHERE id = ${id} AND user_id = ${access.user.id}
       RETURNING id

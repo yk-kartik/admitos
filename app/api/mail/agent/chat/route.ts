@@ -74,15 +74,6 @@ export async function GET(request: Request) {
   try {
     const url = new URL(request.url);
     if (url.searchParams.get("usage") === "1") {
-      await db.execute(sql`
-        CREATE TABLE IF NOT EXISTS mail_agent_token_usage (
-          user_id text NOT NULL REFERENCES auth_user(id) ON DELETE CASCADE,
-          month_start date NOT NULL, input_tokens integer NOT NULL DEFAULT 0,
-          output_tokens integer NOT NULL DEFAULT 0, request_count integer NOT NULL DEFAULT 0,
-          estimated_requests integer NOT NULL DEFAULT 0, updated_at timestamptz NOT NULL DEFAULT now(),
-          PRIMARY KEY (user_id, month_start)
-        )
-      `);
       const configuredLimit = Number(process.env.ADMITOS_AI_MONTHLY_TOKEN_LIMIT || 1000000);
       const monthlyLimit = Number.isSafeInteger(configuredLimit) && configuredLimit > 0 ? configuredLimit : 1000000;
       const rows = await db.execute(sql`
@@ -152,18 +143,6 @@ export async function POST(request: Request) {
   if (!limit.allowed) return rateLimitResponse(limit);
   const db = getDatabase();
   if (!db) return Response.json({ error: "Database unavailable." }, { status: 503 });
-  await db.execute(sql`
-    CREATE TABLE IF NOT EXISTS mail_agent_token_usage (
-      user_id text NOT NULL REFERENCES auth_user(id) ON DELETE CASCADE,
-      month_start date NOT NULL,
-      input_tokens integer NOT NULL DEFAULT 0,
-      output_tokens integer NOT NULL DEFAULT 0,
-      request_count integer NOT NULL DEFAULT 0,
-      estimated_requests integer NOT NULL DEFAULT 0,
-      updated_at timestamptz NOT NULL DEFAULT now(),
-      PRIMARY KEY (user_id, month_start)
-    )
-  `);
   const configuredLimit = Number(process.env.ADMITOS_AI_MONTHLY_TOKEN_LIMIT || 1000000);
   const monthlyLimit = Number.isSafeInteger(configuredLimit) && configuredLimit > 0 ? configuredLimit : 1000000;
   const usageRows = await db.execute(sql`

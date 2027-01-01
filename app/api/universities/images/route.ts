@@ -72,7 +72,9 @@ export async function GET(request: NextRequest): Promise<Response> {
     'incategory:"' + name + '"',
     [name, locationTerms, "campus"].filter(Boolean).join(" "),
     fourthQuery,
-  ];
+    [city, country, "university campus"].filter(Boolean).join(" "),
+    [city, country, "college building"].filter(Boolean).join(" "),
+  ].filter((query) => query.trim().length > 0);
 
   try {
     const batches = await Promise.all(queries.map(async (query) => {
@@ -112,9 +114,12 @@ export async function GET(request: NextRequest): Promise<Response> {
       const credit = plain(metadata.Artist?.value || metadata.Credit?.value);
       const title = plain(page.title?.replace(/^File:/, ""));
       const categories = plain(metadata.Categories?.value);
-      const campusImage = /\b(campus|library|building|hall|auditorium|gate|courtyard|quadrangle|quad|architecture|residence|dormitory|classroom|lecture|museum|student.?centre|student.?center)\b/i.test(title);
+      const campusImage = /\\b(campus|university|college|library|building|hall|auditorium|gate|courtyard|quadrangle|quad|architecture|residence|dormitory|classroom|lecture|museum|student.?centre|student.?center)\\b/i.test(title + " " + categories);
       const unrelatedSubject = /\b(drone|rocket|prototype|mantis|jellyfish|insect|cat|dog|bird|bottle|actuator|robot|experiment|equipment|specimen|microscope|animal|food|plant|model\s+rocket|lecture\s+series|conference|event|pictured|portrait|visit|ceremony|workshop|speaker)\b/i.test(title);
-      if (!imageUrl || !sourceUrl || !title || !mime.startsWith("image/") || width < 800 || height < 450 || !licenseName || !credit || seen.has(imageUrl) || !campusImage || unrelatedSubject || !matchesUniversity(name, title, categories, locationTerms)) return [];
+      const exactUniversityMatch = matchesUniversity(name, title, categories, locationTerms);
+      const locationTokens = normalizeWords(locationTerms).split(" ").filter((token) => token.length > 2);
+      const locationMatch = locationTokens.some((token) => (normalizeWords(title) + " " + normalizeWords(categories)).split(" ").includes(token));
+      if (!imageUrl || !sourceUrl || !title || !mime.startsWith("image/") || width < 800 || height < 450 || !licenseName || !credit || seen.has(imageUrl) || !campusImage || unrelatedSubject || (!exactUniversityMatch && !locationMatch)) return [];
       seen.add(imageUrl);
       return [{
         value: imageUrl,

@@ -231,6 +231,7 @@ export default function UniversityProfile({ data, onSave, onCompare }: Props) {
     <header className="uni-header">
       <Link className="uni-brand" href="/universities" aria-label="Back to AdmitOS universities">AdmitOS <span>UNIVERSITY PROFILE</span></Link>
       <nav aria-label="University profile sections">{tabs.map((tab, index) => <button key={tab} className={index === current ? "uni-tab-active" : ""} onClick={() => void go(index)} aria-current={index === current ? "page" : undefined}>{tab}</button>)}</nav>
+      <Link className="uni-button uni-back-home" href="/" aria-label="Back to AdmitOS home">← Back to AdmitOS</Link>
     </header>
     {slide(0, heroPhoto, <>
       <p className="uni-eyebrow">ADMITOS · UNIVERSITY PROFILE</p>

@@ -62,6 +62,40 @@ function CurrencyConverter() {
   </aside>;
 }
 
+function InstitutionLogo({ name, logoUrl, websiteUrl }: { name: string; logoUrl?: string | null; websiteUrl?: string | null }) {
+  const candidates = [
+    safe(logoUrl),
+    websiteUrl ? "https://www.google.com/s2/favicons?domain_url=" + encodeURIComponent(websiteUrl) + "&sz=256" : undefined,
+    websiteUrl ? (() => {
+      try { const url = new URL(websiteUrl); return url.origin + "/favicon.ico"; } catch { return undefined; }
+    })() : undefined,
+  ].filter((value, index, values): value is string => Boolean(value) && values.indexOf(value) === index);
+  const [candidateIndex, setCandidateIndex] = useState(0);
+  useEffect(() => { setCandidateIndex(0); }, [logoUrl, websiteUrl]);
+  const initials = name.split(/\\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]?.toUpperCase()).join("");
+  const candidate = candidates[candidateIndex];
+  return (
+    <div className="uni-institution-logo" aria-label={name + " logo"}>
+      {candidate ? (
+        <Image
+          key={candidate}
+          src={candidate}
+          alt={name + " logo"}
+          width={96}
+          height={96}
+          unoptimized
+          priority
+          loading="eager"
+          fetchPriority="high"
+          onError={() => setCandidateIndex((index) => index + 1)}
+        />
+      ) : (
+        <span className="uni-institution-logo-fallback" aria-hidden="true">{initials || "U"}</span>
+      )}
+    </div>
+  );
+}
+
 function Background({ photo }: { photo: PhotoField }) {
   if (!photoReady(photo)) return <div className="uni-background uni-background-empty" aria-hidden="true" />;
   return <Image className="uni-background" src={safe(photo.value) ?? ""} alt={photo.alt ?? ""} width={1920} height={1080} sizes="100vw" loading="eager" fetchPriority="high" decoding="async" />;
@@ -235,7 +269,7 @@ export default function UniversityProfile({ data, onSave, onCompare }: Props) {
     </header>
     {slide(0, heroPhoto, <>
       <p className="uni-eyebrow">ADMITOS · UNIVERSITY PROFILE</p>
-      {institutionLogo ? <div className="uni-institution-logo"><Image src={institutionLogo} alt={name + " logo"} width={96} height={96} unoptimized priority loading="eager" fetchPriority="high" /></div> : null}
+      {data.logo?.value || data.website.value ? <InstitutionLogo name={name} logoUrl={institutionLogo} websiteUrl={data.website.value} /> : null}
       <h1 aria-label={name}>{Array.from(name).map((character, index) => <span key={index} className="uni-letter" style={{ animationDelay: Math.min(index * 18, 700) + "ms" }}>{character === " " ? "\u00a0" : character}</span>)}</h1>
       <p className="uni-tagline">{data.tagline.value ? <Value field={data.tagline} /> : "Explore the university’s sourced courses, admissions guidance, fees and campus information."}</p>
       <div className="uni-actions">

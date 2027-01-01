@@ -699,8 +699,8 @@ export function hydrateApplicationCopilotAssessment(
   ) && writtenAnswers.every((answer) => answer.reviewState === "REVIEWED");
   const readiness = evaluateApplicationReadiness({
     fields, documents, requirements, writtenAnswers,
-    decision: assessment.decision.result.decision,
-    evidence: assessment.decision.evidence,
+    decision: assessment.decision?.result?.decision ?? "UNKNOWN",
+    evidence: assessment.decision?.evidence ?? [],
     evidencePack: assessment.evidencePack,
     validationErrors, humanReviewed,
   });

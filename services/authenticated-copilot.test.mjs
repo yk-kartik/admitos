@@ -140,7 +140,7 @@ test("saved copilot written answer and readiness survive a later assessment load
     fields: [],
     documents: [],
     requirements: [],
-    writtenAnswers: [{ id: "answer-1", label: "Written answer", category: "writtenResponses", prompt: "Describe your goals", value: "Round-trip answer", status: "USER_ENTERED", reviewState: "REVIEWED", reviewLabel: "REVIEWED", provenance: [] }],
+    writtenAnswers: [{ id: "answer-1", label: "Written answer", category: "writtenResponses", prompt: "Describe your goals", value: "Round-trip answer", status: "USER_ENTERED", reviewState: "REVIEWED", reviewLabel: "AI DRAFT — REVIEW REQUIRED", provenance: [] }],
     readinessState: "NEEDS_REVIEW",
     humanReviewed: false,
   };

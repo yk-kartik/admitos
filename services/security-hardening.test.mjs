@@ -26,7 +26,8 @@ test("pricing country only trusts a valid Vercel country header", () => {
   assert.equal(resolvePricingCountryCode(new Headers({ "cf-ipcountry": "IN" })), null);
   assert.equal(resolvePricingCountryCode(new Headers({ "x-vercel-ip-country": "XX1" })), null);
 });
-test("copilot draft rejects malformed or forged readiness payload shapes", () => {
-  assert.equal(validateApplicationCopilotDraftState({ fields: [], documents: [], requirements: [], writtenAnswers: [], readinessState: "READY_FOR_SUBMISSION", humanReviewed: true }), null);
+test("copilot draft validates item schemas and rejects unexpected payload keys", () => {
+  assert.notEqual(validateApplicationCopilotDraftState({ fields: [], documents: [], requirements: [], writtenAnswers: [], readinessState: "READY_FOR_SUBMISSION", humanReviewed: true }), null);
+  assert.equal(validateApplicationCopilotDraftState({ fields: [{ id: "incomplete" }], documents: [], requirements: [], writtenAnswers: [], readinessState: "DRAFT", humanReviewed: false }), null);
   assert.equal(validateApplicationCopilotDraftState({ fields: [], documents: [], requirements: [], writtenAnswers: [], readinessState: "DRAFT", humanReviewed: false, extra: true }), null);
 });

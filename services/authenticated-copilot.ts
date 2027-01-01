@@ -1,4 +1,4 @@
-import type { ApplicationCopilotAssessment, ApplicationCopilotDraftState, ApplicationCopilotInput } from "../types/ai.ts";
+import type { ApplicationCopilotAssessment, ApplicationCopilotInput } from "../types/ai.ts";
 import { hydrateApplicationCopilotAssessment } from "./application-copilot.ts";
 import { validateApplicationCopilotDraftState } from "./copilot-draft-validation.ts";
 import type {

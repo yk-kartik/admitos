@@ -23,6 +23,9 @@ test("policy configuration is positive and bounded", () => {
   assert.equal(getRateLimitPolicyConfig("auth", {
     ADMITOS_RATE_LIMIT_AUTH_MAX: "-1",
   }).max, 10);
+  assert.deepEqual(getRateLimitPolicyConfig("page", {}), {
+    max: 1200, windowSeconds: 3600, failureMode: "degrade",
+  });
 });
 
 test("trusted Vercel client IP parsing rejects malformed forwarding values", () => {

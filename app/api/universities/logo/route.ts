@@ -26,7 +26,7 @@ export async function GET(request: NextRequest): Promise<Response> {
   try {
     const response = await fetch(favicon, {
       headers: { Accept: "image/*" },
-      redirect: "error",
+      redirect: "follow",
       signal: AbortSignal.timeout(8000),
       next: { revalidate: 86400 },
     });

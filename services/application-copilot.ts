@@ -682,17 +682,20 @@ export function hydrateApplicationCopilotAssessment(
       provenance: original.provenance,
     } : requirement;
   });
-  const writtenAnswers = mergeById(assessment.writtenAnswers, draft.writtenAnswers).map((answer) => {
-    const original = assessment.writtenAnswers.find((candidate) => candidate.id === answer.id);
-    return original ? {
-      ...answer,
-      label: original.label,
-      prompt: original.prompt,
-      category: original.category,
-      reviewLabel: original.reviewLabel,
-      provenance: original.provenance,
-    } : answer;
-  });
+  const writtenAnswers = [
+    ...mergeById(assessment.writtenAnswers, draft.writtenAnswers).map((answer) => {
+      const original = assessment.writtenAnswers.find((candidate) => candidate.id === answer.id);
+      return original ? {
+        ...answer,
+        label: original.label,
+        prompt: original.prompt,
+        category: original.category,
+        reviewLabel: original.reviewLabel,
+        provenance: original.provenance,
+      } : answer;
+    }),
+    ...draft.writtenAnswers.filter((saved) => !assessment.writtenAnswers.some((fresh) => fresh.id === saved.id)),
+  ];
   const validationErrors = validateApplicationFields(fields);
   const humanReviewed = fields.every((field) =>
     !field.value?.trim() || field.reviewState === "REVIEWED",

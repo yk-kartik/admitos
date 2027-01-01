@@ -662,10 +662,10 @@ export function hydrateApplicationCopilotAssessment(
       required: original.required,
       requirementStatus,
       provenance: original.provenance,
-      status: requirementStatus === "REQUIRED"
+      status: (requirementStatus === "REQUIRED"
         ? (document.prepared ? "CONFIRMED" : "MISSING")
         : requirementStatus === "OPTIONAL" ? "OPTIONAL"
-          : requirementStatus === "NEEDS_REVIEW" ? "NEEDS_REVIEW" : "NOT_ESTABLISHED",
+          : requirementStatus === "NEEDS_REVIEW" ? "NEEDS_REVIEW" : "NOT_ESTABLISHED") as ApplicationDocumentDraft["status"],
     };
   });
   const requirements = mergeById(assessment.requirements, draft.requirements).map((requirement) => {

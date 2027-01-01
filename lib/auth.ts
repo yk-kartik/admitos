@@ -158,7 +158,7 @@ export const auth = database && secret && origin.baseURL
           const [attempts] = await database.select({
             attempts: authFailedLoginIpAttempts.attempts,
             windowExpiresAt: authFailedLoginIpAttempts.windowExpiresAt,
-          }).from(authFailedLoginAttempts)
+          }).from(authFailedLoginIpAttempts)
             .where(and(eq(authFailedLoginIpAttempts.emailHash, hashLoginEmail(email)), eq(authFailedLoginIpAttempts.ipHash, hashLoginIp(requestIp((ctx as unknown as { request?: Request }).request)))))
             .limit(1);
           if (attempts && attempts.attempts >= 5 && attempts.windowExpiresAt > new Date()) {

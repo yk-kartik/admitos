@@ -645,7 +645,7 @@ export function hydrateApplicationCopilotAssessment(
 ): ApplicationCopilotAssessment {
   if (!draft) return assessment;
   const mergeById = <T extends { id: string }>(fresh: T[], saved: T[]) => saved.length
-    ? saved.map((item) => ({ ...fresh.find((candidate) => candidate.id === item.id), ...item })) as T[]
+    ? fresh.map((candidate) => ({ ...candidate, ...saved.find((item) => item.id === candidate.id) })) as T[]
     : fresh;
   const fields = validateApplicationFieldDrafts(mergeById(assessment.fields, draft.fields)).map((field) => {
     const original = assessment.fields.find((candidate) => candidate.id === field.id);

@@ -34,15 +34,13 @@ export async function POST(request: Request) {
     const daily=await db.execute(sql`SELECT count(*)::int AS count FROM admitos_referral_invites WHERE referrer_user_id=${identity.user.id} AND created_at > now() - interval '1 day'`);
     const dailyRows=daily as unknown as Array<{count:number}>;
     if(Number(dailyRows[0]?.count||0)>=10) return Response.json({error:"You can add up to 10 friends per day."},{status:429});
-    const existing=await db.execute(sql`SELECT id FROM auth_user WHERE lower(email)=${email} LIMIT 1`);
-    if((existing as unknown as Array<{id:string}>).length) return Response.json({error:"This email already has an AdmitOS account. Only new accounts qualify."},{status:409});
-    const result=await db.execute(sql`
+    await db.execute(sql`
       INSERT INTO admitos_referral_invites (id,referrer_user_id,invited_email,status,reward_tokens)
       VALUES (${randomUUID()},${identity.user.id},${email},'PENDING',1000)
       ON CONFLICT (invited_email) DO NOTHING
-      RETURNING id
     `);
-    if(!(result as unknown as Array<{id:string}>).length) return Response.json({error:"This email has already been invited or referred."},{status:409});
-    return Response.json({data:{email,status:"PENDING",rewardTokens:1000,message:"Referral saved. The 1,000-token reward is credited once this friend creates an account with this email and completes every profile section."}},{status:201});
+    return Response.json({
+      data: { message: "If this address is eligible, the referral invitation has been recorded." },
+    }, { status: 202 });
   } catch { return Response.json({error:"Could not save this referral. Please try again."},{status:503}); }
 }

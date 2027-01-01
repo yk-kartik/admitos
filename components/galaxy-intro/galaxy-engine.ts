@@ -308,7 +308,6 @@ export function createGalaxyEngine(options: GalaxyEngineOptions): GalaxyEngine {
   });
   for (let b = 0; b < BUCKETS; b++) sBucket[b + 1] += sBucket[b];
   const LAYER_PARALLAX = [4, 9, 16];
-  const LAYER_WARP = [2.2, 4.6, 8.5];
 
   // ---- state
   let W = 0;
@@ -340,7 +339,6 @@ export function createGalaxyEngine(options: GalaxyEngineOptions): GalaxyEngine {
   let cursorX = 0;
   let cursorY = 0;
   let visible = true;
-  let canvasHidden = false; // true once the portal has faded the canvas out completely
   let disposed = false;
   let started = false;
   let rafId = 0;
@@ -368,9 +366,6 @@ export function createGalaxyEngine(options: GalaxyEngineOptions): GalaxyEngine {
   }
 
   function needsFrame(): boolean {
-    // Portal finished: the canvas is fully transparent and the scroll has settled, so
-    // there is nothing left to animate. setProgress() wakes the loop again for reverse scrolling.
-    if (canvasHidden && P === targetP) return false;
     if (!reduced) return true;
     if (dragging) return true;
     if (Math.abs(vYaw) + Math.abs(vPitch) > 0.01) return true;
@@ -424,14 +419,6 @@ export function createGalaxyEngine(options: GalaxyEngineOptions): GalaxyEngine {
 
     draw();
 
-    // Visitor scrolled all the way through before the galaxy finished forming: complete the
-    // formation now, so scrolling back up shows a finished galaxy (and the "S" and cue appear).
-    if (canvasHidden && P === targetP && !formed) {
-      tl = Math.max(tl, CONVERGE_END);
-      formed = true;
-      onFormed();
-    }
-
     const keepGoing = needsFrame() && visible && !disposed;
     if (keepGoing) rafId = requestAnimationFrame(frame);
   }
@@ -460,20 +447,12 @@ export function createGalaxyEngine(options: GalaxyEngineOptions): GalaxyEngine {
     const veil = 0;
     const canvasOpacity = 1;
     emitVars(text, veil, canvasOpacity);
-    canvasHidden = false;
-    if (canvasHidden) {
-      g.clearRect(0, 0, W, H);
-      return;
-    }
-
-    const warp = 0;
     const targetZoom = Math.max(3, Math.min(5, Math.min(W, H) / (radius * 2.4)));
     const Z = lerp(1, targetZoom, q);
     const gcx = lerp(slotX, W / 2, glide);
     const gcy = lerp(slotY, H / 2, glide);
     const converging = tl < CONVERGE_END;
 
-    // colour buckets drift toward silver-white as the portal opens
     for (let b = 0; b < BUCKETS; b++) {
       bucketStyles[b] = whiteMix > 0.003 ? mixed(PALETTE[b], PAPER, whiteMix * 0.85) : rgba(PALETTE[b], 1);
     }
@@ -485,47 +464,22 @@ export function createGalaxyEngine(options: GalaxyEngineOptions): GalaxyEngine {
     g.globalCompositeOperation = "lighter";
 
     // ---- background stars
-    if (warp < 0.002) {
-      for (let b = 0; b < BUCKETS; b++) {
-        const s0 = sBucket[b];
-        const s1 = sBucket[b + 1];
-        if (s0 === s1) continue;
-        g.fillStyle = bucketStyles[b];
-        for (let i = s0; i < s1; i += thin) {
-          const layer = sLayer[i];
-          const x = sX[i] * W + parX * LAYER_PARALLAX[layer];
-          const y = sY[i] * H + parY * LAYER_PARALLAX[layer];
-          const tw = SIN[(((tl * sRate[i] + sPhase[i]) * SIN_INDEX) | 0) & 255];
-          const appear = reduced ? 1 : smooth(sAppear[i], sAppear[i] + 0.9, tl);
-          const a = sBright[i] * (0.8 + 0.2 * tw) * appear * (thin > 1 ? 1.3 : 1);
-          if (a < 0.02) continue;
-          const s = sSize[i];
-          g.globalAlpha = a;
-          g.fillRect(x - s / 2, y - s / 2, s, s);
-        }
-      }
-    } else {
-      g.lineCap = "round";
-      g.strokeStyle = mixed(PALETTE[1], PAPER, whiteMix * 0.9);
-      const fadeOut = 1 - smooth(0.9, 1, warp);
-      for (let i = 0; i < SN; i += thin) {
+    for (let b = 0; b < BUCKETS; b++) {
+      const s0 = sBucket[b];
+      const s1 = sBucket[b + 1];
+      if (s0 === s1) continue;
+      g.fillStyle = bucketStyles[b];
+      for (let i = s0; i < s1; i += thin) {
         const layer = sLayer[i];
-        const wd = LAYER_WARP[layer];
-        const bx = sX[i] * W + parX * LAYER_PARALLAX[layer] - gcx;
-        const by = sY[i] * H + parY * LAYER_PARALLAX[layer] - gcy;
-        const sHead = 1 + warp * wd;
-        const sTail = 1 + (sHead - 1) * 0.55;
-        const hx = gcx + bx * sHead;
-        const hy = gcy + by * sHead;
-        const tx = gcx + bx * sTail;
-        const ty = gcy + by * sTail;
-        if ((hx < 0 && tx < 0) || (hx > W && tx > W) || (hy < 0 && ty < 0) || (hy > H && ty > H)) continue;
-        g.globalAlpha = clamp(sBright[i] * (0.55 + 0.45 * Math.min(1, warp * 3)) * fadeOut, 0, 1);
-        g.lineWidth = 0.6 + layer * 0.45;
-        g.beginPath();
-        g.moveTo(tx, ty);
-        g.lineTo(hx, hy);
-        g.stroke();
+        const x = sX[i] * W + parX * LAYER_PARALLAX[layer];
+        const y = sY[i] * H + parY * LAYER_PARALLAX[layer];
+        const tw = SIN[(((tl * sRate[i] + sPhase[i]) * SIN_INDEX) | 0) & 255];
+        const appear = reduced ? 1 : smooth(sAppear[i], sAppear[i] + 0.9, tl);
+        const a = sBright[i] * (0.8 + 0.2 * tw) * appear * (thin > 1 ? 1.3 : 1);
+        if (a < 0.02) continue;
+        const s = sSize[i];
+        g.globalAlpha = a;
+        g.fillRect(x - s / 2, y - s / 2, s, s);
       }
     }
 

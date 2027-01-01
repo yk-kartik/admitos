@@ -255,7 +255,7 @@ export function LiveUniversityDirectory() {
                   onClick={() => setExpandedInstitutionId((current) => current === institution.id ? null : institution.id)}
                 >
                   <Sparkles size={14} />
-                  {expandedInstitutionId === institution.id ? "Hide university overview" : "AdmitOS AI research"}
+                  {expandedInstitutionId === institution.id ? "Hide university overview" : "University snapshot"}
                 </button>
               </div>
               {expandedInstitutionId === institution.id && (
@@ -277,7 +277,7 @@ export function LiveUniversityDirectory() {
                       : " Official website and further institutional details are not currently listed."}
                   </p>
                   {institution.website && <div className="live-research-sources"><strong>Official university website</strong><a href={institution.website} target="_blank" rel="noreferrer">{institution.website}</a></div>}
-                  <small>This overview uses available directory metadata; it is not live AI-generated research. Check the university's official website for current details.</small>
+                  <small>This overview uses available directory metadata; it is not live AI-generated research. Check the university&apos;s official website for current details.</small>
                 </section>
               )}
             </article>

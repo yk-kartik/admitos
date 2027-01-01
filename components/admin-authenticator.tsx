@@ -36,7 +36,7 @@ export default function AdminAuthenticator({
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Verification failed."); }
     finally { setBusy(false); }
   }
-  return <main className="flex min-h-screen items-center justify-center bg-slate-950 px-5 py-10 text-white">
+  return <div className="flex min-h-screen items-center justify-center bg-slate-950 px-5 py-10 text-white">
     <section className="w-full max-w-md rounded-3xl border border-white/10 bg-slate-900 p-7 shadow-2xl">
       <p className="text-xs font-bold tracking-[.22em] text-cyan-300">ADMITOS · ADMIN SECURITY</p>
       <h1 className="mt-3 text-2xl font-semibold">{configured ? "Verify your identity" : "Connect your authenticator"}</h1>
@@ -62,5 +62,5 @@ export default function AdminAuthenticator({
       {error && <p role="alert" className="mt-4 rounded-xl bg-rose-950 p-3 text-sm text-rose-200">{error}</p>}
       <p className="mt-6 text-center text-xs text-slate-500">Student sign-in and public AdmitOS pages are unchanged.</p>
     </section>
-  </main>;
+  </div>;
 }

@@ -39,11 +39,11 @@ export async function POST(request: Request) {
   const transactionId = randomUUID();
   const orderId = "admitos_" + randomUUID().replace(/-/g, "");
   const appOrigin = (process.env.ADMITOS_APP_URL?.trim() || process.env.BETTER_AUTH_URL?.trim() || "https://www.admitos.in").replace(/\/+$/, "");
-  let origin: URL;
+  let originUrl: URL;
   try {
-    origin = new URL(appOrigin);
-    if (origin.protocol !== "https:") throw new Error("HTTPS required");
-    if (origin.hostname === "admitos.in") origin.hostname = "www.admitos.in";
+    originUrl = new URL(appOrigin);
+    if (originUrl.protocol !== "https:") throw new Error("HTTPS required");
+    if (originUrl.hostname === "admitos.in") originUrl.hostname = "www.admitos.in";
   } catch {
     return Response.json({ error: { code: "APP_URL_INVALID", message: "The public HTTPS URL is not configured correctly." } }, { status: 503 });
   }
@@ -67,8 +67,8 @@ export async function POST(request: Request) {
         customer_details: { customer_id: identity.user.id.slice(0, 50), customer_email: identity.user.email, customer_phone: phone },
         order_note: "AdmitOS " + price.packageName + " package",
         order_meta: {
-          return_url: origin.origin + "/money?cashfree_order_id={order_id}",
-          notify_url: "https://www.admitos.in/api/payments/cashfree/webhook",
+          return_url: originUrl.origin + "/money?cashfree_order_id={order_id}",
+          notify_url: originUrl.origin + "/api/payments/cashfree/webhook",
         },
       }),
     }, randomUUID());

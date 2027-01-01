@@ -54,7 +54,7 @@ export async function POST(request: Request) {
         order_note: "AdmitOS wallet top-up",
         order_meta: {
           return_url: originUrl.origin + "/money?cashfree_order_id={order_id}",
-          notify_url: "https://www.admitos.in/api/payments/cashfree/webhook",
+          notify_url: originUrl.origin + "/api/payments/cashfree/webhook",
         },
       }),
     }, randomUUID());

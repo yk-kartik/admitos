@@ -122,7 +122,7 @@ export function LandingPage() {
 
 
   return (
-    <div className="landing-page" ref={landingRef}>
+    <div className="landing-page" id="top" ref={landingRef}>
       <header className="landing-header">
         <div className="landing-wrap">
           <nav className="landing-nav" aria-label="Main">
@@ -148,7 +148,7 @@ export function LandingPage() {
         </div>
       </header>
 
-      <main id="top">
+      <main id="main-content">
         <div className="landing-wrap landing-hero" ref={heroRef}>
           <div className="landing-hero-copy" data-reveal="hero">
             <h1>Your <span className="landing-underlined">uni era</span> starts here.</h1>
@@ -185,6 +185,7 @@ export function LandingPage() {
               <div className="landing-unis" role="list" aria-label="Universities from the global directory" data-reveal="universities">
                 {universities.map((item, index) => (
                   <Link
+                    role="listitem"
                     className="landing-uni"
                     style={{ "--reveal-index": index } as CSSProperties}
                     key={item.id}

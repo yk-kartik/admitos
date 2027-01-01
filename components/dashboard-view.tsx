@@ -34,7 +34,6 @@ export function DashboardView() {
   const [profileState, setProfileState] = useState<Resource<StudentProfile>>({ status: "loading" });
   const [appsState, setAppsState] = useState<Resource<Application[]>>({ status: "loading" });
   const [refreshKey, setRefreshKey] = useState(0);
-  const [luffyOpen, setLuffyOpen] = useState(false);
   const retry = () => { setProfileState({ status: "loading" }); setAppsState({ status: "loading" }); setRefreshKey((value) => value + 1); };
 
   const load = useCallback(async (signal: AbortSignal) => {

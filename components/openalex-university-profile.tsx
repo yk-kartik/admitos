@@ -143,10 +143,10 @@ export function OpenAlexUniversityProfile({ slug, institutionId }: { slug: strin
     return () => controller.abort();
   }, [slug, institutionId]);
 
-  if (loading) return <main className="workspace-page university-detail"><div className="empty-state" role="status">Loading university profile…</div></main>;
-  if (error || !institution) return <main className="workspace-page university-detail">
+  if (loading) return <div className="workspace-page university-detail"><div className="empty-state" role="status">Loading university profile…</div></div>;
+  if (error || !institution) return <div className="workspace-page university-detail">
     <Link className="text-action" href="/universities"><ArrowLeft size={14} aria-hidden="true" /> Back to universities</Link>
     <div className="empty-state" role="alert"><strong>University profile unavailable</strong><span>{error || "No matching institution was found."}</span></div>
-  </main>;
+  </div>;
   return <UniversityProfile data={toProfile(institution, slug, evidence, globalCourses)} />;
 }

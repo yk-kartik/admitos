@@ -74,7 +74,7 @@ export function GalaxyIntro() {
     };
 
     // Fade the fixed intro overlay away; the real homepage is already underneath it.
-    const revealLanding = () => {
+    const revealLanding = (focusLanding = false) => {
       if (root.dataset.leaving === "true") return;
       // Crossfade the actual homepage in above the galaxy. Lock the page at the top
       // until the transition ends so the homepage never appears to slide upward.
@@ -91,13 +91,14 @@ export function GalaxyIntro() {
         root.style.display = "none";
         delete document.documentElement.dataset.landingRevealing;
         window.scrollTo(0, 0);
+        if (focusLanding) document.getElementById(LANDING_START_ID)?.focus({ preventScroll: true });
       }, reduced ? 0 : 760);
     };
 
     const leaveIntro = (event: MouseEvent) => {
       if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
-      revealLanding();
+      revealLanding(true);
     };
 
     const showFallback = () => {

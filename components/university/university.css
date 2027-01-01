@@ -36,8 +36,9 @@
 .uni-course-title{padding:0;border:0;background:none;color:#fff;text-align:left;font:italic 1.3rem "Bodoni Moda",serif;cursor:pointer}
 .uni-gallery-slide .uni-content{width:100%;max-width:none}
 .uni-gallery{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
-.uni-gallery-card{position:relative;min-height:260px;overflow:hidden;padding:0;border:1px solid #ffffff70;border-radius:18px;background:#0b1628;color:#fff;text-align:left}
-.uni-gallery-card:disabled{cursor:default}
+.uni-gallery-card{position:relative;min-height:260px;overflow:hidden;border:1px solid #ffffff70;border-radius:18px;background:#0b1628;color:#fff;text-align:left}
+.uni-gallery-image-button{position:absolute;inset:0;width:100%;padding:0;border:0;background:transparent;color:inherit;cursor:pointer}
+.uni-gallery-image-button:disabled{cursor:default}
 .uni-gallery-card img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .uni-photo-unavailable{position:absolute;inset:0;display:grid;place-items:center;color:#aab8cb;background:linear-gradient(145deg,#15253b,#070d17);font-size:.8rem}
 .uni-gallery-caption{position:absolute;inset:auto 0 0;display:block;padding:52px 14px 14px;background:linear-gradient(transparent,#000e);font-size:.72rem}

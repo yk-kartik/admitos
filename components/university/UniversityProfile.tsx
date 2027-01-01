@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import Image from "next/image";
+import Link from "next/link";
 import type { Fact, Field, PhotoField, University } from "./types";
 import "./university.css";
 
@@ -78,6 +79,44 @@ export default function UniversityProfile({ data, onSave, onCompare }: Props) {
   const [discoveredPhotos, setDiscoveredPhotos] = useState<DiscoveredPhoto[]>([]);
   const slides = useRef<(HTMLElement | null)[]>([]);
   const busy = useRef(false);
+  const modalRef = useRef<HTMLDivElement>(null);
+  const modalTriggerRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    if (!popup) {
+      modalTriggerRef.current?.focus();
+      modalTriggerRef.current = null;
+      return;
+    }
+    const modal = modalRef.current;
+    const focusable = () => modal?.querySelectorAll<HTMLElement>('button:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])') ?? [];
+    focusable()[0]?.focus();
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        setPopup(null);
+        return;
+      }
+      if (event.key !== "Tab") return;
+      const items = focusable();
+      const first = items[0], last = items[items.length - 1];
+      if (!first || !last) return;
+      if (!modal?.contains(document.activeElement)) {
+        event.preventDefault();
+        first.focus();
+        return;
+      }
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [popup]);
 
   const photoCity = data.overview.facts.find((item) => item.label.toLowerCase() === "city")?.data.value;
   const photoCountry = data.overview.facts.find((item) => item.label.toLowerCase() === "country")?.data.value;
@@ -165,7 +204,7 @@ export default function UniversityProfile({ data, onSave, onCompare }: Props) {
   }, [current, go, popup]);
 
   const slide = (index: number, photo: PhotoField | null, children: ReactNode) => (
-    <section key={tabs[index]} ref={(element) => { slides.current[index] = element; }} className={"uni-slide " + (index === current ? "uni-slide-active " : "") + (index === 7 ? "uni-gallery-slide" : "")} aria-hidden={index !== current}>
+    <section key={tabs[index]} ref={(element) => { slides.current[index] = element; }} className={"uni-slide " + (index === current ? "uni-slide-active " : "") + (index === 7 ? "uni-gallery-slide" : "")} aria-hidden={index !== current} inert={index !== current}>
       {photo && <Background photo={photo} />}<div className="uni-content">{children}</div>
     </section>
   );
@@ -182,14 +221,15 @@ export default function UniversityProfile({ data, onSave, onCompare }: Props) {
     .filter((item, index, items) => items.findIndex((candidate) => candidate.photo.value === item.photo.value) === index)
     .slice(0, 12);
 
-  const share = async () => {
+  const share = async (trigger: HTMLElement) => {
+    modalTriggerRef.current = trigger;
     try { await navigator.clipboard.writeText(window.location.href); setPopup({ title: "Link copied" }); }
     catch { setPopup({ title: "Copy the link from your address bar" }); }
   };
 
-  return <main className="uni-profile">
+  return <div className="uni-profile">
     <header className="uni-header">
-      <a className="uni-brand" href="/universities" aria-label="Back to AdmitOS universities">AdmitOS <span>UNIVERSITY PROFILE</span></a>
+      <Link className="uni-brand" href="/universities" aria-label="Back to AdmitOS universities">AdmitOS <span>UNIVERSITY PROFILE</span></Link>
       <nav aria-label="University profile sections">{tabs.map((tab, index) => <button key={tab} className={index === current ? "uni-tab-active" : ""} onClick={() => void go(index)} aria-current={index === current ? "page" : undefined}>{tab}</button>)}</nav>
     </header>
     {slide(0, heroPhoto, <>
@@ -201,7 +241,7 @@ export default function UniversityProfile({ data, onSave, onCompare }: Props) {
         <ExternalLink field={data.applyUrl}>Apply</ExternalLink><ExternalLink field={data.website}>Official website</ExternalLink>
         {onSave && <button className="uni-button uni-ghost" onClick={() => onSave(data.slug)}>♡ Save</button>}
         {onCompare && <button className="uni-button uni-ghost" onClick={() => onCompare(data.slug)}>Compare</button>}
-        <button className="uni-button uni-ghost" onClick={() => void share()}>Share</button>
+        <button className="uni-button uni-ghost" onClick={(event) => void share(event.currentTarget)}>Share</button>
       </div>
       <p className="uni-data-note">Information is shown only when a source is recorded. Unverified fields are labelled.</p>
     </>)}
@@ -210,7 +250,10 @@ export default function UniversityProfile({ data, onSave, onCompare }: Props) {
       <p className="uni-eyebrow">STUDY OPTIONS</p><h2>Courses</h2>
       {!data.courses.items.length && <div className="uni-empty-data"><p className="uni-na">Course listings have not been imported for this institution yet. Check the university’s official catalogue for current programmes.</p><ExternalLink field={data.website}>Official university website</ExternalLink></div>}
       {data.courses.items.map((course) => <article className="uni-course" key={course.name}>
-        <button className="uni-course-title" onClick={() => setPopup({ title: course.name, facts: course.facts })}>{course.name}</button>
+        <button className="uni-course-title" onClick={(event) => {
+          modalTriggerRef.current = event.currentTarget;
+          setPopup({ title: course.name, facts: course.facts });
+        }}>{course.name}</button>
         <ExternalLink field={course.officialUrl}>Official course page</ExternalLink>
       </article>)}
     </>)}
@@ -219,20 +262,24 @@ export default function UniversityProfile({ data, onSave, onCompare }: Props) {
       <p className="uni-eyebrow">CAMPUS PHOTOGRAPHY</p><h2>Gallery</h2>
       <div className="uni-gallery">
         {!galleryItems.length && <p className="uni-na">{NA}</p>}
-        {galleryItems.map((item) => <button key={item.name} className="uni-gallery-card" onClick={() => {
-          if (photoReady(item.photo)) setPopup({ title: item.name, image: safe(item.photo.value), caption: item.caption });
-        }} disabled={!photoReady(item.photo)}>
-          {photoReady(item.photo) ? <Image src={safe(item.photo.value) ?? ""} alt={item.photo.alt ?? item.name} width={480} height={320} sizes="(max-width: 600px) 45vw, (max-width: 900px) 45vw, 25vw" loading="lazy" decoding="async" /> : <span className="uni-photo-unavailable">Photo not available</span>}
+        {galleryItems.map((item) => <article key={item.name} className="uni-gallery-card">
+          <button type="button" className="uni-gallery-image-button" aria-label={`View ${item.name} photo`} onClick={(event) => {
+            if (!photoReady(item.photo)) return;
+            modalTriggerRef.current = event.currentTarget;
+            setPopup({ title: item.name, image: safe(item.photo.value), caption: item.caption });
+          }} disabled={!photoReady(item.photo)}>
+            {photoReady(item.photo) ? <Image src={safe(item.photo.value) ?? ""} alt="" width={480} height={320} sizes="(max-width: 600px) 45vw, (max-width: 900px) 45vw, 25vw" loading="lazy" decoding="async" /> : <span className="uni-photo-unavailable">Photo not available</span>}
+          </button>
           <span className="uni-gallery-caption"><b>{item.name}</b>{item.caption}{photoReady(item.photo) && <small>{item.photo.credit} · {item.photo.licenseName} · <a href={safe(item.photo.sourceUrl)} target="_blank" rel="noopener noreferrer">Source & licence</a></small>}</span>
-        </button>)}
+        </article>)}
       </div>
     </>)}
     <div className="uni-navigation"><span>{String(current + 1).padStart(2, "0")} / {String(tabs.length).padStart(2, "0")}</span><button aria-label="Next section" onClick={() => void go((current + 1) % tabs.length)}>↓</button></div>
-    {popup && <div className="uni-modal" role="dialog" aria-modal="true" aria-label={popup.title} onClick={() => setPopup(null)}>
+    {popup && <div ref={modalRef} className="uni-modal" role="dialog" aria-modal="true" aria-label={popup.title} onClick={() => setPopup(null)}>
       <div className="uni-modal-panel" onClick={(event) => event.stopPropagation()}>
         <h3>{popup.title}</h3>{popup.image && <Image src={popup.image} alt={popup.title} width={1200} height={800} sizes="(max-width: 720px) 92vw, 720px" />}{popup.caption && <p>{popup.caption}</p>}
         {popup.facts && <Facts items={popup.facts} />}<button className="uni-button" autoFocus onClick={() => setPopup(null)}>Close</button>
       </div>
     </div>}
-  </main>;
+  </div>;
 }

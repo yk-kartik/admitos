@@ -4,6 +4,7 @@ import { ArrowLeftRight, Calculator, RefreshCw, Sparkles } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { University, UniversityProgram } from "@/types/domain";
 import styles from "./budget-calculator.module.css";
+import { parseDurationYears, parseTuition } from "@/lib/budget-parsing";
 
 const CURRENCIES = [
   ["INR", "Indian Rupee"], ["USD", "US Dollar"], ["GBP", "British Pound"],
@@ -16,31 +17,6 @@ const CURRENCIES = [
 
 type Props = { compact?: boolean };
 type UniversityResponse = { data?: University[]; dataSource?: string };
-
-function parseDurationYears(duration: string | null | undefined): number | null {
-  if (!duration) return null;
-  const match = duration.match(/(\\d+(?:\\.\\d+)?)\\s*(?:-|to)?\\s*(?:years?|yrs?)/i);
-  if (!match) return null;
-  const years = Number(match[1]);
-  return Number.isFinite(years) && years > 0 && years <= 10 ? years : null;
-}
-
-function parseTuition(value: string | null | undefined): { amount: number; currency: string } | null {
-  if (!value || /not provided|unknown|tbc|varies|mock/i.test(value)) return null;
-  const currency = /£|\\bGBP\\b/i.test(value) ? "GBP"
-    : /€|\\bEUR\\b/i.test(value) ? "EUR"
-    : /\\$|\\bUSD\\b/i.test(value) ? "USD"
-    : /₹|\\bINR\\b/i.test(value) ? "INR"
-    : /\\bCAD\\b/i.test(value) ? "CAD"
-    : /\\bAUD\\b/i.test(value) ? "AUD"
-    : /\\bNZD\\b/i.test(value) ? "NZD"
-    : /\\bSGD\\b/i.test(value) ? "SGD"
-    : null;
-  const numeric = value.replace(/,/g, "").match(/\\d+(?:\\.\\d+)?/);
-  if (!currency || !numeric) return null;
-  const amount = Number(numeric[0]);
-  return Number.isFinite(amount) && amount > 0 ? { amount, currency } : null;
-}
 
 export function BudgetCalculator({ compact = false }: Props) {
   const [currency, setCurrency] = useState("INR");

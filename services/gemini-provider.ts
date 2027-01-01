@@ -1,7 +1,8 @@
 import { GoogleGenAI } from "@google/genai";
+import { getGeminiModel, DEFAULT_GEMINI_MODEL } from "../lib/gemini-model.ts";
 import type { GenerationRequest, GenerationResponse, GenerativeModel } from "../types/ai.ts";
 
-export const DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite";
+export { DEFAULT_GEMINI_MODEL };
 const DEFAULT_TIMEOUT_MS = 20_000;
 
 export class GeminiConfigurationError extends Error {}
@@ -69,7 +70,7 @@ export function createGeminiGenerativeModel(options: {
   timeoutMs?: number;
 } = {}): GenerativeModel {
   const apiKey = options.apiKey ?? process.env.GEMINI_API_KEY;
-  const model = options.model ?? process.env.GEMINI_MODEL ?? DEFAULT_GEMINI_MODEL;
+  const model = options.model ?? getGeminiModel();
   const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
 
   return {
@@ -78,9 +79,11 @@ export function createGeminiGenerativeModel(options: {
       if (!model.trim()) throw new GeminiConfigurationError("Gemini model configuration is invalid.");
 
       const client = new GoogleGenAI({ apiKey });
-      let timeout: ReturnType<typeof setTimeout> | undefined;
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), timeoutMs);
       try {
-        const response = await Promise.race([
+        const { withCircuitBreaker } = await import("../lib/circuit-breaker.ts");
+        const response = await withCircuitBreaker("google-gemini-api", () =>
           client.models.generateContent({
             model,
             contents: generationPrompt(request),
@@ -88,20 +91,19 @@ export function createGeminiGenerativeModel(options: {
               systemInstruction: "You are an AdmitOS education and admissions explanation service.",
               temperature: 0.1,
               maxOutputTokens: 700,
+              abortSignal: controller.signal,
             },
           }),
-          new Promise<never>((_, reject) => {
-            timeout = setTimeout(() => reject(new GeminiTimeoutError("Gemini request timed out.")), timeoutMs);
-          }),
-        ]);
+        );
         const text = response.text?.trim();
         if (!text) throw new GeminiProviderError("Gemini returned an empty response.");
         return { text, generatedAt: new Date().toISOString(), modelLabel: model };
       } catch (error) {
+        if (controller.signal.aborted) throw new GeminiTimeoutError("Gemini request timed out.");
         if (error instanceof GeminiConfigurationError || error instanceof GeminiTimeoutError) throw error;
         throw new GeminiProviderError("Gemini could not generate an answer.");
       } finally {
-        if (timeout) clearTimeout(timeout);
+        clearTimeout(timeout);
       }
     },
   };

@@ -12,7 +12,7 @@ export function ContactSupport() {
  const refresh=useCallback(async()=>{setLoading(true);try{const r=await fetch("/api/support-tickets",{cache:"no-store"});const b=await r.json();if(r.status===401){setAuthRequired(true);setTickets([]);return}if(!r.ok)throw new Error(b.error?.message||"Could not load tickets.");setAuthRequired(false);setTickets(b.data||[])}catch(e){setError(e instanceof Error?e.message:"Could not load tickets.")}finally{setLoading(false)}},[]);
  useEffect(()=>{void refresh()},[refresh]);
  async function submit(e:FormEvent<HTMLFormElement>){e.preventDefault();setBusy(true);setError("");setNotice("");try{const r=await fetch("/api/support-tickets",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({category,subject,description})});const b=await r.json();if(!r.ok)throw new Error(b.error?.message||"Could not create ticket.");setNotice("Ticket "+b.data.id+" created. You can track updates below.");setSubject("");setDescription("");await refresh()}catch(e){setError(e instanceof Error?e.message:"Could not create ticket.")}finally{setBusy(false)}}
- return <main style={{maxWidth:920,margin:"0 auto",padding:"clamp(20px,4vw,40px)",display:"grid",gap:20,color:"var(--foreground,inherit)"}}>
+ return <div style={{maxWidth:920,margin:"0 auto",padding:"clamp(20px,4vw,40px)",display:"grid",gap:20,color:"var(--foreground,inherit)"}}>
   <header><p style={{fontSize:11,fontWeight:750,letterSpacing:".12em",opacity:.6}}>ADMITOS / HELP CENTRE</p><h1 style={{fontSize:"clamp(28px,4vw,38px)",fontWeight:800}}>Contact AdmitOS</h1><p style={{opacity:.72}}>Need help with your account, applications, universities, or payments? Contact our team or raise a support ticket and track its status here.</p></header>
   <section style={{border:"1px solid var(--border, #ddd)",borderRadius:16,padding:20,display:"flex",justifyContent:"space-between",gap:16,flexWrap:"wrap",alignItems:"center"}}>
    <div><h2 style={{fontSize:18,fontWeight:750}}>Email support</h2><p style={{fontSize:13,opacity:.7}}>For general enquiries, you can reach the AdmitOS support team directly.</p><a href="mailto:support@admitos.in?subject=AdmitOS%20Support" style={{fontWeight:700}}>support@admitos.in</a></div>
@@ -20,7 +20,7 @@ export function ContactSupport() {
   </section>
   <section style={{border:"1px solid var(--border, #ddd)",borderRadius:16,padding:20,display:"grid",gap:14}}>
    <div><h2 style={{fontSize:19,fontWeight:750}}>Raise a support ticket</h2><p style={{fontSize:13,opacity:.7}}>Please do not include passwords, OTPs, or payment-card details.</p></div>
-   {authRequired?<div style={{border:"1px solid var(--border, #ddd)",borderRadius:12,padding:14}}><p style={{fontSize:13}}>Sign in to AdmitOS to raise a ticket and track replies. You can still email us without signing in.</p><Link href="/sign-in?callbackURL=%2Fcontact" style={{display:"inline-block",marginTop:8,fontWeight:700}}>Sign in to raise a ticket →</Link></div>:<form onSubmit={submit} style={{display:"grid",gap:12}}>
+   {authRequired?<div style={{border:"1px solid var(--border, #ddd)",borderRadius:12,padding:14}}><p style={{fontSize:13}}>Sign in to AdmitOS to raise a ticket and track replies. You can still email us without signing in.</p><Link href="/sign-in?returnTo=%2Fcontact-us" style={{display:"inline-block",marginTop:8,fontWeight:700}}>Sign in to raise a ticket →</Link></div>:<form onSubmit={submit} style={{display:"grid",gap:12}}>
     <label style={{fontSize:13,fontWeight:650}}>Issue category<select value={category} onChange={e=>setCategory(e.target.value)} style={field}>{categories.map(x=><option key={x.value} value={x.value}>{x.label}</option>)}</select></label>
     <label style={{fontSize:13,fontWeight:650}}>Subject<input required minLength={5} maxLength={140} value={subject} onChange={e=>setSubject(e.target.value)} style={field} placeholder="Briefly describe the issue"/></label>
     <label style={{fontSize:13,fontWeight:650}}>Description<textarea required minLength={20} maxLength={5000} rows={5} value={description} onChange={e=>setDescription(e.target.value)} style={field} placeholder="What happened? Include the page and steps to reproduce it."/></label>
@@ -38,5 +38,5 @@ export function ContactSupport() {
    </article>)}
   </section>
   <p style={{fontSize:12,opacity:.65}}>Back to <Link href="/dashboard" style={{textDecoration:"underline"}}>your workspace</Link> · <Link href="/money" style={{textDecoration:"underline"}}>Wallet & payments</Link></p>
- </main>;
+ </div>;
 }

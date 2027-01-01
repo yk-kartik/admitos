@@ -11,9 +11,9 @@ export const dynamic = "force-dynamic";
 
 export default async function AdminPage() {
   const gate = await getAdminGate(await headers());
-  if (gate.status === "unauthenticated") redirect("/sign-in?callbackURL=%2Fadmin");
+  if (gate.status === "unauthenticated") redirect("/sign-in?returnTo=%2Fadmin");
   if (gate.status === "forbidden") notFound();
-  if (gate.status === "unavailable") return <main className="p-8">Admin access is temporarily unavailable.</main>;
+  if (gate.status === "unavailable") return <div className="p-8">Admin access is temporarily unavailable.</div>;
   if (gate.role !== "admin") notFound();
   if (!gate.verified) redirect("/admin/verify");
 
@@ -35,7 +35,7 @@ export default async function AdminPage() {
 
   return (
     <>
-      <main className="mx-auto mb-6 w-full max-w-6xl rounded-2xl border border-slate-200 bg-white p-6 text-slate-900 shadow-sm dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100">
+      <section className="mx-auto mb-6 w-full max-w-6xl rounded-2xl border border-slate-200 bg-white p-6 text-slate-900 shadow-sm dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100">
         <h1 className="text-lg font-semibold">Institution catalogue sync</h1>
         {storedInstitutionCount !== null ? (
           <div className="mt-3 grid gap-1">
@@ -58,7 +58,7 @@ export default async function AdminPage() {
             <small>{catalogueState.lastSyncedAt ? "Last sync: " + catalogueState.lastSyncedAt.toLocaleString() : "Waiting for first sync"}</small>
           </div>
         ) : <p className="mt-3 text-sm">Catalogue sync status is currently unavailable.</p>}
-      </main>
+      </section>
       <div className="mx-auto mb-6 w-full max-w-6xl"><AdminPricingEditor /></div>
       <AdminInbox adminEmail={gate.user.email} />
     </>

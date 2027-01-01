@@ -9,7 +9,7 @@
 
 .postActions{display:flex;gap:14px;margin-top:12px}.postActions button{padding:0;border:0;background:transparent;color:#718096;font-size:11px;font-weight:700;cursor:pointer}.postActions button[aria-pressed=true]{color:#b45b65}.commentPanel{margin-top:12px;padding:12px;border-radius:10px;background:#f7f8fa}.comment{padding:8px 0;border-bottom:1px solid #e8ebef}.comment strong{font-size:11px}.comment p{margin:3px 0;color:#596779;font-size:11px}.comment small{color:#929ba6;font-size:9px}.commentForm{display:flex;gap:7px;margin-top:10px}.commentForm input{min-width:0;flex:1;padding:9px 10px;border:1px solid #e3e7eb;border-radius:7px;background:#fff;color:#273447;font:inherit;font-size:11px}.commentForm button{padding:8px 12px;border:0;border-radius:7px;background:#1d3047;color:#fff;font-size:11px;font-weight:700}.commentForm button:disabled{opacity:.45}
 
-.opportunityFilters{display:grid;grid-template-columns:minmax(0,1fr) minmax(140px,.35fr) minmax(150px,.4fr);gap:8px;margin:4px 0 12px}.opportunityFilters input,.opportunityFilters select{min-width:0;width:100%;padding:10px 11px;border:1px solid #e3e7eb;border-radius:8px;background:#fbfcfd;color:#273447;font:inherit;font-size:11px}.scholarshipList article>div>span{line-height:1.5}.scholarshipList small a{color:#637a95;font-weight:700}
+.opportunityFilters{display:grid;grid-template-columns:minmax(0,1fr) minmax(140px,.35fr) minmax(150px,.4fr);gap:8px;margin:4px 0 12px}.opportunityFilters input,.opportunityFilters select{min-width:0;width:100%;padding:10px 11px;border:1px solid #e3e7eb;border-radius:8px;background:#fbfcfd;color:#273447;font:inherit;font-size:11px}.opportunityFilters select{grid-column:1/-1}.scholarshipList article>div>span{line-height:1.5}.scholarshipList small a{color:#637a95;font-weight:700}
 @media(max-width:700px){.opportunityFilters{grid-template-columns:1fr}.scholarshipList article{grid-template-columns:1fr}.scholarshipList b{grid-column:1}.scholarshipList small{grid-column:1}}
 
 
@@ -72,6 +72,12 @@
 :global(html[data-theme="dark"]) .commentPanel p,
 :global(html[data-theme="dark"]) .commentPanel small {
   color: var(--muted);
+}
+:global(html[data-theme="dark"]) .opportunityFilters input,
+:global(html[data-theme="dark"]) .opportunityFilters select {
+  border-color: var(--line);
+  background: var(--surface-muted);
+  color: var(--ink);
 }
 :global(html[data-theme="dark"]) .secondaryButton,
 :global(html[data-theme="dark"]) .progressActions button {

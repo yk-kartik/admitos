@@ -404,10 +404,15 @@
  */
 .landingStart {
   display: block;
-  height: 0;
+  height: 1px;
   margin: 0;
   padding: 0;
   outline: none;
+}
+
+.landingStart:focus-visible {
+  outline: 3px solid #005fcc;
+  outline-offset: 3px;
 }
 
 .srOnly {

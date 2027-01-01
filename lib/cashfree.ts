@@ -2,6 +2,7 @@ import "server-only";
 import { createHmac, randomUUID, timingSafeEqual } from "node:crypto";
 import { sql } from "drizzle-orm";
 import type { AppDatabase } from "@/db/client";
+import { isCashfreeWebhookTimestampFresh } from "@/lib/cashfree-webhook-timestamp";
 
 export type CashfreeMode = "sandbox" | "production";
 export type CashfreePayment = {
@@ -41,7 +42,7 @@ export async function cashfreeRequest<T>(path: string, init: RequestInit = {}, i
 
 export function verifyCashfreeWebhookSignature(signature: string | null, timestamp: string | null, rawBody: string): boolean {
   const config = getCashfreeConfig();
-  if (!config.ready || !signature || !timestamp || timestamp.length > 100) return false;
+  if (!config.ready || !signature || !timestamp || !isCashfreeWebhookTimestampFresh(timestamp)) return false;
   try {
     const expected = createHmac("sha256", config.clientSecret).update(timestamp + rawBody, "utf8").digest("base64");
     const received = Buffer.from(signature, "utf8"); const expectedBuffer = Buffer.from(expected, "utf8");

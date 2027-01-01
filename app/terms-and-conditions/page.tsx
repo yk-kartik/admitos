@@ -9,7 +9,7 @@ export const metadata = publicPageMetadata(
 
 export default function TermsAndConditionsPage() {
   return (
-    <main style={{ maxWidth: 900, margin: "0 auto", padding: "clamp(24px, 5vw, 56px)", lineHeight: 1.75 }}>
+    <div style={{ maxWidth: 900, margin: "0 auto", padding: "clamp(24px, 5vw, 56px)", lineHeight: 1.75 }}>
       <p style={{ fontSize: 11, letterSpacing: ".12em", fontWeight: 750, opacity: .65 }}>ADMITOS / LEGAL</p>
       <h1 style={{ fontSize: "clamp(30px, 5vw, 42px)", fontWeight: 850, lineHeight: 1.15 }}>Terms &amp; Conditions</h1>
       <p style={{ opacity: .7, fontSize: 13 }}>Effective date: 27 December 2026</p>
@@ -54,6 +54,6 @@ export default function TermsAndConditionsPage() {
       <p>These terms are governed by the laws of India, without limiting mandatory consumer rights available to you. Disputes will be subject to the jurisdiction of competent courts in India, as permitted by applicable law.</p>
       <p>For questions, complaints or support, email <a href="mailto:support@admitos.in" style={{ textDecoration: "underline" }}>support@admitos.in</a> or visit our <a href="/contact-us" style={{ textDecoration: "underline" }}>Contact Us</a> page.</p>
       <p style={{ fontSize: 12, opacity: .65, marginTop: 32 }}>These terms are published for AdmitOS service transparency. They do not replace legal advice or any mandatory rights under applicable law.</p>
-    </main>
+    </div>
   );
 }

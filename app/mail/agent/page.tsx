@@ -36,7 +36,7 @@ function AdmitosAgentContent() {
   const [conversation, setConversation] = useState<Conversation | null>(null);
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [messages, setMessages] = useState<AgentMessage[]>([]);
-  const [input, setInput] = useState("");
+  const [input, setInput] = useState(task ?? "");
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
@@ -74,10 +74,17 @@ function AdmitosAgentContent() {
     return () => { active = false; };
   }, []);
 
+  const refreshUsage = useCallback(async () => {
+    try {
+      const response = await fetch("/api/mail/agent/chat?usage=1", { credentials: "same-origin", cache: "no-store" });
+      const data = await readApiResponse(response);
+      if (response.ok && data.usage) setUsage(data.usage);
+    } catch {}
+  }, []);
+
   useEffect(() => {
     if (loading || !task || taskStarted.current) return;
     taskStarted.current = true;
-    setInput(task);
     const launch = async () => {
       setSending(true);
       setError("");
@@ -104,20 +111,12 @@ function AdmitosAgentContent() {
       }
     };
     void launch();
-  }, [loading, task, router]);
+  }, [loading, task, router, refreshUsage]);
 
   useEffect(() => {
     fetch("/api/mail/agent/chat?list=1").then(readApiResponse).then((data) => {
       setConversations(data.conversations ?? []);
     }).catch(() => {});
-  }, []);
-
-  const refreshUsage = useCallback(async () => {
-    try {
-      const response = await fetch("/api/mail/agent/chat?usage=1", { credentials: "same-origin", cache: "no-store" });
-      const data = await readApiResponse(response);
-      if (response.ok && data.usage) setUsage(data.usage);
-    } catch {}
   }, []);
 
   useEffect(() => { void refreshUsage(); }, [refreshUsage]);
@@ -327,7 +326,7 @@ function AdmitosAgentContent() {
           {error && <div role="alert" className="border-t border-rose-100 bg-rose-50 px-5 py-3 text-sm text-rose-700">{error}</div>}
           <form onSubmit={sendMessage} className="border-t border-slate-100 bg-white p-4 sm:p-5">
             <div className="rounded-2xl border border-slate-200 bg-white shadow-sm focus-within:border-indigo-300 focus-within:ring-4 focus-within:ring-indigo-50">
-              <textarea value={input} onChange={(event) => setInput(event.target.value)} onKeyDown={onKeyDown} rows={3} maxLength={6000} placeholder="e.g. Find 500 universities in Europe offering full undergraduate scholarships and contact their international admissions offices…" className="w-full resize-none rounded-2xl bg-transparent px-4 py-3 text-sm leading-6 text-slate-800 outline-none placeholder:text-slate-400" />
+              <textarea aria-label="Message to AdmitOS Agent" value={input} onChange={(event) => setInput(event.target.value)} onKeyDown={onKeyDown} rows={3} maxLength={6000} placeholder="e.g. Find 500 universities in Europe offering full undergraduate scholarships and contact their international admissions offices…" className="w-full resize-none rounded-2xl bg-transparent px-4 py-3 text-sm leading-6 text-slate-800 outline-none placeholder:text-slate-400" />
               <div className="flex items-center justify-between px-3 pb-3">
                 <span className="text-[11px] text-slate-400">Enter to send · Shift + Enter for a new line</span>
                 <button type="submit" disabled={!input.trim() || sending} className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-40"><span>Send</span><ArrowUp size={16}/></button>

@@ -6479,7 +6479,8 @@ html[data-theme="dark"] .profile-experience-grid > div > p {
   --ui-gray-400: #87958c;
   --ui-gray-600: #58685f;
   --ui-gray-800: #293a31;
-  --focus-ring: #80bd9a;
+  --focus-ring: #005fcc;
+  --focus-ring-contrast: #ffffff;
   --motion-standard: cubic-bezier(.2, .75, .25, 1);
   --motion-spring: cubic-bezier(.2, 1.35, .35, 1);
 }
@@ -6527,6 +6528,25 @@ a,
 :where(button, input, textarea, select, a, [role="button"], [role="tab"], [role="menuitem"], [tabindex]):focus-visible {
   outline: 3px solid var(--focus-ring);
   outline-offset: 3px;
+  box-shadow: 0 0 0 2px var(--focus-ring-contrast);
+}
+
+html[data-theme="dark"] {
+  --focus-ring: #ffffff;
+  --focus-ring-contrast: #111827;
+}
+
+.landing-card input:focus-visible,
+.search-box input:focus-visible,
+.directory-search input:focus-visible,
+.select-control select:focus-visible,
+.advisor-composer textarea:focus-visible,
+.copilot-field input:focus-visible,
+.copilot-field textarea:focus-visible,
+.copilot-language-panel textarea:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 2px var(--focus-ring-contrast);
 }
 
 :where(input, textarea, select) {

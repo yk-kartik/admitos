@@ -85,7 +85,11 @@ export function SignInWorkspace({
       const result = await authClient.signIn.social({
         provider: "google",
         callbackURL,
-        errorCallbackURL: `${callbackURL}?authError=google`,
+        errorCallbackURL: (() => {
+          const url = new URL(callbackURL, "https://admitos.invalid");
+          url.searchParams.set("authError", "google");
+          return url.pathname + url.search + url.hash;
+        })(),
       });
       if (result.error) {
         setMessage(responseMessage(result.error));

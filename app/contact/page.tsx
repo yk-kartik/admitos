@@ -1,3 +1,5 @@
-import { ContactSupport } from "@/components/contact-support";
+import { permanentRedirect } from "next/navigation";
 export const dynamic = "force-dynamic";
-export default function ContactPage() { return <ContactSupport />; }
+export default function ContactPage() {
+  permanentRedirect("/contact-us");
+}

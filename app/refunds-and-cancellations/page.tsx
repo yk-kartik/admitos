@@ -8,7 +8,7 @@ export const metadata = publicPageMetadata(
 
 export default function RefundsAndCancellationsPage() {
   return (
-    <main style={{ maxWidth: 900, margin: "0 auto", padding: "clamp(24px, 5vw, 56px)", lineHeight: 1.75 }}>
+    <div style={{ maxWidth: 900, margin: "0 auto", padding: "clamp(24px, 5vw, 56px)", lineHeight: 1.75 }}>
       <p style={{ fontSize: 11, letterSpacing: ".12em", fontWeight: 750, opacity: .65 }}>ADMITOS / POLICY</p>
       <h1 style={{ fontSize: "clamp(30px, 5vw, 42px)", fontWeight: 850, lineHeight: 1.15 }}>Refunds &amp; Cancellations Policy</h1>
       <p style={{ opacity: .7, fontSize: 13 }}>Effective date: 27 December 2026</p>
@@ -54,6 +54,6 @@ export default function RefundsAndCancellationsPage() {
       <h2>8. Contact</h2>
       <p>For refund or cancellation support, email <a href="mailto:support@admitos.in" style={{ textDecoration: "underline" }}>support@admitos.in</a> or use our <a href="/contact-us" style={{ textDecoration: "underline" }}>Contact Us</a> page to raise a ticket.</p>
       <p style={{ fontSize: 12, opacity: .65, marginTop: 32 }}>This policy is subject to mandatory consumer-protection and payment-system requirements under applicable law.</p>
-    </main>
+    </div>
   );
 }

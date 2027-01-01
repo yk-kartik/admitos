@@ -1,3 +1,4 @@
+import { and, eq, inArray } from "drizzle-orm";
 import { randomUUID } from "node:crypto";
 import { getAuthenticatedIdentity } from "@/lib/auth";
 import { getDatabase } from "@/db/client";
@@ -6,6 +7,8 @@ import { accessTokenForAccount, getOwnedMailAccount } from "@/lib/mail-repositor
 import { gmailApi } from "@/lib/google-mail";
 import { encryptMailSecret } from "@/lib/mail-crypto";
 import { enforceRateLimit, rateLimitResponse } from "@/lib/rate-limit";
+
+export const maxDuration = 60;
 
 type GmailList = { threads?: { id: string; snippet?: string; historyId?: string }[] };
 type GmailHeader = { name: string; value: string };
@@ -46,6 +49,18 @@ function header(headers: GmailHeader[] | undefined, name: string) {
   return headers?.find((item) => item.name.toLowerCase() === name.toLowerCase())?.value ?? "";
 }
 
+async function mapWithConcurrency<T, R>(items: T[], concurrency: number, mapper: (item: T) => Promise<R>): Promise<R[]> {
+  const results = new Array<R>(items.length);
+  let nextIndex = 0;
+  await Promise.all(Array.from({ length: Math.min(concurrency, items.length) }, async () => {
+    while (nextIndex < items.length) {
+      const index = nextIndex++;
+      results[index] = await mapper(items[index]!);
+    }
+  }));
+  return results;
+}
+
 export async function POST(request: Request) {
   const identity = await getAuthenticatedIdentity(request.headers);
   if (identity.status !== "authenticated") return Response.json({ error: "Authentication required." }, { status: identity.status === "unavailable" ? 503 : 401 });
@@ -59,9 +74,42 @@ export async function POST(request: Request) {
   try {
     const token = await accessTokenForAccount(account);
     const list = await gmailApi<GmailList>(token, "threads?maxResults=30&labelIds=INBOX");
+    const listedThreads = list.threads ?? [];
+    const syncDeadline = Date.now() + 30_000;
+    const fullThreads = await mapWithConcurrency(
+      listedThreads,
+      5,
+      (item) => Date.now() >= syncDeadline
+        ? Promise.resolve(null)
+        : gmailApi<{ id: string; messages?: GmailMessage[] }>(token, `threads/${encodeURIComponent(item.id)}?format=full`),
+    );
+    const activeProviderThreadIds = listedThreads
+      .filter((_, index) => fullThreads[index] !== null)
+      .map((item) => item.id);
+    const storedThreads = activeProviderThreadIds.length
+      ? await db.select({ id: mailThreads.id, providerThreadId: mailThreads.providerThreadId })
+        .from(mailThreads)
+        .where(and(
+          eq(mailThreads.accountId, account.id),
+          inArray(mailThreads.providerThreadId, activeProviderThreadIds),
+        ))
+      : [];
+    const storedThreadIds = storedThreads.map((thread) => thread.id);
+    const storedMessages = storedThreadIds.length
+      ? await db.select({ threadId: mailMessages.threadId, providerMessageId: mailMessages.providerMessageId })
+        .from(mailMessages)
+        .where(inArray(mailMessages.threadId, storedThreadIds))
+      : [];
+    const syncedIdsByThread = new Map<string, Set<string>>();
+    for (const message of storedMessages) {
+      const threadMessages = syncedIdsByThread.get(message.threadId) ?? new Set<string>();
+      threadMessages.add(message.providerMessageId);
+      syncedIdsByThread.set(message.threadId, threadMessages);
+    }
     let imported = 0;
-    for (const item of list.threads ?? []) {
-      const full = await gmailApi<{ id: string; messages?: GmailMessage[] }>(token, `threads/${encodeURIComponent(item.id)}?format=full`);
+    for (const [threadIndex, item] of listedThreads.entries()) {
+      const full = fullThreads[threadIndex];
+      if (!full) continue;
       const messages = full.messages ?? [];
       if (!messages.length) continue;
       const latest = messages[messages.length - 1];
@@ -80,20 +128,26 @@ export async function POST(request: Request) {
         target: [mailThreads.accountId, mailThreads.providerThreadId],
         set: { subject, snippet: latest.snippet ?? item.snippet ?? "", participants, lastMessageAt: new Date(Number(latest.internalDate ?? Date.now())), isRead: !latest.labelIds?.includes("UNREAD"), updatedAt: new Date() },
       }).returning();
-      for (const message of messages) {
-        const h = message.payload?.headers;
-        const from = header(h, "From");
-        const to = header(h, "To").split(",").map((value) => value.trim()).filter(Boolean);
-        await db.insert(mailMessages).values({
-          id: randomUUID(), threadId: thread.id, providerMessageId: message.id,
-          direction: message.labelIds?.includes("SENT") ? "outbound" : "inbound",
-          fromAddress: from, toAddresses: to, subject: header(h, "Subject"),
-          bodyText: encryptMailSecret(decodeBody(message.payload)), receivedAt: new Date(Number(message.internalDate ?? Date.now())),
-        }).onConflictDoNothing();
-        imported++;
+      const syncedIds = syncedIdsByThread.get(thread.id) ?? new Set<string>();
+      const newMessages = messages.filter((message) => !syncedIds.has(message.id));
+      for (let offset = 0; offset < newMessages.length; offset += 100) {
+        const batch = newMessages.slice(offset, offset + 100);
+        const rows = batch.map((message) => {
+          const h = message.payload?.headers;
+          const from = header(h, "From");
+          const to = header(h, "To").split(",").map((value) => value.trim()).filter(Boolean);
+          return {
+            id: randomUUID(), threadId: thread.id, providerMessageId: message.id,
+            direction: message.labelIds?.includes("SENT") ? "outbound" : "inbound",
+            fromAddress: from, toAddresses: to, subject: header(h, "Subject"),
+            bodyText: encryptMailSecret(decodeBody(message.payload)), receivedAt: new Date(Number(message.internalDate ?? Date.now())),
+          };
+        });
+        const inserted = await db.insert(mailMessages).values(rows).onConflictDoNothing().returning({ id: mailMessages.id });
+        imported += inserted.length;
       }
     }
-    return Response.json({ syncedThreads: list.threads?.length ?? 0, importedMessages: imported });
+    return Response.json({ syncedThreads: fullThreads.filter(Boolean).length, importedMessages: imported });
   } catch {
     return Response.json({ error: "Gmail sync failed. Reconnect the mailbox if its authorization has expired." }, { status: 502 });
   }

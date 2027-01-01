@@ -1,4 +1,4 @@
-import { redirect } from "next/navigation";
+import { permanentRedirect } from "next/navigation";
 import { publicPageMetadata } from "@/lib/site-metadata";
 
 export const metadata = publicPageMetadata(
@@ -8,8 +8,5 @@ export const metadata = publicPageMetadata(
 );
 
 export default function EdinburghUniversityPage() {
-  // Serve the existing standalone HTML directly. The site's global security
-  // headers intentionally prohibit iframe embedding, so do not wrap this page
-  // in an iframe (which causes the browser's blocked-content screen).
-  redirect("/universities/edinburgh.html");
+  permanentRedirect("/universities/university-of-edinburgh");
 }

@@ -52,7 +52,7 @@ export function CommunityModeration() {
     <button type="button" disabled={busyId === id} onClick={() => void moderate(id, type, "hidden")} className="rounded-lg border border-rose-200 px-3 py-2 text-xs font-semibold text-rose-700 disabled:opacity-50">Hide</button>
   </div>;
 
-  return <main className="mx-auto max-w-4xl space-y-6 p-6">
+  return <div className="mx-auto max-w-4xl space-y-6 p-6">
     <Link href="/dashboard" className="text-sm text-slate-500 hover:underline">← Back to AdmitOS</Link>
     <header><p className="text-xs font-semibold tracking-widest text-indigo-600">ADMIN WORKSPACE</p><h1 className="mt-2 text-3xl font-semibold text-slate-900">Community moderation</h1><p className="mt-2 text-sm text-slate-600">New posts and comments stay hidden until an administrator approves them. Content is encrypted at rest.</p></header>
     {error && <p role="alert" className="rounded-xl bg-rose-50 p-3 text-sm text-rose-700">{error}</p>}
@@ -64,5 +64,5 @@ export function CommunityModeration() {
         {comments.length === 0 ? <p className="rounded-xl border border-slate-200 p-5 text-sm text-slate-500">No comments are waiting for review.</p> : comments.map((comment) => <article key={comment.id} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"><p className="text-xs text-slate-500">On: {comment.postTitle}</p><p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-slate-700">{comment.body}</p><p className="mt-2 text-xs text-slate-500">{comment.authorName || "Student"} · {new Date(comment.createdAt).toLocaleString()}</p>{actions(comment.id, "comment")}</article>)}
       </section>
     </>}
-  </main>;
+  </div>;
 }

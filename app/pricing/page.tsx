@@ -9,7 +9,7 @@ export const metadata = publicPageMetadata(
 
 export default function PricingPage() {
   return (
-    <main style={{ maxWidth: 1040, margin: "0 auto", padding: "clamp(24px, 5vw, 56px)", display: "grid", gap: 28 }}>
+    <div style={{ maxWidth: 1040, margin: "0 auto", padding: "clamp(24px, 5vw, 56px)", display: "grid", gap: 28 }}>
       <header>
         <p style={{ fontSize: 11, letterSpacing: ".12em", fontWeight: 750, opacity: .65 }}>ADMITOS / PRICING</p>
         <h1 style={{ fontSize: "clamp(30px, 5vw, 42px)", fontWeight: 850, margin: "8px 0" }}>Products, services &amp; pricing</h1>
@@ -38,6 +38,6 @@ export default function PricingPage() {
       </section>
       <p style={{ fontSize: 13, opacity: .72 }}>AdmitOS does not collect university application or tuition fees through these packages. University fees, third-party charges and any optional external services are separate unless explicitly stated at checkout.</p>
       <p style={{ fontSize: 13 }}>For questions about a product, package or charge, contact <a href="mailto:support@admitos.in" style={{ textDecoration: "underline" }}>support@admitos.in</a>.</p>
-    </main>
+    </div>
   );
 }

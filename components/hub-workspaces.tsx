@@ -143,7 +143,7 @@ export function LifeWorkspace() {
       <section className={styles.panel}>
         <div className={styles.panelTitle}><div><span className={styles.panelEyebrow}>PLAN YOUR DAY</span><h2>Tasks & calendar</h2></div><CalendarDays/></div>
         <form className={styles.inlineForm} onSubmit={(event) => void submit(event, "life_task", task, "", { dueDate: taskDate || null, completed: false, priority: taskPriority, category: taskCategory })}>
-          <input value={task} onChange={(event) => setTask(event.target.value)} placeholder="Add a task or reminder" maxLength={120} required />
+          <input aria-label="Task or reminder" value={task} onChange={(event) => setTask(event.target.value)} placeholder="Add a task or reminder" maxLength={120} required />
           <input aria-label="Due date" type="date" value={taskDate} onChange={(event) => setTaskDate(event.target.value)} />
           <select aria-label="Task priority" value={taskPriority} onChange={(event) => setTaskPriority(event.target.value)}><option value="normal">Normal</option><option value="high">High</option><option value="urgent">Urgent</option></select>
           <select aria-label="Task category" value={taskCategory} onChange={(event) => setTaskCategory(event.target.value)}><option>Personal</option><option>Study</option><option>Applications</option><option>Finance</option><option>Wellbeing</option></select>
@@ -159,7 +159,7 @@ export function LifeWorkspace() {
       <section className={styles.panel}>
         <div className={styles.panelTitle}><div><span className={styles.panelEyebrow}>KEEP MOVING FORWARD</span><h2>Personal goals</h2></div><Target/></div>
         <form className={styles.inlineForm} onSubmit={(event) => void submit(event, "life_goal", goal, "", { progress: 0, targetDate: goalTargetDate || null })}>
-          <input value={goal} onChange={(event) => setGoal(event.target.value)} placeholder="Add a goal" maxLength={120} required />
+          <input aria-label="Goal" value={goal} onChange={(event) => setGoal(event.target.value)} placeholder="Add a goal" maxLength={120} required />
           <input aria-label="Goal target date" type="date" value={goalTargetDate} onChange={(event) => setGoalTargetDate(event.target.value)} />
           <button disabled={saving || !goal.trim()} aria-label="Add goal"><Plus size={17}/></button>
         </form>
@@ -169,8 +169,8 @@ export function LifeWorkspace() {
       <section className={styles.panel}>
         <div className={styles.panelTitle}><div><span className={styles.panelEyebrow}>MONEY SNAPSHOT</span><h2>Budget & expenses</h2></div><Coins/></div>
         <form className={styles.inlineForm} onSubmit={(event) => void submit(event, "life_expense", expense, "", { amount: Number(expenseAmount), currency, category: expenseCategory, spentAt: new Date().toISOString().slice(0, 10) })}>
-          <input value={expense} onChange={(event) => setExpense(event.target.value)} placeholder="Expense name" maxLength={120} required />
-          <input value={expenseAmount} onChange={(event) => setExpenseAmount(event.target.value)} type="number" min="0.01" step="0.01" placeholder="Amount" required />
+          <input aria-label="Expense name" value={expense} onChange={(event) => setExpense(event.target.value)} placeholder="Expense name" maxLength={120} required />
+          <input aria-label="Expense amount" value={expenseAmount} onChange={(event) => setExpenseAmount(event.target.value)} type="number" min="0.01" step="0.01" placeholder="Amount" required />
           <select aria-label="Currency" value={currency} onChange={(event) => setCurrency(event.target.value)}><option>USD</option><option>INR</option><option>GBP</option><option>EUR</option><option>CAD</option><option>AUD</option></select>
           <select aria-label="Expense category" value={expenseCategory} onChange={(event) => setExpenseCategory(event.target.value)}><option>Living</option><option>Education</option><option>Travel</option><option>Food</option><option>Health</option><option>Other</option></select>
           <button disabled={saving || !expense.trim() || !expenseAmount} aria-label="Add expense"><Plus size={17}/></button>
@@ -241,10 +241,10 @@ export function CommunityWorkspace() {
       <section className={styles.panel}>
         <div className={styles.panelTitle}><div><span className={styles.panelEyebrow}>START A CONVERSATION</span><h2>Share with the community</h2></div><MessageCircle/></div>
         <form className={styles.postForm} onSubmit={submit}>
-          <input value={title} onChange={(event) => setTitle(event.target.value)} placeholder="Give your post a title" maxLength={120} required />
-          <textarea value={body} onChange={(event) => setBody(event.target.value)} placeholder="Ask a question, share a useful resource, or tell students what you have learned…" rows={4} maxLength={2500} required />
+          <input aria-label="Community post title" value={title} onChange={(event) => setTitle(event.target.value)} placeholder="Give your post a title" maxLength={120} required />
+          <textarea aria-label="Community post" value={body} onChange={(event) => setBody(event.target.value)} placeholder="Ask a question, share a useful resource, or tell students what you have learned…" rows={4} maxLength={2500} required />
           {message && <p className={styles.notice} role="alert">{message}</p>}
-          <div className={styles.formFooter}><span>{body.length}/2500 characters · Be respectful and don't share private information.</span><MagneticButton className={styles.primaryButton} type="submit" disabled={saving || !title.trim() || body.trim().length < 10}>{saving ? "Submitting…" : "Submit for review"} <Send size={15}/></MagneticButton></div>
+          <div className={styles.formFooter}><span>{body.length}/2500 characters · Be respectful and don&apos;t share private information.</span><MagneticButton className={styles.primaryButton} type="submit" disabled={saving || !title.trim() || body.trim().length < 10}>{saving ? "Submitting…" : "Submit for review"} <Send size={15}/></MagneticButton></div>
         </form>
       </section>
       <section className={styles.feed}>
@@ -261,8 +261,15 @@ export function CommunityWorkspace() {
 
 function UsersIcon() { return <MessageCircle aria-hidden="true" />; }
 
-export function OpportunityWorkspace({ opportunities: _opportunities }: { opportunities: ScholarshipOpportunity[] }) {
-  void _opportunities;
+export function OpportunityWorkspace({ opportunities }: { opportunities: ScholarshipOpportunity[] }) {
+  const [selectedArea, setSelectedArea] = useState("All areas");
+  const verifiedOpportunities = opportunities.filter(
+    (item) => !item.isMock && item.sourceUrl && item.lastVerifiedAt,
+  );
+  const areas = [...new Set(verifiedOpportunities.flatMap((item) => item.focusAreas))];
+  const visibleOpportunities = selectedArea === "All areas"
+    ? verifiedOpportunities
+    : verifiedOpportunities.filter((item) => item.focusAreas.includes(selectedArea));
   return <div className={styles.page}>
     <HubHeader eyebrow="YOUR NEXT POSSIBILITY" title="Opportunities, within reach." description="Discover internships, research programmes, fellowships and competitions that can move your journey forward." />
     <div className={styles.opportunityHero}>
@@ -273,6 +280,26 @@ export function OpportunityWorkspace({ opportunities: _opportunities }: { opport
       <Link href="/ai-advisor"><Trophy/><strong>Internships & competitions</strong><span>Find experience and challenges</span><small>Ask AdmitOS Intelligence <ArrowRight size={13}/></small></Link>
       <Link href="/ai-advisor"><Target/><strong>Research & fellowships</strong><span>Explore academic opportunities</span><small>Ask AdmitOS Intelligence <ArrowRight size={13}/></small></Link>
     </div>
+    <section aria-labelledby="verified-opportunities-title">
+      <div className={styles.heading}>
+        <div><span>VERIFIED LISTINGS</span><h2 id="verified-opportunities-title">Opportunities from official sources</h2></div>
+        <strong>{visibleOpportunities.length} records</strong>
+      </div>
+      {areas.length > 0 && <label className={styles.opportunityFilters}>
+        <span className="sr-only">Filter opportunities by study area</span>
+        <select aria-label="Filter opportunities by study area" value={selectedArea} onChange={(event) => setSelectedArea(event.target.value)}>
+          <option>All areas</option>
+          {areas.map((area) => <option key={area}>{area}</option>)}
+        </select>
+      </label>}
+      {visibleOpportunities.length ? <div className={styles.scholarshipList}>
+        {visibleOpportunities.map((opportunity) => <article key={opportunity.id}>
+          <div><strong>{opportunity.name}</strong><span>{opportunity.provider} · {opportunity.degreeLevels.join(", ")}</span><span>{opportunity.summary}</span></div>
+          <b>{opportunity.award}</b>
+          <small>{opportunity.eligibleRegions.join(", ")} · Deadline: {opportunity.deadline} · <a href={opportunity.sourceUrl!} target="_blank" rel="noreferrer">Official source</a></small>
+        </article>)}
+      </div> : <p className={styles.privacyNote} role="status">No source-verified opportunity records are available for this filter yet. Confirm eligibility and deadlines with each official provider.</p>}
+    </section>
     <p className={styles.privacyNote}>Scholarships and financial aid are available in the separate Scholarships workspace. Opportunity recommendations are guidance, not guarantees. Confirm every detail with the official provider before applying.</p>
   </div>;
 }

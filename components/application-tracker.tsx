@@ -238,7 +238,7 @@ export function ApplicationTracker({ applications }: ApplicationTrackerProps) {
               </div>
               <div className="tracker-card-bottom">
                 <div className="tracker-tasks-count"><Check size={14} aria-hidden="true" /> {completedTasks} of {application.tasks.length} planning steps complete</div>
-                <div className="tracker-deadline"><CalendarDays size={14} aria-hidden="true" /><span>{dataSource === "DATABASE" ? "Deadline" : "Sample deadline"}</span>{dataSource === "DATABASE" ? <input type="date" value={application.deadline ?? ""} disabled={pendingApplicationId === application.id} onChange={(event) => void updateApplication(application.id, { deadline: event.target.value || null })} /> : <strong>{formatDeadline(application.deadline)}</strong>}</div>
+                <div className="tracker-deadline"><CalendarDays size={14} aria-hidden="true" /><span>{dataSource === "DATABASE" ? "Deadline" : "Sample deadline"}</span>{dataSource === "DATABASE" ? <input aria-label={`Deadline for ${application.universityName}`} type="date" value={application.deadline ?? ""} disabled={pendingApplicationId === application.id} onChange={(event) => void updateApplication(application.id, { deadline: event.target.value || null })} /> : <strong>{formatDeadline(application.deadline)}</strong>}</div>
                 <Link href={`/application-copilot?application=${application.id}`}>Prepare draft <ArrowUpRight size={13} aria-hidden="true" /></Link>
                 <Link href={`/universities/${application.universitySlug}`}>View profile <ArrowUpRight size={13} aria-hidden="true" /></Link>
               </div>

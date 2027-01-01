@@ -4,16 +4,21 @@ import { CircleHelp, GraduationCap } from "lucide-react";
 import type { ScholarshipOpportunity } from "@/types";
 import { PageHeading } from "@/components/ui/page-heading";
 import { PanelHeading } from "@/components/ui/panel-heading";
+import { useState } from "react";
 
 type ScholarshipWorkspaceProps = {
   opportunities: ScholarshipOpportunity[];
 };
 
 export function ScholarshipWorkspace({ opportunities }: ScholarshipWorkspaceProps) {
+  const [selectedArea, setSelectedArea] = useState("All areas");
   const verifiedOpportunities = opportunities.filter(
     (item) => item.isMock === false && Boolean(item.sourceUrl) && Boolean(item.lastVerifiedAt),
   );
   const focusAreas = [...new Set(verifiedOpportunities.flatMap((item) => item.focusAreas))];
+  const filteredOpportunities = selectedArea === "All areas"
+    ? verifiedOpportunities
+    : verifiedOpportunities.filter((item) => item.focusAreas.includes(selectedArea));
 
   return (
     <div className="workspace-page scholarship-workspace">
@@ -26,24 +31,24 @@ export function ScholarshipWorkspace({ opportunities }: ScholarshipWorkspaceProp
       <section className="funding-overview" aria-label="Funding data status">
         <div><span>Verified opportunities</span><strong>{verifiedOpportunities.length}</strong></div>
         <div><span>Unverified sample data</span><strong>Hidden</strong></div>
-        <p><CircleHelp size={14} aria-hidden="true" /> AdmitOS does not invent award amounts or deadlines. Check each provider's official page before applying.</p>
+        <p><CircleHelp size={14} aria-hidden="true" /> AdmitOS does not invent award amounts or deadlines. Check each provider&apos;s official page before applying.</p>
       </section>
       <div className="scholarship-toolbar">
         <div>
           <PanelHeading eyebrow="OPPORTUNITY CATALOG" title="Explore awards" />
-          <span className="toolbar-caption">{verifiedOpportunities.length} verified records</span>
+          <span className="toolbar-caption">{filteredOpportunities.length} verified records</span>
         </div>
         {focusAreas.length > 0 && <label className="select-control">
           <span>Study area</span>
-          <select defaultValue="All areas">
+          <select value={selectedArea} onChange={(event) => setSelectedArea(event.target.value)}>
             <option>All areas</option>
             {focusAreas.map((area) => <option key={area}>{area}</option>)}
           </select>
         </label>}
       </div>
-      {verifiedOpportunities.length ? (
+      {filteredOpportunities.length ? (
         <div className="scholarship-opportunity-list">
-          {verifiedOpportunities.map((opportunity) => (
+          {filteredOpportunities.map((opportunity) => (
             <article className="scholarship-opportunity" key={opportunity.id}>
               <div className="scholarship-opportunity-main">
                 <div className="scholarship-opportunity-topline">
@@ -70,7 +75,7 @@ export function ScholarshipWorkspace({ opportunities }: ScholarshipWorkspaceProp
       ) : (
         <section className="section-card scholarship-empty-state" role="status">
           <span className="profile-section-icon"><GraduationCap size={18} aria-hidden="true" /></span>
-          <h2>No source-verified scholarships published yet</h2>
+          <h2>{selectedArea === "All areas" ? "No source-verified scholarships published yet" : `No verified scholarships for ${selectedArea} yet`}</h2>
           <p>There are currently no scholarship records in the verified catalogue. We have hidden sample awards and fictional deadlines rather than risk misleading your applications.</p>
         </section>
       )}

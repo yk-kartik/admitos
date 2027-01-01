@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  Bell,
   ChevronRight,
   Menu,
   PanelLeft,
@@ -10,8 +9,8 @@ import {
   SunMoon,
   X,
 } from "lucide-react";
-import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { navigationItems } from "@/data/navigation";
 import { Sidebar } from "@/components/sidebar";
 import { AccountNavigation } from "@/components/account-navigation";
@@ -25,12 +24,26 @@ type AppShellProps = {
 
 export function AppShell({ children, initialUser }: AppShellProps) {
   const pathname = usePathname();
+  const router = useRouter();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [theme, setTheme] = useState<"light" | "dark">("light");
   const [themeReady, setThemeReady] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const mobileToggleRef = useRef<HTMLButtonElement>(null);
+  const wasMobileOpenRef = useRef(false);
+
+  const closeMobileNav = useCallback(() => setMobileOpen(false), []);
+
+  useEffect(() => {
+    if (searchOpen) searchInputRef.current?.focus();
+  }, [searchOpen]);
+
+  useEffect(() => {
+    if (wasMobileOpenRef.current && !mobileOpen) mobileToggleRef.current?.focus();
+    wasMobileOpenRef.current = mobileOpen;
+  }, [mobileOpen]);
 
   // Read the saved preference after hydration. Reading localStorage in the
   // state initializer can disagree with the server render and overwrite the
@@ -72,7 +85,7 @@ export function AppShell({ children, initialUser }: AppShellProps) {
         activePath={pathname}
         initialUser={initialUser}
         mobileOpen={mobileOpen}
-        onNavigate={() => setMobileOpen(false)}
+        onNavigate={closeMobileNav}
       />
       {mobileOpen && (
         <button
@@ -97,9 +110,11 @@ export function AppShell({ children, initialUser }: AppShellProps) {
               {sidebarCollapsed ? <PanelLeft size={18} /> : <PanelLeftClose size={18} />}
             </button>
             <button
+              ref={mobileToggleRef}
               className="icon-button mobile-nav-toggle"
               type="button"
               aria-label={mobileOpen ? "Close navigation" : "Open navigation"}
+              aria-controls="workspace-sidebar"
               aria-expanded={mobileOpen}
               onClick={() => setMobileOpen((open) => !open)}
             >
@@ -141,17 +156,16 @@ export function AppShell({ children, initialUser }: AppShellProps) {
                 tabIndex={searchOpen ? 0 : -1}
                 onKeyDown={(event) => {
                   if (event.key === "Escape") setSearchOpen(false);
+                  if (event.key === "Enter") {
+                    const query = event.currentTarget.value.trim();
+                    if (query) {
+                      router.push(`/universities?q=${encodeURIComponent(query)}`);
+                      setSearchOpen(false);
+                    }
+                  }
                 }}
               />
             </div>
-            <button
-              className="icon-button"
-              type="button"
-              title="Notifications"
-              aria-label="Notifications"
-            >
-              <Bell size={17} strokeWidth={1.8} />
-            </button>
             <AccountNavigation activePath={pathname} variant="topbar" initialUser={initialUser} />
           </div>
         </header>

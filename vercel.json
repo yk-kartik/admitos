@@ -1,28 +1,12 @@
 {
   "crons": [
     {
+      "path": "/api/universities/course-catalogue-sync",
+      "schedule": "0 3 * * *"
+    },
+    {
       "path": "/api/universities/sync",
       "schedule": "0 4 * * *"
-    },
-    {
-      "path": "/api/cron/agent-retention",
-      "schedule": "0 5 * * *"
-    },
-    {
-      "path": "/api/cron/community-cleanup",
-      "schedule": "0 5 * * *"
-    },
-    {
-      "path": "/api/cron/account-retention",
-      "schedule": "0 6 * * *"
-    },
-    {
-      "path": "/api/universities/course-catalogue-sync",
-      "schedule": "*/15 * * * *"
-    },
-    {
-      "path": "/api/universities/profile-enrichment-sync",
-      "schedule": "0 */2 * * *"
     }
   ],
   "git": {

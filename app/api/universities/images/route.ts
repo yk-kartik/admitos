@@ -6,6 +6,7 @@ type CommonsImage = {
   title?: string;
   imageinfo?: Array<{
     url?: string;
+    thumburl?: string;
     descriptionurl?: string;
     width?: number;
     height?: number;
@@ -86,6 +87,8 @@ export async function GET(request: NextRequest): Promise<Response> {
       url.searchParams.set("gsrlimit", "50");
       url.searchParams.set("prop", "imageinfo");
       url.searchParams.set("iiprop", "url|size|mime|extmetadata");
+      // Ask Commons for a delivery-sized thumbnail instead of downloading multi-megabyte originals.
+      url.searchParams.set("iiurlwidth", "1920");
       url.searchParams.set("format", "json");
       url.searchParams.set("origin", "*");
       const response = await fetch(url, {
@@ -104,7 +107,7 @@ export async function GET(request: NextRequest): Promise<Response> {
     const seen = new Set<string>();
     const images = batches.flat().flatMap((page) => {
       const info = page.imageinfo?.[0];
-      const imageUrl = safeHttpUrl(info?.url);
+      const imageUrl = safeHttpUrl(info?.thumburl) ?? safeHttpUrl(info?.url);
       const sourceUrl = safeHttpUrl(info?.descriptionurl);
       const width = info?.width ?? 0;
       const height = info?.height ?? 0;

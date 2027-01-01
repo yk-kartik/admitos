@@ -5,7 +5,10 @@ import { enforceRateLimit, rateLimitResponse } from "@/lib/rate-limit";
 // Sensitive route handlers enforce their own policy after authentication so
 // they can apply both trusted-IP and verified-user buckets. Better Auth also
 // owns per-endpoint counters; the proxy adds an external fail-closed IP guard.
-function proxyPolicy(pathname: string, method: string): "auth" | "otp" | "general" | null {
+function proxyPolicy(pathname: string, method: string): "auth" | "otp" | "general" | "page" | null {
+  // Public document navigations are low-cost and common on shared campus/mobile IPs.
+  // Keep them in a separate, more generous bucket so they cannot consume API capacity.
+  if (!pathname.startsWith("/api/")) return "page";
   // Sign-out must remain reachable even if the shared auth IP bucket is full
   // or the backing rate-limit store is temporarily unavailable.
   if (pathname === "/api/auth/sign-out" && method === "POST") return null;
